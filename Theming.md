@@ -1,0 +1,298 @@
+# Theming
+
+The layrz_ui theme system provides semantic access to all design tokens — colors, typography, spacing, shadows, borders, and motion. This page explains how the theme is structured and how to use it in widgets.
+
+---
+
+## Overview
+
+The theme system consists of three layers:
+
+1. **`LayrzTheme`** — the `InheritedTheme` widget that propagates theme data down the widget tree
+2. **`LayrzThemeData`** — an immutable container holding all tokens and icon theme settings
+3. **`LayrzTokens`** — the complete set of design values (colors, spacing, radius, shadows, etc.)
+
+Every layrz_ui app installs a `LayrzTheme` via `LayrzApp`. Once installed, widgets access the theme via `BuildContext.theme`, `BuildContext.tokens`, or `BuildContext.tokenizer`.
+
+---
+
+## LayrzTheme: Inheritance and Overlays
+
+`LayrzTheme` extends `InheritedTheme` (not plain `InheritedWidget`) for a specific reason: **to survive route and overlay boundaries**.
+
+### Why InheritedTheme?
+
+When Flutter crosses an overlay boundary (dialogs, tooltips, dropdowns, menus) or a route boundary, it creates a new widget tree context. Without special handling, an `InheritedWidget` would be lost, and `LayrzTheme.of(context)` would fail inside dialogs.
+
+`InheritedTheme` implements a `wrap()` method that re-installs the theme below the boundary. This means:
+
+```dart
+showDialog(
+  context: context,
+  builder: (dialogContext) {
+    // LayrzTheme is accessible here, even though it's in an overlay
+    final theme = LayrzTheme.of(dialogContext);
+    return MyDialog();
+  },
+);
+```
+
+This works because `LayrzApp` wraps the app's root, and `InheritedTheme` ensures the theme survives every route and overlay.
+
+### Accessing the Theme
+
+Two static methods provide access:
+
+```dart
+// Throws if no LayrzTheme is found
+final theme = LayrzTheme.of(context);
+
+// Returns null if no LayrzTheme is found
+final theme = LayrzTheme.maybeOf(context);
+```
+
+---
+
+## LayrzThemeData: The Container
+
+`LayrzThemeData` is an immutable holder of all design values. It is typically not used directly — widgets use the convenience extensions on `BuildContext` instead.
+
+### Structure
+
+```dart
+@immutable
+class LayrzThemeData {
+  /// All color, typography, spacing, radius, shadow, border, and motion tokens.
+  final LayrzTokens tokens;
+
+  /// Icon theme (color, size) applied at the root.
+  final IconThemeData iconTheme;
+
+  // Delegating getters for backwards compatibility:
+  Color get primaryColor => tokens.colors.primary;
+  Color get backgroundColor => tokens.colors.background;
+  TextStyle get textStyle => tokens.typography.bodyMedium;
+  // ... and more
+}
+```
+
+### Creating a Theme
+
+Use the factory constructor:
+
+```dart
+LayrzThemeData.light({
+  Color primaryColor = kPrimaryColor,
+  LayrzFont titleFont = kLayrzFont,
+  LayrzFont bodyFont = kLayrzFont,
+  LayrzFontHandler? fontHandler,
+})
+```
+
+This wires all derived tokens consistently:
+- Color tokens are created first
+- Spacing and radius are independent
+- Shadow tokens are seeded with the surface color and base radius
+- Typography is seeded with the text color and font specifications
+- Motion tokens are independent
+
+### Customizing the Theme
+
+```dart
+// Create a light theme with a custom primary color
+final theme = LayrzThemeData.light(
+  primaryColor: const Color(0xFF0077BE), // Custom brand blue
+);
+
+// Or modify an existing theme
+final customTheme = theme.copyWith(
+  tokens: theme.tokens.copyWith(
+    colors: theme.tokens.colors.copyWith(
+      primary: const Color(0xFF0077BE),
+    ),
+  ),
+);
+```
+
+---
+
+## LayrzTokens: The Complete Token Set
+
+`LayrzTokens` is the aggregate of all semantic design values:
+
+| Member | Type | Contents |
+|--------|------|----------|
+| `colors` | `LayrzColorTokens` | Brand, surface, foreground, semantic, and structural colors |
+| `typography` | `LayrzTextTheme` | 15 text styles (display, headline, title, body, label families) |
+| `spacing` | `LayrzSpacingTokens` | Base unit (8px) plus 15 predefined values (sp4, sp6, ..., sp48) |
+| `radius` | `LayrzRadiusTokens` | Base unit (8px) plus 8 predefined values (r8, r10, ..., r24, full) |
+| `shadow` | `LayrzShadowTokens` | Elevation levels 0–5 with computed blur and opacity |
+| `border` | `LayrzBorderTokens` | Stroke widths and pre-built border sides |
+| `motion` | `LayrzMotionTokens` | Durations and easing curves for animations |
+
+Access these directly:
+
+```dart
+final colors = context.tokens.colors;
+final spacing = context.tokens.spacing;
+final textStyle = context.tokens.typography.bodyMedium;
+final shadow = context.tokens.shadow.elevation2;
+```
+
+---
+
+## Using the Theme in Widgets
+
+### Pattern 1: Via BuildContext Extensions (Recommended)
+
+The cleanest pattern uses extension methods on `BuildContext`:
+
+```dart
+class MyCard extends StatelessWidget {
+  const MyCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: context.theme.surfaceColor,
+        borderRadius: BorderRadius.circular(context.theme.borderRadius),
+        boxShadow: context.tokens.shadow.elevation1,
+      ),
+      padding: EdgeInsets.all(context.tokens.spacing.sp16),
+      child: Text(
+        'Card content',
+        style: context.theme.textStyle,
+      ),
+    );
+  }
+}
+```
+
+### Pattern 2: Direct Access
+
+You can also access the theme directly if you prefer:
+
+```dart
+final theme = LayrzTheme.of(context);
+final primaryColor = theme.primaryColor;
+```
+
+### Pattern 3: The Tokenizer Facade
+
+For common values, the tokenizer provides flat shortcuts:
+
+```dart
+final primary = context.tokenizer.primary;
+final spacing = context.tokenizer.spacing; // 8.0 (base unit)
+final allSpacing = context.tokenizer.spacingTokens; // Full set
+```
+
+See [`LayrzTokenizer`](LayrzTokenizer) for all available shortcuts.
+
+---
+
+## Delegating Getters: Backwards Compatibility
+
+`LayrzThemeData` provides delegating getters for the most-used values, maintained for backwards compatibility with layrz_theme:
+
+| Getter | Returns | Equivalent |
+|--------|---------|------------|
+| `primaryColor` | `Color` | `tokens.colors.primary` |
+| `backgroundColor` | `Color` | `tokens.colors.background` |
+| `surfaceColor` | `Color` | `tokens.colors.surface` |
+| `textColor` | `Color` | `tokens.colors.fg1` |
+| `hintColor` | `Color` | `tokens.colors.fg3` |
+| `borderColor` | `Color` | `tokens.colors.divider` |
+| `dangerColor` | `Color` | `tokens.colors.danger` |
+| `successColor` | `Color` | `tokens.colors.success` |
+| `warningColor` | `Color` | `tokens.colors.warning` |
+| `textTheme` | `LayrzTextTheme` | `tokens.typography` |
+| `textStyle` | `TextStyle` | `tokens.typography.bodyMedium` |
+| `borderRadius` | `double` | `tokens.radius.base` (8.0 pixels) |
+| `iconTheme` | `IconThemeData` | The icon theme (color, size) |
+
+New code should access `tokens` directly. These getters exist to prevent breaking existing call sites.
+
+---
+
+## Icons
+
+Every layrz_ui app installs an `IconTheme` via `LayrzApp`. The default icon theme uses:
+- **Color**: `tokens.colors.fg1` (primary text color)
+- **Size**: 24 logical pixels
+
+Icons render in this color and size unless overridden:
+
+```dart
+Icon(Icons.star) // Renders at 24px in fg1 color (dark navy text)
+Icon(Icons.star, size: 32, color: context.theme.primaryColor) // Override
+```
+
+---
+
+## Text Styling
+
+The theme provides a full text style scale via `tokens.typography`. Common styles include:
+
+| Style | Use Case |
+|-------|----------|
+| `displayLarge`, `displayMedium`, `displaySmall` | Large headlines (h1) |
+| `headlineLarge`, `headlineMedium`, `headlineSmall` | Section headers (h2–h4) |
+| `titleLarge`, `titleMedium`, `titleSmall` | Card titles, list item titles |
+| `bodyLarge`, `bodyMedium`, `bodySmall` | Paragraph text, UI copy |
+| `labelLarge`, `labelMedium`, `labelSmall` | Labels, buttons, badges |
+
+```dart
+Text(
+  'Section Heading',
+  style: context.tokens.typography.headlineSmall,
+)
+```
+
+---
+
+## Advanced: Customizing Tokens at Runtime
+
+To change the theme at runtime, rebuild `LayrzApp` with a new `theme`:
+
+```dart
+class MyApp extends StatefulWidget {
+  const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  Color _brandColor = kPrimaryColor;
+
+  void _changeBrandColor(Color newColor) {
+    setState(() {
+      _brandColor = newColor;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayrzApp(
+      title: 'My App',
+      theme: LayrzThemeData.light(primaryColor: _brandColor),
+      home: HomePage(onChangeColor: _changeBrandColor),
+    );
+  }
+}
+```
+
+When you call `setState`, `LayrzApp` rebuilds with the new theme, and all descendants receive the updated tokens.
+
+---
+
+## Related Decisions
+
+- **[D7: Light Mode Only](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md)** — Explains why dark mode is not supported and why the theme system is designed for light mode only.
+
+---
+
+**Last updated**: 2026-08-13  
+**Related pages**: [`Design-Tokens`](Design-Tokens), [`LayrzTokenizer`](LayrzTokenizer), [`LayrzApp`](LayrzApp), [`Getting-Started`](Getting-Started)

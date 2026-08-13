@@ -2,6 +2,28 @@ Welcome to **layrz_ui**, a Material-free, Cupertino-free Flutter design system b
 
 ---
 
+## Getting Started
+
+New to layrz_ui? Start here:
+
+- [Getting Started](Getting-Started) — Add the dependency, set up `LayrzApp`, preload fonts, and build your first screen
+- [LayrzApp](LayrzApp) — The root widget and its complete API reference
+- [Theming](Theming) — How the theme system works and how to access design values in widgets
+
+---
+
+## Foundation Reference
+
+Core design system documentation:
+
+- [Design Tokens](Design-Tokens) — Complete reference of all colors, typography, spacing, radius, shadows, borders, and motion tokens
+- [LayrzTokenizer](LayrzTokenizer) — Facade for accessing tokens via group getters and flat shortcuts
+- [Fonts](Fonts) — Font setup, preloading, and customization (Open Sans by default)
+- [Widget States](Widget-States) — Interactive state management for buttons, inputs, and other controls
+- [Platform and Extensions](Platform-And-Extensions) — Platform detection and convenience utilities for colors and BuildContext
+
+---
+
 ## Component Reference
 
 ### Reference
