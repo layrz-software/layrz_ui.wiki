@@ -7,6 +7,19 @@
 ### Buttons
 - [LayrzButton](LayrzButton)
 
+### Display
+- [LayrzAvatar](LayrzAvatar)
+- [LayrzCard](LayrzCard)
+
+### Data
+- [LayrzTable](LayrzTable)
+
+### Layout
+- [LayrzLayout](LayrzLayout)
+
+### Feedback
+- [LayrzSnackbar](LayrzSnackbar)
+
 ### Inputs
 - [LayrzTextInput](LayrzTextInput)
 - [LayrzTextAreaInput](LayrzTextAreaInput)

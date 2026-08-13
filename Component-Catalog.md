@@ -117,11 +117,11 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 | ThemedColumn | (removed) | — | — | Superseded by table2; do not port |
 | ThemedTableAction | (removed) | — | — | Superseded by table2; do not port |
 | ThemedTableAvatar | (removed) | — | — | Superseded by table2; do not port |
-| ThemedTable2 | LayrzTable2<T> | M6 | — | Data table with sort, search, multiselect, row actions |
-| ThemedColumn2 | LayrzColumn2<T> | M6 | — | Column definition for table |
-| ThemedTable2Controller | LayrzTable2Controller<T> | M6 | — | State management for table |
-| ThemedTable2Event | LayrzTable2Event | M6 | — | Event base class (sort, search, refresh, etc.) |
-| ThemedTable2OnTapBehavior | LayrzTable2OnTapBehavior | M6 | — | Enum: none, row select, custom action |
+| ThemedTable2 | LayrzTable<T> | M6 | — | Data table with sort, search, multiselect, row actions |
+| ThemedColumn2 | LayrzColumn<T> | M6 | — | Column definition for table |
+| ThemedTable2Controller | LayrzTableController<T> | M6 | — | State management for table |
+| ThemedTable2Event | LayrzTableEvent | M6 | — | Event base class (sort, search, refresh, etc.) |
+| ThemedTable2OnTapBehavior | LayrzTableOnTapBehavior | M6 | — | Enum: none, row select, custom action |
 
 ---
 
@@ -308,10 +308,10 @@ All M4 components are named `Layrz*Input` and compose `LayrzTextInput` internall
 - LayrzNotificationItem
 
 ### Milestone 6: Data Display (6 components)
-- LayrzTable2<T>
-- LayrzColumn2<T>
-- LayrzTable2Controller<T>
-- LayrzTable2Event and subclasses
+- LayrzTable<T>
+- LayrzColumn<T>
+- LayrzTableController<T>
+- LayrzTableEvent and subclasses
 - LayrzCalendar
 - LayrzGridDelegateWithFixedHeight
 - LayrzStylingExtension
