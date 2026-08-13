@@ -6,16 +6,30 @@
 
 ## Add the Dependency
 
-layrz_ui is published on pub.dev. Add it to your `pubspec.yaml`:
+layrz_ui is not yet published to pub.dev. Install it from the GitHub repository as a git dependency in your `pubspec.yaml`:
 
 ```yaml
 dependencies:
   flutter:
     sdk: flutter
-  layrz_ui: ^0.1.0  # Check pub.dev for the latest version
+  layrz_ui:
+    git:
+      url: git@github.com:goldenm-software/layrz_ui.git
+      ref: main
+```
+
+If you do not have SSH access to GitHub, use the HTTPS URL instead:
+
+```yaml
+  layrz_ui:
+    git:
+      url: https://github.com/goldenm-software/layrz_ui.git
+      ref: main
 ```
 
 Then run `flutter pub get`.
+
+**Note**: layrz_ui is currently in development and not available on pub.dev. This section will be updated when publication happens. For now, use the git dependency above. Pin the `main` branch (the stable/release branch), not `development` (active development).
 
 ---
 
