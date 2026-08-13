@@ -221,6 +221,6 @@ class ThemedMonthRangePicker extends StatefulWidget {
 - [LayrzMonthInput](LayrzMonthInput) — single-month variant for comparison
 - [LayrzDateRangeInput](LayrzDateRangeInput) — date-based range variant for comparison
 - [Component Catalog](Component-Catalog) — mapping of layrz_theme to layrz_ui components
-- [Design Tokens](https://github.com/goldenm-software/layrz_ui/blob/main/doc/design-tokens.md) — M1 spacing and theme tokens
-- [Flutter 347 Audit](https://github.com/goldenm-software/layrz_ui/blob/main/doc/flutter-347-audit.md) — SDK dependency audit
-- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/doc/decisions.md) — D5 (naming: Layrz*Input replaces L*Picker)
+- [Design Tokens](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md) — M1 spacing and theme tokens
+- [Flutter 347 Audit](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/flutter-347-audit.md) — SDK dependency audit
+- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D5 (naming: Layrz*Input replaces L*Picker)

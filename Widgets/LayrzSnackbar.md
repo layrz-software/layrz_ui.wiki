@@ -225,4 +225,4 @@ This contract ensures clarity: either the type drives the appearance, or the cal
 ---
 
 **Last updated**: 2026-08-13  
-**Related documents**: [`Input Contract`](Input-Contract), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/architecture.md)
+**Related documents**: [`Input Contract`](Input-Contract), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md)

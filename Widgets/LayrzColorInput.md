@@ -42,7 +42,7 @@ layrz_theme depends on `flex_color_picker 3.8.0` to provide the color wheel and 
 
 **Consequence**: layrz_ui **cannot** wrap or depend on flex_color_picker. Both the color wheel picker and the color palette picker must be implemented from scratch as Material-free, hand-rolled components.
 
-See [`Dependencies`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/dependencies.md) for the full audit.
+See [`Dependencies`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/dependencies.md) for the full audit.
 
 ---
 
@@ -257,4 +257,4 @@ layrz_theme allows manual hex code entry in the color field. Should layrz_ui sup
 ---
 
 **Last updated**: 2026-08-13  
-**Related documents**: [`Input Contract`](Input-Contract), [`Dependencies`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/dependencies.md), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/architecture.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/roadmap.md), [`Decisions`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/decisions.md)
+**Related documents**: [`Input Contract`](Input-Contract), [`Dependencies`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/dependencies.md), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/roadmap.md), [`Decisions`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md)

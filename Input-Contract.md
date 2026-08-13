@@ -252,7 +252,7 @@ This table is **illustrative** of the pattern, not the complete catalogue. See [
 
 ### M1 Spacing Tokens
 
-All default padding and inner spacing come from the M1 spacing token system. See the [design-tokens document](https://github.com/goldenm-software/layrz_ui/blob/main/doc/design-tokens.md) for token definitions (sp4, sp6, sp8, sp10, sp12, sp14, sp16, sp20, sp24, sp28, sp32, sp36, sp40, sp44, sp48).
+All default padding and inner spacing come from the M1 spacing token system. See the [design-tokens document](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md) for token definitions (sp4, sp6, sp8, sp10, sp12, sp14, sp16, sp20, sp24, sp28, sp32, sp36, sp40, sp44, sp48).
 
 **Impact**: Spacing is consistent across all inputs and customizable from the theme.
 
@@ -272,7 +272,7 @@ The SDK's `EditableText` requires a concrete `TextSelectionControls` implementat
 
 ### Reference
 
-See the [flutter-347-audit document](https://github.com/goldenm-software/layrz_ui/blob/main/doc/flutter-347-audit.md) for the full analysis of SDK dependencies and Material coupling.
+See the [flutter-347-audit document](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/flutter-347-audit.md) for the full analysis of SDK dependencies and Material coupling.
 
 ---
 
@@ -344,4 +344,4 @@ Documentation files record **specification** and **architecture**; the Project r
 ---
 
 **Last updated**: 2026-08-13  
-**Related documents**: [Component Catalog](Component-Catalog), [design-tokens](https://github.com/goldenm-software/layrz_ui/blob/main/doc/design-tokens.md), [architecture](https://github.com/goldenm-software/layrz_ui/blob/main/doc/architecture.md), [roadmap](https://github.com/goldenm-software/layrz_ui/blob/main/doc/roadmap.md), [decisions](https://github.com/goldenm-software/layrz_ui/blob/main/doc/decisions.md), [flutter-347-audit](https://github.com/goldenm-software/layrz_ui/blob/main/doc/flutter-347-audit.md)
+**Related documents**: [Component Catalog](Component-Catalog), [design-tokens](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [architecture](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [roadmap](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/roadmap.md), [decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md), [flutter-347-audit](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/flutter-347-audit.md)

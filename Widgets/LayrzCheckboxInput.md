@@ -232,4 +232,4 @@ If `.asField` style composes LayrzTextInput or `LayrzSelectInput`, those inputs 
 ---
 
 **Last updated**: 2026-08-13  
-**Related documents**: [`Input Contract`](Input-Contract), [`LayrzTextInput`](LayrzTextInput), [`./l_radio_input.md`](./l_radio_input.md), [`Flutter 347 Audit`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/flutter-347-audit.md)
+**Related documents**: [`Input Contract`](Input-Contract), [`LayrzTextInput`](LayrzTextInput), [`./l_radio_input.md`](./l_radio_input.md), [`Flutter 347 Audit`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/flutter-347-audit.md)

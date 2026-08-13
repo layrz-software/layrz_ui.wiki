@@ -240,4 +240,4 @@ The responsive layout uses breakpoint sizes from layrz_ui's grid system (xsSize,
 ---
 
 **Last updated**: 2026-08-13  
-**Related documents**: [`Input Contract`](Input-Contract), [`LayrzTextInput`](LayrzTextInput), [`./l_checkbox_input.md`](./l_checkbox_input.md), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/design-tokens.md)
+**Related documents**: [`Input Contract`](Input-Contract), [`LayrzTextInput`](LayrzTextInput), [`./l_checkbox_input.md`](./l_checkbox_input.md), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md)

@@ -50,6 +50,6 @@ Inputs that open a selection surface. The group name "Pickers" refers to the int
 
 ## Engineering Documentation
 
-For architecture, design decisions, dependencies, roadmap, and audit details, see the [engineering documentation](https://github.com/goldenm-software/layrz_ui/tree/main/doc) in the repository.
+For architecture, design decisions, dependencies, roadmap, and audit details, see the [engineering documentation](https://github.com/goldenm-software/layrz_ui/tree/main/engineering) in the repository.
 
 Progress is tracked in the [GitHub Project for layrz_ui](https://github.com/orgs/goldenm-software/projects/9), not in these wiki pages.

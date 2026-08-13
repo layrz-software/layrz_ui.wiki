@@ -187,4 +187,4 @@ class LayrzAvatar extends StatelessWidget {
 ---
 
 **Last updated**: 2026-08-13  
-**Related documents**: [LayrzAvatarInput](LayrzAvatarInput), [LayrzDynamicAvatarInput](LayrzDynamicAvatarInput), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/architecture.md)
+**Related documents**: [LayrzAvatarInput](LayrzAvatarInput), [LayrzDynamicAvatarInput](LayrzDynamicAvatarInput), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md)

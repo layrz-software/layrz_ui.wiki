@@ -155,4 +155,4 @@ const ThemedLayout({
 ---
 
 **Last updated**: 2026-08-13  
-**Related documents**: [Component Catalog](Component-Catalog), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/architecture.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/roadmap.md)
+**Related documents**: [Component Catalog](Component-Catalog), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/roadmap.md)

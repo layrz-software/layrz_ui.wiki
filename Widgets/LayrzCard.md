@@ -37,7 +37,7 @@ class LayrzCard extends StatelessWidget {
   /// Elevation level, resolved from the elevation and shadow tokens.
   ///
   /// Must reference the M1 token system rather than being hardcoded.
-  /// See: https://github.com/goldenm-software/layrz_ui/blob/main/doc/design-tokens.md
+  /// See: https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md
   final double elevation;
 
   /// Callback invoked when the card is tapped.
@@ -89,4 +89,4 @@ Its elevation and hover treatment set the precedent for the entire system's surf
 ---
 
 **Last updated**: 2026-08-13  
-**Related documents**: [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/architecture.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/doc/roadmap.md)
+**Related documents**: [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/roadmap.md)
