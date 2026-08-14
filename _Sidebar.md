@@ -11,6 +11,8 @@
 - [Fonts](Fonts)
 - [Widget States](Widget-States)
 - [Platform and Extensions](Platform-And-Extensions)
+- [Theme Extensions](Theme-Extensions)
+- [Widget Previews](Widget-Previews)
 
 ### Reference
 - [Input Contract](Input-Contract)

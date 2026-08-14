@@ -21,6 +21,8 @@ Core design system documentation:
 - [Fonts](Fonts) — Font setup, preloading, and customization (Open Sans by default)
 - [Widget States](Widget-States) — Interactive state management for buttons, inputs, and other controls
 - [Platform and Extensions](Platform-And-Extensions) — Platform detection and convenience utilities for colors and BuildContext
+- [Theme Extensions](Theme-Extensions) — How to create and use custom theme extensions for component-specific data
+- [Widget Previews](Widget-Previews) — Using `@Preview` annotations with `LayrzPreviewTheme` to preview widgets in your IDE
 
 ---
 
