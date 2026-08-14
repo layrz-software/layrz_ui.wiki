@@ -168,8 +168,7 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 | ResponsiveCol | LayrzResponsiveCol | M2 | — | Column definition within responsive row |
 | Sizes | LayrzSizes | M2 | — | Breakpoint names (xs, sm, md, lg, xl) |
 | SizesExt | — | — | — | Removed; breakpoints via constants |
-| ThemedScaffoldView | LayrzScaffold | M5 | Column | App shell with app bar and nav |
-| ThemedScaffoldCell | LayrzScaffoldCell | M5 | — | Sub-view within scaffold |
+| ThemedScaffoldView, ThemedScaffoldCell | LayrzScaffoldShell | M5 | Column | Adaptive list-detail shell (merges view and cell into single component with internal pane/sheet swap) |
 | ThemedGridDelegateWithFixedHeight | LayrzGridDelegateWithFixedHeight | M6 | SliverGridDelegate | Custom grid layout delegate |
 
 ---
@@ -289,15 +288,14 @@ All M4 components are named `Layrz*Input` and compose `LayrzTextInput` internall
 - LayrzIconInput
 - LayrzDynamicAvatarInput
 
-### Milestone 5: Layout, Navigation, Feedback (22 components)
+### Milestone 5: Layout, Navigation, Feedback (21 components)
 - LayrzAppBar
 - LayrzSideNavigation
 - LayrzBottomNavigation
 - LayrzMiniNavigation
 - LayrzDualNavigation
 - LayrzNavigator* types (page, action, widget, separator, label, item)
-- LayrzScaffold
-- LayrzScaffoldCell
+- LayrzScaffoldShell
 - LayrzTabView, LayrzTab
 - LayrzSnackbar, LayrzSnackbarMessenger
 - LayrzDialog, LayrzAlertDialog
