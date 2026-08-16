@@ -147,6 +147,68 @@ context.tokens.spacing.spacingSize   // Size(8, 8)
 
 ---
 
+## Breakpoint Tokens
+
+Access via `context.theme.tokens.breakpoints` or `context.tokens.breakpoints`.
+
+Breakpoint tokens define the viewport width thresholds that determine which responsive band a layout is in. All values are in logical pixels. Each field represents the **upper bound (exclusive) of the band below it**:
+
+| Token | Value (u) | Band Range | Usage |
+|-------|-----------|-----------|-------|
+| `xs` | 600 | xs: < 600 | Mobile: phones, small tablets |
+| `sm` | 960 | sm: 600–959 | Tablets (portrait) |
+| `md` | 1264 | md: 960–1263 | Tablets (landscape), small desktops |
+| `lg` | 1904 | lg: 1264–1903 | Large desktops |
+| (xl) | — | xl: ≥ 1904 | Extra-large displays (no token; defined by remaining space) |
+
+### Themeable Breakpoints
+
+Apps can override breakpoint thresholds by passing a custom theme to `LayrzApp`:
+
+```dart
+final customTheme = LayrzThemeData.light().copyWith(
+  tokens: tokens.copyWith(
+    breakpoints: LayrzBreakpointTokens(
+      xs: 480.0,   // Custom mobile threshold
+      sm: 900.0,   // Custom tablet threshold
+      md: 1200.0,  // Custom desktop threshold
+      lg: 1800.0,  // Custom large-desktop threshold
+    ),
+  ),
+);
+
+LayrzApp(
+  theme: customTheme,
+  // ...
+)
+```
+
+All components that read breakpoints (LayrzRow, LayrzCol, responsive layouts) will follow the custom thresholds automatically.
+
+### Breakpoint Resolution
+
+Use the `bandAt(double width)` method to resolve a viewport width to its breakpoint band:
+
+```dart
+final band = context.tokens.breakpoints.bandAt(500);
+// Returns LayrzBreakpoint.xs (because 500 < 600)
+
+final band = context.tokens.breakpoints.bandAt(1500);
+// Returns LayrzBreakpoint.lg (because 1500 >= 1264 and < 1904)
+```
+
+**Convenience getter**: Use `context.breakpoint` to get the current breakpoint band based on the viewport width:
+
+```dart
+if (context.breakpoint == LayrzBreakpoint.xs) {
+  // Mobile layout
+} else if (context.breakpoint == LayrzBreakpoint.md) {
+  // Tablet or desktop layout
+}
+```
+
+---
+
 ## Radius Tokens
 
 Access via `context.theme.tokens.radius` or `context.tokenizer.radiusTokens`.

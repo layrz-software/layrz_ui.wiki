@@ -29,17 +29,22 @@ The grid module provides responsive layout primitives for building adaptive, mul
 
 ## Breakpoints
 
-The grid uses five breakpoints determined by the row's measured width (not screen width by default):
+The grid uses five breakpoints resolved from viewport width (screen width), not the row's measured width. Breakpoints are themeable via `LayrzBreakpointTokens` and can be customized by passing a custom theme to your app.
 
-| Band | Width Range (px) | Constant | Selection Logic |
-|---|---|---|---|
-| **xs** | < 600 | `kExtraSmallGrid` = 600 | Mobile: phones, small tablets (landscape) |
-| **sm** | 600–959 | `kSmallGrid` = 960 | Tablets (portrait) |
-| **md** | 960–1263 | `kMediumGrid` = 1264 | Tablets (landscape), small desktops |
-| **lg** | 1264–1903 | `kLargeGrid` = 1904 | Large desktops |
-| **xl** | ≥ 1904 | — | Extra-large displays |
+| Band | Default Width Threshold (u) | Selection Logic |
+|---|---|---|
+| **xs** | < 600 | Mobile: phones, small tablets (landscape) |
+| **sm** | 600–959 | Tablets (portrait) |
+| **md** | 960–1263 | Tablets (landscape), small desktops |
+| **lg** | 1264–1903 | Large desktops |
+| **xl** | ≥ 1904 | Extra-large displays |
 
-Constants are exported from `package:layrz_ui/constants.dart` and defined in `lib/src/constants/grid.dart`.
+**Important**: Each field in `LayrzBreakpointTokens` represents the **upper bound (exclusive) of the band below it**:
+- `xs = 600` means the xs band is `< 600`; sm band starts at 600
+- `sm = 960` means the sm band is `600–959`; md band starts at 960
+- And so on
+
+Breakpoints are resolved from the **viewport width** (from `MediaQuery.sizeOf(context).width`), following standard CSS Grid and Bootstrap semantics. This is viewport-driven, not container-driven — a grid inside a 400px sidebar on a 1920px screen selects the xl band (because the viewport is wide) and divides its 400px width by those wide-screen spans, resulting in narrower columns.
 
 ### Cascade Example
 
@@ -89,7 +94,7 @@ const LayrzCol({
 
 - **Span validation** (debug only): Spans are asserted to be integers between 1 and 12. Out-of-range values trigger an assertion error during development.
 - **Width calculation**: Within a visual row of n columns, each column's pixel width = `(rowWidth - spacing * (n - 1)) * span / 12`.
-- **`spanAt(double width)`** (private): Given a width in logical pixels, returns the resolved span by checking each breakpoint's constant.
+- **`spanAt(double width, LayrzBreakpointTokens breakpoints)`**: Given a width in logical pixels and the active breakpoint tokens, returns the resolved span by checking each breakpoint's upper bound.
 
 ---
 
@@ -159,9 +164,23 @@ const LayrzConstrainedView({
 
 `LayrzRow` uses two independent width concepts to ensure composability and correctness:
 
-1. **Breakpoint width** — always the viewport width from `MediaQuery.sizeOf(context).width`. This follows the standard CSS Grid / Bootstrap pattern where breakpoint band selection depends on the overall screen width, regardless of the row's container.
+1. **Breakpoint width** — always the viewport width from `MediaQuery.sizeOf(context).width`, resolved using `context.tokens.breakpoints.bandAt(width)`. This follows the standard CSS Grid / Bootstrap pattern where breakpoint band selection depends on the overall screen width, regardless of the row's container. Breakpoints can be customized by creating a custom `LayrzBreakpointTokens` and passing it via your theme to `LayrzApp`.
 
 2. **Layout width** — the row's own measured box width, used for pixel arithmetic when sizing columns. When the parent is unbounded horizontally, the row falls back to the viewport width to prevent infinity from propagating.
+
+### Accessing the Current Breakpoint
+
+Use the `context.breakpoint` getter to determine the active breakpoint band anywhere in your widget tree:
+
+```dart
+if (context.breakpoint == LayrzBreakpoint.xs) {
+  // Mobile layout
+} else if (context.breakpoint == LayrzBreakpoint.md) {
+  // Tablet or desktop layout
+}
+```
+
+This getter reads from the viewport width and the current theme's breakpoint tokens.
 
 ### Worked Example
 
@@ -326,16 +345,18 @@ LayrzRow(
 
 - **Spans are plain `int` (1–12)**, not enum values. This is simpler and follows Flutter conventions.
 - **`ResponsiveRow.builder` removed**: Use `List.generate` to build the children list inline.
-- **Viewport-driven breakpoints**: Breakpoint selection is always based on viewport width (standard CSS/Bootstrap semantics), not container width. Pixel widths come from the row's own measured box, preventing overflow in narrow containers.
+- **Viewport-driven breakpoints**: Breakpoint selection is always based on viewport width (standard CSS/Bootstrap semantics), not container width. The `useScreenWidth` escape hatch was removed; breakpoints are viewport-only. Pixel widths come from the row's own measured box, preventing overflow in narrow containers.
+- **Breakpoints moved to tokens**: The constants `kExtraSmallGrid`, `kSmallGrid`, `kMediumGrid`, `kLargeGrid` have been deleted. Breakpoint thresholds are now stored in `LayrzBreakpointTokens` (default thresholds: 600, 960, 1264, 1904) and are themeable. Apps can customize them by passing a custom theme to `LayrzApp`.
 - **`spacing` is theme-aware by default**: Null spacing reads `context.tokens.spacing.base` from the theme. Explicit `0` gives flush layouts.
 - **`LayrzConstrainedView` is new**: Provides page-level constraint and centring (Bootstrap `.container`).
+- **`context.breakpoint` getter is new**: Quickly determine the current breakpoint band from viewport width without manual calculation.
 
 ---
 
 ## Dependencies
 
-- **M1 Theme System** (`LayrzTheme`, `LayrzThemeData`, `LayrzTokens`) — for theme-aware spacing defaults
-- **Constants** (`kExtraSmallGrid`, `kSmallGrid`, `kMediumGrid`, `kLargeGrid`) — exported from `package:layrz_ui/constants.dart`
+- **M1 Theme System** (`LayrzTheme`, `LayrzThemeData`, `LayrzTokens`) — for theme-aware spacing defaults and breakpoint tokens
+- **Breakpoint Tokens** (`LayrzBreakpointTokens`, `LayrzBreakpoint`) — from `package:layrz_ui/tokens.dart`
 - **Flutter primitives** (`Row`, `Column`, `LayoutBuilder`) — from `package:flutter/widgets.dart`
 
 ---

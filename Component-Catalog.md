@@ -151,6 +151,7 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 |---|---|---|---|---|
 | ThemedAvatar | LayrzAvatar | M2 | — | User avatar (image or initials) |
 | ThemedImage | LayrzImage | M2 | Image | Optimized image with fallback |
+| (no predecessor) | LayrzCard | M2 | hand-rolled | Elevated surface container with optional interactive behavior; five discrete elevation levels; no outer margin |
 | ThemedCalendar | LayrzCalendar | M6 | CustomPaint | Month view with event rendering |
 | ThemedCalendarMode | LayrzCalendarMode | M6 | — | Enum: month, week, day |
 | ThemedCalendarEntry | LayrzCalendarEntry | M6 | — | Single event in calendar |

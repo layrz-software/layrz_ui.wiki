@@ -1,92 +1,268 @@
 # LayrzCard
 
-A simple, minimal container shell with elevation and hover behaviour for wrapping display content. **Specification status: brand-new component, not yet confirmed by the team. Parameters listed below are confirmed; several candidates for future parameters are noted as Open Questions.**
+A Material-free card widget providing an elevated surface container with optional interactive behavior, supporting five discrete elevation levels and customizable background color.
 
 **Metadata**  
-Status: Emerging (specification not finalized)  
-Phase: M2 (Core primitives)  
 Domain: Display  
-Primitive: Hand-rolled (no Material `Card`, `InkWell`, or equivalents outside widgets)  
+Phase: M2 (Core primitives)  
+Primitive: Hand-rolled (Container + FocusableActionDetector + MouseRegion + Listener + GestureDetector + AnimatedContainer)  
+**Status: Confirmed scope.**
 
 ---
 
 ## Overview
 
-`LayrzCard` is a foundational shell component intended to wrap other display components (table rows, list items, dialog surfaces). It applies elevation and shadow treatment from the M1 design token layer and provides a consistent hover interaction state. Because it serves as the visual language for all surfaces in the system, its elevation and interaction behaviour matter disproportionately to its simplicity.
+`LayrzCard` is a simple, elevated surface container that holds child content. It supports five discrete elevation levels (1–5), an optional background color, and optional interactive behavior via `onTap`.
 
 ### Design Principles
 
-- **Simple shell**: A container for child content; elevation and shadow only.
-- **Elevation and shadows from tokens**: Resolved from the M1 elevation and shadow system (see Design Tokens link below), not hardcoded.
-- **Hover feedback**: Stateful visual affordance on desktop platforms via the M1 `WidgetState` resolution layer.
-- **Optional tap handler**: Tap interaction is optional; see Open Questions for how the visual treatment changes when `onTap` is null.
-- **No Material Card or InkWell**: All hover and press handling is hand-rolled on `WidgetState`/`WidgetStatesController`.
+- **No outer margin** — inter-child spacing is owned by `LayrzRow` and `LayrzConstrainedView` through their `spacing` parameter, so a card margin would double-count. Place the card inside a spacing container if needed.
+- **Fixed padding and radius** — padding is fixed at 16 logical pixels on all sides; radius is fixed at 12 logical pixels. Neither is exposed as a parameter, preventing arbitrary content shrinking and promoting consistent spacing.
+- **Elevation as discrete levels** — five specific shadow ramps (1–5) for visual hierarchy. Chosen at construction time; elevation does not change based on state.
+- **Optional interactivity** — when `onTap` is non-null, the card gains interactive feedback: cursor change, shadow elevation on hover/focus, shadow reduction on press, and keyboard support. When `onTap` is null, the card is inert.
+- **Geometry constant during interaction** — per decision D15, hover and press states vary shadow and colour only; size, padding, and radius are unchanged, preventing flicker and reflow.
 
 ---
 
-## API Structure (Confirmed Parameters)
+## API Structure
 
 ### Core Constructor
 
 ```dart
-// Design sketch — illustrative only
-class LayrzCard extends StatelessWidget {
+class LayrzCard extends StatefulWidget {
   /// The widget displayed inside the card.
   final Widget child;
 
-  /// Elevation level, resolved from the elevation and shadow tokens.
+  /// The elevation level of the card (1–5).
   ///
-  /// Must reference the M1 token system rather than being hardcoded.
-  /// See: https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md
-  final double elevation;
+  /// Selects a discrete shadow level from the elevation ramp. Higher values
+  /// produce a larger drop shadow. Defaults to 1.
+  final int elevation;
 
-  /// Callback invoked when the card is tapped.
+  /// The background fill color of the card.
   ///
-  /// If null, the card is not interactive.
-  /// See Open Questions for hover behaviour when this is null.
+  /// When null, defaults to the surface token color (white in light mode).
+  /// When provided, overrides the token color entirely.
+  final Color? backgroundColor;
+
+  /// Called when the user taps the card.
+  ///
+  /// When null, the card is not interactive (no cursor change, no hover/press
+  /// feedback, no keyboard activation).
   final VoidCallback? onTap;
 
-  // Constructor omitted for brevity
+  /// Creates a new [LayrzCard].
+  ///
+  /// The [elevation] must be between 1 and 5 inclusive. [child] is required.
+  /// When [backgroundColor] is null, the card defaults to the surface token color.
+  /// When [onTap] is null, the card is not interactive.
+  const LayrzCard({
+    super.key,
+    required this.child,
+    this.elevation = 1,
+    this.backgroundColor,
+    this.onTap,
+  }) : assert(
+         elevation >= 1 && elevation <= 5,
+         'elevation must be between 1 and 5, got $elevation',
+       );
 }
+```
+
+---
+
+## Interaction Behavior
+
+### Non-Interactive (`onTap: null`)
+
+When `onTap` is null, the card is inert:
+- Default cursor (no pointer change)
+- No hover response
+- No press response
+- No keyboard focus
+- **Not** announced as a button to assistive technology
+- Fixed shadow at the specified elevation
+
+### Interactive (`onTap: non-null`)
+
+When `onTap` is non-null, the card is interactive:
+
+| State | Behavior |
+|---|---|
+| **Default** | Static shadow at the specified elevation |
+| **Hovered** | Shadow steps UP one level (clamped at elevation 5) |
+| **Focused** | Shadow steps UP one level (clamped at elevation 5); keyboard-visible focus indicator |
+| **Pressed** | Shadow steps DOWN one level (clamped at elevation 1) |
+| **Disabled** | (Never occurs; only `onTap: null` disables) |
+
+- Cursor becomes `SystemMouseCursors.click` (pointer)
+- Geometry (size, padding, radius) remains constant across all states
+- Focusable by Tab navigation
+- Activatable by Enter or Space keys
+- Announced to assistive technology as an interactive button
+
+---
+
+## Elevation Levels
+
+The card uses the discrete elevation ramp from `LayrzTokens.shadow`. Each level is a preset shadow configuration:
+
+| Elevation | Usage | Shadow Appearance |
+|---|---|---|
+| **1** | Subtle elevation, cards at rest | Smallest drop shadow (default) |
+| **2** | Standard elevation, popovers | Medium drop shadow |
+| **3** | Medium elevation, overlays | Medium-large drop shadow |
+| **4** | High elevation, modal dialogs | Large drop shadow |
+| **5** | Highest elevation, top-most overlays | Largest drop shadow |
+
+Elevation is asserted at construction time to be an integer between 1 and 5 inclusive. Values outside this range trigger an assertion error during development.
+
+---
+
+## Styling
+
+### Background Color
+
+| Condition | Color |
+|---|---|
+| `backgroundColor == null` | `tokens.colors.surface` (white in light mode) |
+| `backgroundColor != null` | The provided color (overrides the token entirely) |
+
+### Padding
+
+Fixed at `tokens.spacing.sp16` (16 logical pixels) on all sides. This matches the design system's standard spacing and is not configurable.
+
+### Border Radius
+
+Fixed at `tokens.radius.r12` (12 logical pixels). This produces gently rounded corners suitable for card containers.
+
+---
+
+## Material-Free Construction
+
+LayrzCard is built entirely without Material or Cupertino imports, using only `package:flutter/widgets.dart` primitives:
+
+1. **Container** — base surface rendering
+2. **FocusableActionDetector** — focus handling and keyboard navigation
+3. **MouseRegion** — cursor and hover detection
+4. **Listener** — pointer down/up/cancel for press state tracking
+5. **GestureDetector** — tap gesture handling
+6. **AnimatedContainer** — smooth state transitions (shadow and colour changes)
+7. **Semantics** — accessibility annotations (button role when interactive)
+
+---
+
+## Four-State Interaction Model
+
+The card implements a four-state model with a shared elevation ladder:
+
+| State | Elevation Offset | Meaning |
+|---|---|---|
+| **Default** | 0 (use card elevation) | Idle, no interaction |
+| **Hovered / Focused** | +1 (clamped ≤ 5) | Pointer over or keyboard focus |
+| **Pressed** | −1 (clamped ≥ 1) | Pointer/finger held down |
+
+Keyboard focus renders identically to mouse hover, satisfying WCAG 2.4.7 (Focus Visible, AA).
+
+---
+
+## Usage Examples
+
+### Basic Non-Interactive Card
+
+```dart
+LayrzCard(
+  elevation: 1,
+  child: Padding(
+    padding: EdgeInsets.all(16),
+    child: Text('Card content'),
+  ),
+)
+```
+
+### Interactive Card with Custom Background
+
+```dart
+LayrzCard(
+  elevation: 2,
+  backgroundColor: context.tokens.colors.surface2,
+  onTap: () => Navigator.push(...),
+  child: Column(
+    children: [
+      Text('Tap me'),
+      SizedBox(height: 8),
+      Text('Navigate on tap'),
+    ],
+  ),
+)
+```
+
+### Card Inside Spacing Container
+
+```dart
+LayrzRow(
+  spacing: 16,  // Inter-card spacing
+  children: [
+    LayrzCol(
+      xs: 12,
+      md: 6,
+      child: LayrzCard(
+        elevation: 1,
+        onTap: () => _navigateToDetail(),
+        child: SizedBox(
+          height: 150,
+          child: Text('Card 1'),
+        ),
+      ),
+    ),
+    LayrzCol(
+      xs: 12,
+      md: 6,
+      child: LayrzCard(
+        elevation: 1,
+        onTap: () => _navigateToOther(),
+        child: SizedBox(
+          height: 150,
+          child: Text('Card 2'),
+        ),
+      ),
+    ),
+  ],
+)
+```
+
+### Elevated Card in a Dialog
+
+```dart
+LayrzCard(
+  elevation: 4,  // Higher elevation in a modal context
+  backgroundColor: context.tokens.colors.surface,
+  onTap: () => _selectItem(),
+  child: ListTile(
+    title: Text('Item'),
+    subtitle: Text('Tap to select'),
+  ),
+)
 ```
 
 ---
 
 ## Dependencies
 
-- **M1 Elevation and Shadow Tokens** — Must resolve `elevation` from the token system, not accept arbitrary values.
-- **M1 WidgetState Resolution Layer** — For hover and press state tracking without Material.
-- **No Material imports** — All interaction affordances are hand-rolled.
+- **M1 Theme System** (`LayrzTheme`, `LayrzThemeData`, `LayrzTokens`) — colors, spacing, and shadow tokens
+- **M1 State resolution** (`WidgetState`, `WidgetStatesController`) — for interaction state handling
+- **Flutter primitives** (`Container`, `FocusableActionDetector`, `MouseRegion`, `GestureDetector`, `AnimatedContainer`) — from `package:flutter/widgets.dart`
 
 ---
 
-## Open Questions
+## Accessibility
 
-The following parameters and behaviours have NOT been confirmed by the team and are candidates for future API evolution:
-
-- **Padding and margin**: Does the card add internal padding, or does the caller wrap the child in padding?
-- **Background colour override**: Should there be a `backgroundColor` parameter to override the default theme surface colour?
-- **Border**: Should the card support an optional border (stroke, style, width)?
-- **Border radius**: Is there a fixed border radius, or should it be configurable?
-- **Additional interactions**: Besides `onTap`, should `onLongPress`, `onSecondaryTap`, and/or `onHover` callbacks be supported?
-- **Hover visual treatment**: What happens when `onTap` is null? Does the card still show hover feedback, or is it disabled?
-- **Disabled state**: Should there be an `isDisabled` parameter to prevent interaction independently of `onTap`?
-- **Tap feedback visual**: When tapped or hovered, should the card shift elevation, change opacity, or apply another effect?
+- **Non-interactive cards** are not announced to assistive technology; they are opaque containers.
+- **Interactive cards** are announced as enabled buttons and are keyboard-focusable (Tab navigation).
+- **Keyboard activation** is via Enter or Space keys; the `onTap` callback is invoked identically to a tap.
+- **Focus indicator** is conveyed through shadow elevation change, not a visible outline (following decision D15).
 
 ---
 
-## Why This Matters
-
-`LayrzCard` is a shell that will become the foundation for:
-- Table rows and cells.
-- List items and grouped lists.
-- Dialog and modal surfaces.
-- Menu items and dropdowns.
-- Card grids and dashboard tiles.
-
-Its elevation and hover treatment set the precedent for the entire system's surface language. Early alignment with design tokens and `WidgetState` resolution ensures consistency and avoids rework downstream.
-
----
-
-**Last updated**: 2026-08-13  
-**Related documents**: [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/roadmap.md)
+**Last updated**: 2026-08-16  
+**Related documents**: [`Milestone 2`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/milestone-2.md), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [`Decisions (D15)`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/roadmap.md)
