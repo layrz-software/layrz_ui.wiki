@@ -15,6 +15,7 @@
 - [LayrzTable](LayrzTable)
 
 ### Layout
+- [Grid](Grid)
 - [LayrzLayout](LayrzLayout)
 
 ### Feedback

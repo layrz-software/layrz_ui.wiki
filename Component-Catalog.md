@@ -164,8 +164,9 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 
 | layrz_theme | layrz_ui | M | Built On | Notes |
 |---|---|---|---|---|
-| ResponsiveRow | LayrzResponsiveRow | M2 | Row | 12-column responsive grid container |
-| ResponsiveCol | LayrzResponsiveCol | M2 | — | Column definition within responsive row |
+| ResponsiveRow | LayrzRow | M2 | hand-rolled | 12-column responsive grid container |
+| ResponsiveCol | LayrzCol | M2 | hand-rolled | Column definition within responsive row |
+| — | LayrzConstrainedView | M2 | hand-rolled | Width-constrained, horizontally-centred column (new; no predecessor) |
 | Sizes | LayrzSizes | M2 | — | Breakpoint names (xs, sm, md, lg, xl) |
 | SizesExt | — | — | — | Removed; breakpoints via constants |
 | ThemedScaffoldView, ThemedScaffoldCell | LayrzScaffoldShell | M5 | Column | Adaptive list-detail shell (merges view and cell into single component with internal pane/sheet swap) |
