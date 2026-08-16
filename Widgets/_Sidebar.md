@@ -20,7 +20,9 @@
 - [LayrzLayout](LayrzLayout)
 
 ### Feedback
+- [LayrzAlert](LayrzAlert)
 - [LayrzSnackbar](LayrzSnackbar)
+- [LayrzTooltip](LayrzTooltip)
 
 ### Inputs
 - [LayrzTextInput](LayrzTextInput)
