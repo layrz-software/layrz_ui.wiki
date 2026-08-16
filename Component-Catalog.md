@@ -33,7 +33,7 @@ Every form field in layrz_ui is named `Layrz*Input`, regardless of how it collec
 
 | layrz_theme | layrz_ui | M | Built On | Notes |
 |---|---|---|---|---|
-| ThemedButton | LayrzButton | M2 | RawTooltip + FocusableActionDetector + GestureDetector + AnimatedContainer | Ten styles (no legacy text/fab); six semantic factories (save, cancel, info, show, edit, delete); externally-owned ValueListenable<bool>? for isLoading/isCooldown (no countdown display); D15 interaction states |
+| ThemedButton | LayrzButton | M2 | RawTooltip + FocusableActionDetector + GestureDetector + AnimatedContainer | Twelve styles (filled, elevated, filledTonal, outlined, outlinedTonal, text, and Fab variants); six semantic factories (save, cancel, info, show, edit, delete); optional LayrzButtonController for busy state; LayrzButtonType semantic colors; D15 interaction states with fill ladder |
 | ThemedActionButton | LayrzActionButton | M2 | LayrzButton | Icon-only action button; may be a factory on LayrzButton |
 | ThemedActionsButtons | LayrzActionsButtons | M2 | LayrzButton | Horizontal button group |
 | ThemedAnimatedCheckbox | LayrzAnimatedCheckbox | M2 | ToggleableStateMixin | Animated checkbox state; integrate with M3 LayrzCheckboxInput |

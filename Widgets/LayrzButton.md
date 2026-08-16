@@ -1,12 +1,12 @@
 # LayrzButton
 
-A Material-free button component supporting ten style variants, icon rendering, loading and cooldown states, and six semantic factories.
+A Material-free button component supporting twelve style variants, semantic color types, optional loading and cooldown states via controller, and six semantic factories.
 
 **Metadata**  
 Mirrors: `ThemedButton` (layrz_theme)  
 Phase: M2 (Core primitives)  
 Domain: Buttons  
-Primitive: Hand-rolled (no Material ButtonStyle, RawButton, or equivalent outside Material)  
+Primitive: Hand-rolled (RawTooltip + FocusableActionDetector + MouseRegion + GestureDetector + AnimatedContainer)  
 **Status: Confirmed scope.**
 
 ---
@@ -19,9 +19,10 @@ Primitive: Hand-rolled (no Material ButtonStyle, RawButton, or equivalent outsid
 
 - **Simple label only**: `labelText` (String) only. A `label` Widget parameter is explicitly **not supported**.
 - **Icon as first-class parameter**: Required for FAB variants; optional for regular button variants.
-- **Ten style variants in five pairs**: each style has a standard and FAB variant.
-- **Stateful affordances**: loading indicator and cooldown timer, both externally driven.
+- **Twelve style variants in six pairs**: each style has a standard and FAB variant.
+- **Stateful affordances**: loading indicator and cooldown timer, both managed by an optional `LayrzButtonController`.
 - **Semantic factories**: six pre-configured buttons for common actions (save, cancel, info, show, edit, delete).
+- **Fixed sizing**: height, width, icon size, spacing, and font size are standardised and not caller-configurable.
 
 ---
 
@@ -56,274 +57,309 @@ class LayrzButton extends StatefulWidget {
   /// Either [onTap] being null OR [isDisabled] being true disables the button.
   final bool isDisabled;
 
-  /// Externally-owned loading state.
+  /// An optional controller that drives the busy state (loading or cooldown).
   ///
-  /// A `ValueListenable<bool>` that the caller owns and updates.
-  /// When the listenable's value is true:
-  /// - A single indeterminate progress bar/spinner is shown
-  /// - The button is disabled (interaction blocked)
-  /// - No countdown is displayed
-  /// Nullable for callers that do not need loading state.
-  final ValueListenable<bool>? isLoading;
+  /// When non-null, the controller manages all busy-state rendering and interaction:
+  /// - Loading indicator from [LayrzButtonController.isLoading]
+  /// - Cooldown countdown from [LayrzButtonController.cooldownTotal]
+  ///
+  /// Multiple buttons can share a single controller instance, enabling lockstep
+  /// busy-state management across a form or action group. All buttons subscribed
+  /// to the same controller move in perfect sync, preventing frame-by-frame drift.
+  ///
+  /// When null, the button has no loading or cooldown states and behaves normally.
+  ///
+  /// Disposal is caller-owned. If a button's controller is disposed before the
+  /// button unmounts, the button remains functional and will not throw or `setState`
+  /// after unmount.
+  final LayrzButtonController? controller;
 
-  /// Externally-owned cooldown state.
+  /// The semantic type of the button — determines which token color to use.
   ///
-  /// A `ValueListenable<bool>` that the caller owns and updates.
-  /// When the listenable's value is true:
-  /// - A single indeterminate progress bar/spinner is shown (with different tint than loading)
-  /// - The button is disabled (interaction blocked)
-  /// - No countdown timer or remaining duration is displayed
-  /// - The caller is responsible for deciding when the cooldown ends and setting this to false
-  /// Nullable for callers that do not need cooldown state.
-  final ValueListenable<bool>? isCooldown;
+  /// When [type] is [LayrzButtonType.custom], the [color] parameter is honoured.
+  /// For any other type, [color] must be null (enforced by assertion).
+  final LayrzButtonType type;
 
-  /// Visual style of the button.
+  /// The accent color for the button.
   ///
-  /// One of ten variants: filled, filledFab, filledTonal, filledTonalFab,
-  /// elevated, elevatedFab, outlined, outlinedFab, outlinedTonal, outlinedTonalFab.
-  /// Determines appearance and interaction affordances.
-  final LayrzButtonStyle style;
-
-  /// Custom color override (typically a semantic color).
-  ///
-  /// If not supplied, color is determined by the theme and button style.
-  /// Usually `tokens.colors.primary` (default accent).
+  /// Only applied when [type] is [LayrzButtonType.custom].
+  /// Defaults to primary brand color if both [type] is custom and [color] is null.
+  /// Must be null for any other [type].
   final Color? color;
 
-  /// Tooltip text displayed on hover or long-press.
+  /// The visual style of the button.
+  final LayrzButtonStyle style;
+
+  /// Text for a tooltip hint.
   ///
-  /// Only shown if [tooltipEnabled] is true. Requires Overlay ancestor
-  /// (provided by LayrzApp via WidgetsApp).
+  /// For Fab variants, this is appended to the [labelText] in the tooltip.
+  /// For non-Fab variants, supplying this value enables a tooltip on hover/long-press.
+  /// Fab buttons always show a tooltip composed of [labelText], or
+  /// [labelText] + [hintText] if both are present.
   final String? hintText;
 
-  /// Whether tooltips are enabled.
+  /// Creates a new [LayrzButton] with the given properties.
   ///
-  /// Defaults to true. If false, [hintText] is ignored.
-  final bool tooltipEnabled;
-
-  /// Custom width override in logical pixels.
+  /// The button accent color is determined by [type]:
+  /// - For [LayrzButtonType.custom], uses the explicit [color] parameter (or primary if null)
+  /// - For any other type, resolves to the corresponding semantic token color
   ///
-  /// If null, width is calculated from content (labelText and icon).
-  final double? width;
-
-  /// Button height in logical pixels.
+  /// The [color] parameter is only used when [type] is [LayrzButtonType.custom];
+  /// passing a color with any other type triggers an assertion error.
   ///
-  /// Defaults to 40.
-  final double height;
-
-  /// Icon size in logical pixels.
+  /// Tooltip behavior is determined by [style] and [hintText]:
+  /// - **Fab buttons** always show a tooltip (labelText, or labelText + hintText if hint is provided)
+  /// - **Non-Fab buttons** show a tooltip only when [hintText] is non-null
   ///
-  /// Defaults to 22.
-  final double iconSize;
-
-  /// Spacing between icon and text in logical pixels.
+  /// Button sizing is fixed and not caller-configurable:
+  /// - Height: [kLayrzButtonHeight] (45 logical pixels)
+  /// - Icon size: [kLayrzButtonIconSize] (22 logical pixels)
+  /// - Icon separator: [kLayrzButtonIconSeparator] (8 logical pixels)
+  /// - Font size: [kLayrzButtonFontSize] (14 logical pixels)
   ///
-  /// Defaults to 8. Only relevant when both icon and text are present.
-  final double iconSeparatorSize;
-
-  /// Font size of the label text in logical pixels.
+  /// Buttons can be constrained by their parent (e.g. `SizedBox(width: 120)`)
+  /// and will clamp to that constraint, but the intrinsic sizing is standardised.
   ///
-  /// Defaults to 14.
-  final double fontSize;
-
-  LayrzButton({
+  /// Use the semantic factories (`.save()`, `.cancel()`, etc.) for convenience.
+  const LayrzButton({
+    super.key,
     required this.labelText,
-    required this.style,
     this.icon,
     this.onTap,
     this.isDisabled = false,
-    this.isLoading,
-    this.isCooldown,
+    this.controller,
+    this.type = LayrzButtonType.custom,
     this.color,
+    this.style = LayrzButtonStyle.elevated,
     this.hintText,
-    this.tooltipEnabled = true,
-    this.width,
-    this.height = 40,
-    this.iconSize = 22,
-    this.iconSeparatorSize = 8,
-    this.fontSize = 14,
   });
-
-  // Semantic factories omitted below for brevity
-}
 ```
-
-### Semantic Factories
-
-Six named constructors provide pre-configured buttons for common actions. Each factory supplies an appropriate icon from `layrz_icons` (2.0.0), applies a semantic color, and renders as either a regular or FAB style based on the `isMobile` parameter.
-
-| Factory | Icon | Semantic Color | Regular Style | FAB Style |
-|---|---|---|---|---|
-| `.save()` | `solarOutlineInboxIn` | `success` (green) | `filledTonal` | `filledTonalFab` |
-| `.cancel()` | `solarOutlineCloseSquare` | `danger` (red) | `outlined` | `outlinedFab` |
-| `.info()` | `solarOutlineInfoSquare` | `info` (blue) | `filledTonal` | `filledTonalFab` |
-| `.show()` | `solarOutlineEyeScan` | `info` (blue) | `filledTonal` | `filledTonalFab` |
-| `.edit()` | `solarOutlinePenNewSquare` | `warning` (orange) | `outlined` | `outlinedFab` |
-| `.delete()` | `solarOutlineTrashBinMinimalisticN2` | `danger` (red) | `filledTonal` | `filledTonalFab` |
-
-```dart
-factory LayrzButton.save({
-  required VoidCallback onTap,
-  required String labelText,
-  ValueListenable<bool>? isLoading,
-  ValueListenable<bool>? isCooldown,
-  bool isDisabled = false,
-  bool isMobile = false,
-}) → LayrzButton
-
-factory LayrzButton.cancel({
-  required VoidCallback onTap,
-  required String labelText,
-  ValueListenable<bool>? isLoading,
-  ValueListenable<bool>? isCooldown,
-  bool isDisabled = false,
-  bool isMobile = false,
-}) → LayrzButton
-
-factory LayrzButton.info({
-  required VoidCallback onTap,
-  required String labelText,
-  ValueListenable<bool>? isLoading,
-  ValueListenable<bool>? isCooldown,
-  bool isDisabled = false,
-  bool isMobile = false,
-}) → LayrzButton
-
-factory LayrzButton.show({
-  required VoidCallback onTap,
-  required String labelText,
-  ValueListenable<bool>? isLoading,
-  ValueListenable<bool>? isCooldown,
-  bool isDisabled = false,
-  bool isMobile = false,
-}) → LayrzButton
-
-factory LayrzButton.edit({
-  required VoidCallback onTap,
-  required String labelText,
-  ValueListenable<bool>? isLoading,
-  ValueListenable<bool>? isCooldown,
-  bool isDisabled = false,
-  bool isMobile = false,
-}) → LayrzButton
-
-factory LayrzButton.delete({
-  required VoidCallback onTap,
-  required String labelText,
-  ValueListenable<bool>? isLoading,
-  ValueListenable<bool>? isCooldown,
-  bool isDisabled = false,
-  bool isMobile = false,
-}) → LayrzButton
-```
-
-When `isMobile = true`, the factory renders as a FAB style; otherwise it renders as the regular style listed above.
 
 ---
 
-## Variants
+## LayrzButtonType
 
-Ten style variants organize into five pairs. The legacy `.text` and `.fab` fully-transparent styles from `ThemedButton` are **not** ported to layrz_ui. As a result, `.cancel` semantic factory maps to `.outlined` / `.outlinedFab` instead of a transparent style.
+The semantic type enumeration that determines the button's accent color. Each type resolves to a specific token color:
+
+```dart
+enum LayrzButtonType {
+  /// Success color — [LayrzTokens.colors.success] (green)
+  success,
+
+  /// Informational color — [LayrzTokens.colors.info] (blue)
+  info,
+
+  /// Contextual color — [LayrzTokens.colors.contextual]
+  context,
+
+  /// Danger color — [LayrzTokens.colors.danger] (red)
+  danger,
+
+  /// Warning color — [LayrzTokens.colors.warning] (orange)
+  warning,
+
+  /// Custom color — use an explicit [color] parameter
+  ///
+  /// The [color] parameter is only honoured when [type] is [LayrzButtonType.custom].
+  /// Defaults to [LayrzTokens.colors.primary] if [color] is null.
+  custom,
+}
+```
+
+---
+
+## Twelve Style Variants
+
+All styles render in both regular (rectangular) and Fab (square, icon-only) forms. The fill ladder model ensures consistent interaction behavior across all styles:
 
 | Pair | Regular Style | FAB Style | Appearance |
 |---|---|---|---|
 | 1 | `.filled` | `.filledFab` | Solid background, no shadow |
-| 2 | `.filledTonal` | `.filledTonalFab` | Semi-transparent background (20% opacity on semantic color) |
-| 3 | `.elevated` | `.elevatedFab` | Solid background with drop shadow |
-| 4 | `.outlined` | `.outlinedFab` | Transparent background with border (constant border width per style) |
-| 5 | `.outlinedTonal` | `.outlinedTonalFab` | Transparent background with semi-transparent border (constant border width per style) |
+| 2 | `.elevated` | `.elevatedFab` | Solid background with drop shadow (compact ramp) |
+| 3 | `.filledTonal` | `.filledTonalFab` | Semi-transparent background (tonal opacity), no shadow |
+| 4 | `.outlined` | `.outlinedFab` | Transparent background with accent border, no shadow |
+| 5 | `.outlinedTonal` | `.outlinedTonalFab` | Semi-transparent background (tonal) with accent border, no shadow |
+| 6 | `.text` | `.fab` | Fully transparent, content in accent color; hover adds subtle tonal fill |
 
 ### FAB Rendering
 
-FAB variants (suffixed with `Fab`):
-- Render icon-only (no label text).
-- `labelText` supplies the tooltip and accessible name (shown via `RawTooltip` if `tooltipEnabled = true`).
-- Typically 40 × 40 logical pixels (or configured via `width` and `height`).
-- Used for floating action buttons and icon-only toolbar buttons.
+FAB variants (suffixed with `Fab` or the `.fab` style):
+- Render icon-only; `labelText` supplies the tooltip and accessible name
+- Always square, rendered at `kLayrzButtonHeight` × `kLayrzButtonHeight` (45 × 45 logical pixels)
+- Display a tooltip via `RawTooltip` showing `labelText`, or `labelText\nhintText` if both are present
+- Used for floating action buttons and icon-only toolbar buttons
+- Require an `Overlay` ancestor (provided by `LayrzApp` via `WidgetsApp`)
 
 ---
 
-## Loading and Cooldown States
+## Semantic Factories
 
-Both states are externally driven via `ValueListenable<bool>`. The button **does not manage timers or durations** — the caller owns the state object and decides when the state should change.
+Six named constructors provide pre-configured buttons for common actions. Each factory supplies an appropriate icon from `layrz_icons` (2.0.0), applies a semantic color type, and uses the `isElevated` parameter to choose between elevated and flat styles.
 
-### Loading State
+### Factory Signatures and Behavior
 
 ```dart
-final isLoading = ValueNotifier<bool>(false);
+// Example: .save() factory
+factory LayrzButton.save({
+  required String labelText,
+  required VoidCallback onTap,
+  bool isFab = false,
+  bool isElevated = true,
+  bool isDisabled = false,
+  LayrzButtonController? controller,
+  String? hintText,
+  Key? key,
+}) → LayrzButton
+```
 
-LayrzButton(
+All factories share the same parameter contract:
+- `labelText` (String, required) — the button label
+- `onTap` (VoidCallback, required) — callback when tapped
+- `isFab` (bool, default false) — when true, renders the icon-only square FAB variant
+- `isElevated` (bool, defaults per factory) — when true, uses the elevated/outlined style; when false, uses the filled/outlined style
+- `isDisabled` (bool, default false) — disables the button
+- `controller` (LayrzButtonController?, optional) — optional busy-state controller
+- `hintText` (String?, optional) — tooltip hint text (Fab buttons only)
+- `key` (Key?, optional) — widget key
+
+### Factory Details
+
+| Factory | Icon | Type | Default `isElevated` | Style When `isElevated: true` | Style When `isElevated: false` |
+|---|---|---|---|---|---|
+| `.save()` | `solarOutlineInboxIn` | `success` | `true` | `elevated` / `elevatedFab` | `filled` / `filledFab` |
+| `.cancel()` | `solarOutlineCloseSquare` | `danger` | **`false`** | `elevated` / `elevatedFab` | `filled` / `filledFab` |
+| `.info()` | `solarOutlineInfoSquare` | `info` | `true` | `elevated` / `elevatedFab` | `filled` / `filledFab` |
+| `.show()` | `solarOutlineEyeScan` | `info` | `true` | `elevated` / `elevatedFab` | `filled` / `filledFab` |
+| `.edit()` | `solarOutlinePenNewSquare` | `warning` | `true` | `elevated` / `elevatedFab` | `filled` / `filledFab` |
+| `.delete()` | `solarOutlineTrashBinMinimalisticN2` | `danger` | **`false`** | `elevated` / `elevatedFab` | `filled` / `filledFab` |
+
+#### `isElevated` Default Rationale
+
+Four factories (`.save`, `.info`, `.show`, `.edit`) default to `isElevated: true`, reflecting typical placement on plain surfaces where shadow depth helps the button stand out.
+
+Two factories (`.cancel` and `.delete`) default to `isElevated: false`, deliberately keeping destructive/cancellative actions visually quiet by default. Developers explicitly opt into shadow depth with `isElevated: true` when nesting these buttons inside elevated containers (cards, dialogs) where they would otherwise vanish against the background.
+
+---
+
+## LayrzButtonController
+
+A controller that drives the busy state (loading or cooldown) of one or more `LayrzButton` widgets. Multiple buttons can share a single controller instance, enabling lockstep busy-state management across a form or action group.
+
+### Key Concept: Shared Controller
+
+When multiple buttons in a view share one controller, they all move in perfect sync:
+
+```dart
+// Single controller drives all buttons in a form
+final controller = LayrzButtonController();
+
+LayrzButton.save(
   labelText: 'Save',
-  isLoading: isLoading,  // Button listens to this listenable
   onTap: _save,
+  controller: controller,
 )
 
-// Caller manages the state:
+LayrzButton.cancel(
+  labelText: 'Cancel',
+  onTap: _cancel,
+  controller: controller,
+)
+
 void _save() async {
-  isLoading.value = true;
-  await _performSaveAsync();
-  isLoading.value = false;
+  controller.startLoading();
+  await _performSave();
+  controller.stopLoading();
 }
 ```
 
-When `isLoading` listenable's value is true:
-- A single indeterminate progress bar or spinner is shown.
-- The button is disabled (interaction blocked).
-- No countdown or remaining duration is displayed.
-- The caller is responsible for setting the listenable to false when the operation completes.
+### API
 
-### Cooldown State
+#### State Getters
+
+- **`isLoading`** (bool) — whether the button is in a loading state
+- **`cooldownTotal`** (Duration?) — the total cooldown duration if active, null otherwise
+- **`cooldownRemaining`** (Duration) — remaining time until cooldown expires (clamped ≥ 0)
+- **`cooldownProgress`** (double) — progress as a fraction [0.0, 1.0] where 1.0 is fully elapsed
+- **`isBusy`** (bool) — whether the button is in any busy state (loading, cooldown, or held by anti-flash floor)
+
+#### Control Methods
 
 ```dart
-final isCooldown = ValueNotifier<bool>(false);
+/// Starts the loading indicator.
+void startLoading();
 
-LayrzButton(
-  labelText: 'Submit',
-  isCooldown: isCooldown,  // Button listens to this listenable
-  onTap: _submit,
-)
+/// Stops the loading indicator and initiates the anti-flash floor.
+void stopLoading();
 
-// Caller manages both state and duration:
-void _submit() async {
-  isCooldown.value = true;
-  
-  // Caller decides the cooldown duration and when it ends
-  await Future.delayed(Duration(seconds: 5));
-  
-  isCooldown.value = false;
-}
+/// Starts a cooldown with the given [duration].
+///
+/// - Zero or negative duration is a no-op.
+/// - If a cooldown is already running with the same duration, this is a no-op (idempotence).
+/// - If the duration is different, the cooldown restarts.
+void startCooldown(Duration duration);
+
+/// Clears an active cooldown early, before it expires.
+///
+/// Unlike natural cooldown expiry, an explicit clear does NOT apply the anti-flash floor.
+/// The button immediately becomes tappable.
+void clearCooldown();
+
+/// Resets all busy states to inactive.
+void reset();
 ```
 
-When `isCooldown` listenable's value is true:
-- A single indeterminate progress bar or spinner is shown (with different tint than loading).
-- The button is disabled (interaction blocked).
-- **No countdown timer or remaining duration is displayed** — the caller manages the timer externally.
-- The caller is responsible for deciding when the cooldown ends and setting the listenable to false.
+#### Lifecycle
 
-**Key differences from `ThemedButton`**:
-- `isLoading` and `isCooldown` are `ValueListenable<bool>?`, not simple `bool` parameters.
-- There is **no** `cooldownDuration`, `showCooldownRemainingDuration`, or `onCooldownFinish` callback.
-- The caller owns the state object and the timer logic entirely.
-- Both states share a single indeterminate progress indicator, differing only in tint/colour.
+- Disposal is caller-owned. If a button's controller is disposed before the button unmounts, the button remains functional and will not throw or `setState` after unmount.
+- Buttons attach and detach listeners dynamically when the controller changes (`didUpdateWidget`).
+- All timers are cancelled on `dispose()`, preventing callbacks from firing after disposal.
+
+### Anti-Flash Floor
+
+When a busy state (loading or cooldown) ends, the controller automatically holds the disabled/busy appearance for a minimum duration (`kLayrzButtonMinBusyDuration`, 100ms). This prevents rapid state changes from quick server responses from strobing the button and confusing the user.
+
+- A busy state visible < 100ms is held visible for the full 100ms floor
+- The button stays disabled for the entire held window, so a tap cannot land mid-fade
+- This is a deliberate visual/tactile tradeoff: the indicator briefly outlives the real busy state for calm, responsive feedback
+
+### Auto-Clear on Expiry
+
+When a cooldown duration elapses, the controller automatically clears it and notifies listeners. The button does not clear the controller itself; only the application can clear via `clearCooldown()` or `reset()`.
 
 ---
 
-## Interaction States
+## Four-State Interaction Model
 
-The button responds to user interaction (hover, press, focus, disabled) with visual affordances. Per [decision D15](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md), interaction states vary only:
+The button implements four mutually exclusive interaction states with a shared fill ladder:
 
-- **Colour** (background and text)
-- **Border colour**
-- **Shadow** (elevation)
-- **Opacity**
-- **Cursor** (hover → hand, disabled → not-allowed)
+| State | Meaning | Visual Treatment |
+|---|---|---|
+| **Default** | Idle, no interaction | Base rung of fill ladder |
+| **Hovered / Focused** | Pointer over or keyboard focus | One step up the ladder |
+| **Pressed** | Pointer/finger held down | Top of the ladder |
+| **Disabled** | Non-interactive (disabled, loading, cooldown, or anti-flash held) | Greyed, all shadows cleared |
 
-They do **not** vary:
+Keyboard focus renders as the hover state (WCAG 2.4.7 Focus Visible, AA).
 
-- **Geometry** (width, height, padding, margin) — computed once, outside state resolution
-- **Border width** — constant per style, varies only in colour
+### Fill Ladder Principle
 
-This prevents reflow and visual flicker during state transitions.
+Each style starts on a different rung and climbs the same ladder as interaction increases: **transparent → tonal → solid**. This unified approach ensures visual consistency across all styles and prevents geometry changes during state transitions (per [decision D15](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md)):
+
+| Style | Default | Hovered / Focused | Pressed |
+|---|---|---|---|
+| `text` / `fab` | transparent | tonal (light) | tonal (stronger) |
+| `outlined` / `outlinedFab` | transparent + border | tonal + border | solid + border |
+| `outlinedTonal` / `outlinedTonalFab` | tonal + border | tonal (stronger) + border | solid + border |
+| `filledTonal` / `filledTonalFab` | tonal | tonal (stronger) | solid |
+| `filled` / `filledFab` | solid | solid (lightened) | solid (more lightened) |
+| `elevated` / `elevatedFab` | solid + shadow | solid + larger shadow | solid (no shadow) |
+
+#### Invariants
+
+- **Border color** is identical across all states for outlined styles
+- **Border width** is constant across all states
+- **Geometry** (height, width, padding) is byte-identical across all states — only color, shadow, and opacity change
+- **Cursor** is `SystemMouseCursors.click` (pointer) when enabled, `SystemMouseCursors.basic` (not-allowed) when disabled
 
 ---
 
@@ -332,26 +368,24 @@ This prevents reflow and visual flicker during state transitions.
 LayrzButton is built entirely without Material or Cupertino imports, using only `package:flutter/widgets.dart` primitives:
 
 1. **Semantics** — accessibility annotations
-2. **RawTooltip** (Flutter 3.47, package:flutter/widgets.dart) — for `hintText` tooltips
+2. **RawTooltip** (Flutter 3.47, `package:flutter/widgets.dart`) — for `hintText` tooltips
 3. **FocusableActionDetector** — focus handling and keyboard navigation
 4. **MouseRegion** — cursor and hover detection
 5. **GestureDetector** — tap and gesture handling
 6. **AnimatedContainer** — smooth state transitions (colour, shadow, opacity, border)
 
-This layer stack ensures the button can cross `Overlay` boundaries and route transitions while maintaining theme context via `LayrzTheme.wrap()` (M1 InheritedTheme fix).
+### RawTooltip Caveat
 
-## RawTooltip Caveat
+The button uses `RawTooltip` to display tooltips. `RawTooltip` requires an `Overlay` ancestor, which is provided automatically by `LayrzApp` (via `WidgetsApp`). If LayrzButton is used outside LayrzApp's widget tree, tooltips will fail at runtime. This is temporary until `LayrzTooltip` lands.
 
-The button uses `RawTooltip` to display `hintText`. `RawTooltip` requires an `Overlay` ancestor, which is provided automatically by `LayrzApp` (via `WidgetsApp`). If LayrzButton is used outside LayrzApp's widget tree, tooltips will fail at runtime. This is temporary until `LayrzTooltip` lands in M2.3.
+---
 
 ## Dependencies
 
-- **M1 Theme System** (`LayrzTheme`, `LayrzThemeData`) — colors, text styles, and theme tokens
-- **M1 State resolution** (`WidgetState`, `WidgetStateProperty`) — for interaction state handling
-- **Flutter 3.47** — `RawTooltip` and `@Preview` API
+- **M1 Theme System** (`LayrzTheme`, `LayrzThemeData`, `LayrzTokens`) — colors, text styles, and motion tokens
+- **M1 State resolution** (`WidgetState`, `WidgetStatesController`) — for interaction state handling
+- **Flutter 3.47+** — `RawTooltip` and `@Preview` API
 - **layrz_icons** (^2.0.0) — icon constants (bare `IconData`, not wrapped)
-
----
 
 ---
 
@@ -363,6 +397,8 @@ The button uses `RawTooltip` to display `hintText`. `RawTooltip` requires an `Ov
 LayrzButton(
   labelText: 'Save',
   style: LayrzButtonStyle.filledTonal,
+  type: LayrzButtonType.custom,
+  color: Colors.blue,
   onTap: () => _save(),
 )
 ```
@@ -372,8 +408,9 @@ LayrzButton(
 ```dart
 LayrzButton(
   labelText: 'Add Item',
-  icon: LayrzIcons.solarOutlinePlus,  // Icon from layrz_icons 2.0.0
+  icon: LayrzIcons.solarOutlinePlus,
   style: LayrzButtonStyle.filledFab,
+  type: LayrzButtonType.success,
   onTap: () => _addItem(),
 )
 ```
@@ -384,48 +421,56 @@ LayrzButton(
 LayrzButton.save(
   labelText: 'Save',
   onTap: () => _save(),
-  isMobile: isCompactLayout,  // Renders as FAB if true
+  isFab: isCompactLayout,
 )
 ```
 
-### With Loading State
+### Multiple Buttons with Shared Controller
 
 ```dart
-final isLoading = ValueNotifier<bool>(false);
+final controller = LayrzButtonController();
 
-LayrzButton(
-  labelText: 'Submit',
-  style: LayrzButtonStyle.filled,
-  onTap: () => _submit(),
-  isLoading: isLoading,
+Column(
+  children: [
+    LayrzButton.save(
+      labelText: 'Save',
+      onTap: () => _save(),
+      controller: controller,
+    ),
+    LayrzButton.cancel(
+      labelText: 'Cancel',
+      onTap: () => _cancel(),
+      controller: controller,
+    ),
+  ],
 )
 
-void _submit() async {
-  isLoading.value = true;
+void _save() async {
+  controller.startLoading();
   try {
-    await _performAction();
+    await _performSaveAsync();
   } finally {
-    isLoading.value = false;
+    controller.stopLoading();
   }
 }
 ```
 
-### With Cooldown State
+### With Cooldown
 
 ```dart
-final isCooldown = ValueNotifier<bool>(false);
+final controller = LayrzButtonController();
 
 LayrzButton(
   labelText: 'Send',
   style: LayrzButtonStyle.elevated,
+  type: LayrzButtonType.info,
+  controller: controller,
   onTap: () => _send(),
-  isCooldown: isCooldown,
 )
 
 void _send() async {
-  isCooldown.value = true;
-  await Future.delayed(Duration(seconds: 10));
-  isCooldown.value = false;
+  controller.startCooldown(Duration(seconds: 10));
+  // Cooldown auto-clears and notifies when duration elapses
 }
 ```
 
@@ -437,12 +482,39 @@ LayrzButton(
   icon: LayrzIcons.solarOutlineCopy,
   style: LayrzButtonStyle.outlined,
   hintText: 'Copy to clipboard',
-  tooltipEnabled: true,
   onTap: () => _copy(),
+)
+```
+
+### Constrained by Parent
+
+```dart
+SizedBox(
+  width: 120,
+  child: LayrzButton(
+    labelText: 'Submit',
+    style: LayrzButtonStyle.filled,
+    onTap: () => _submit(),
+  ),
 )
 ```
 
 ---
 
+## Sizing Constants
+
+Button sizing is fixed and defined by the following constants (from `lib/constants/src/button.dart`):
+
+- **Height**: `kLayrzButtonHeight` = 45 logical pixels
+- **Icon size**: `kLayrzButtonIconSize` = 22 logical pixels
+- **Icon separator**: `kLayrzButtonIconSeparator` = 8 logical pixels (gap between icon and label)
+- **Font size**: `kLayrzButtonFontSize` = 14 logical pixels
+- **Horizontal padding**: `kLayrzButtonHorizontalPadding` = 16 logical pixels (left + right of content)
+- **Border width**: `tokens.border.base` (inherited from token system)
+- **Indicator height**: `kLayrzButtonIndicatorHeight` = 3 logical pixels (loading/cooldown bar)
+- **Minimum busy duration**: `kLayrzButtonMinBusyDuration` = 100ms (anti-flash floor)
+
+---
+
 **Last updated**: 2026-08-15  
-**Related documents**: [`Milestone 2`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/milestone-2.md), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [`Decisions (D7, D15)`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/roadmap.md)
+**Related documents**: [`Milestone 2`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/milestone-2.md), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [`Decisions (D15)`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/roadmap.md)
