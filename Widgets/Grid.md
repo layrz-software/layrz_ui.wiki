@@ -20,7 +20,8 @@ The grid module provides responsive layout primitives for building adaptive, mul
 - **12-column foundation**: Every row is divided into 12 logical columns. Children (LayrzCol instances) specify their span (1–12) at each breakpoint.
 - **Cascade by default**: A column's span cascades downward through breakpoints—if `md` is not specified, it inherits from `sm`, then `xs`. Only `xs` is required.
 - **Greedy line wrapping**: Columns are grouped greedily into visual rows. When adding the next column would exceed 12 spans, a new visual row starts automatically.
-- **Responsive by container width**: Breakpoints are resolved from the row's own measured width, not the full screen—a `LayrzRow` inside a 400px sidebar behaves as `xs` even on a 4K display. This makes the grid composable: a row can be placed anywhere and adapt to its container, not just the viewport.
+- **Viewport-driven breakpoints**: Breakpoints are resolved from the viewport width (screen width), not the row's own measured width. This is the standard CSS Grid / Bootstrap behaviour. The consequence: a `LayrzRow` inside a 400px sidebar on a 1920px screen selects the **xl** band (because the screen is wide) and divides its 400px width by those wide-screen spans, resulting in narrower columns.
+- **Container-relative pixel widths**: The pixel width for sizing columns always comes from the row's own measured box, preventing overflow in narrow containers. When the parent is horizontally unbounded, the row falls back to the viewport width.
 - **No geometry changes on interaction**: Spacing applies between columns in a visual row and between wrapped rows. Changing breakpoints never triggers reflow or flicker—only the width and the visual row boundary change.
 - **Constrained view for page layouts**: `LayrzConstrainedView` provides the Bootstrap `.container` pattern—a fixed-width, horizontally-centred column for page-level layout constraints.
 
@@ -103,7 +104,6 @@ const LayrzRow({
   MainAxisAlignment mainAxisAlignment = MainAxisAlignment.start,
   CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.start,
   double? spacing,
-  bool useScreenWidth = false,
 })
 ```
 
@@ -116,7 +116,6 @@ const LayrzRow({
 | `mainAxisAlignment` | MainAxisAlignment | `.start` | Horizontal alignment of columns within the row. Ignored when `crossAxisAlignment` is `.stretch`. |
 | `crossAxisAlignment` | CrossAxisAlignment | `.start` | Vertical alignment of columns. When `.stretch`, children expand to fill the parent's height; requires a bounded height from the parent (asserts in unbounded contexts). |
 | `spacing` | double? | null | Gap between columns in a visual row **and** between wrapped visual rows (logical pixels). Defaults to `context.tokens.spacing.base` (usually 8.0 dp). Pass `0` explicitly for flush layouts. |
-| `useScreenWidth` | bool | false | When false (default), breakpoints resolve from the row's own measured width (container-relative). When true, resolves from `MediaQuery.sizeOf(context).width` (viewport-relative). See [Container-Relative vs. Viewport-Relative](#container-relative-vs-viewport-relative) below. |
 
 #### Key Behaviors
 
@@ -156,58 +155,41 @@ const LayrzConstrainedView({
 
 ---
 
-## Container-Relative vs. Viewport-Relative: `useScreenWidth`
+## Breakpoint Resolution and Pixel Sizing
 
-By default, `LayrzRow` resolves its breakpoint from its own measured width, not the screen width. This makes the grid composable: it adapts to its container.
+`LayrzRow` uses two independent width concepts to ensure composability and correctness:
 
-### Container-Relative (Default: `useScreenWidth: false`)
+1. **Breakpoint width** — always the viewport width from `MediaQuery.sizeOf(context).width`. This follows the standard CSS Grid / Bootstrap pattern where breakpoint band selection depends on the overall screen width, regardless of the row's container.
+
+2. **Layout width** — the row's own measured box width, used for pixel arithmetic when sizing columns. When the parent is unbounded horizontally, the row falls back to the viewport width to prevent infinity from propagating.
+
+### Worked Example
+
+A row inside a 400px sidebar on a 1920px display:
 
 ```dart
-// Sidebar = 400px wide. Row measures 400px.
-// At 400px, breakpoint = xs (< 600).
-// A column with xs: 12 spans full width (of the 400px row), not the screen.
 SizedBox(
   width: 400,
   child: LayrzRow(
-    useScreenWidth: false, // default
+    spacing: 0,    // Flush layout for clear arithmetic
     children: [
-      LayrzCol(xs: 12, md: 6, child: ...), // Renders full-width in sidebar, ignoring md
+      LayrzCol(xs: 12, md: 6, lg: 4, child: ...), // Column definition
+      LayrzCol(xs: 12, md: 6, lg: 8, child: ...), // Another column
     ],
   ),
 )
-
-// On a 4K display (width 4000px):
-// - Row width = 400px
-// - Breakpoint = xs (not xl, even though viewport is huge)
-// - Column spans 12 (full 400px width)
 ```
 
-**Use case**: Composable components (sidebars, cards, modals) that should adapt to their container, not the viewport.
+**Breakpoint resolution:**
+- Viewport width = 1920px → **xl band** selected (≥ 1904)
+- Neither column sets `xl`, so each cascades `xl ?? lg` and lands on its `lg` value
 
-### Viewport-Relative: `useScreenWidth: true`
+**Pixel sizing:**
+- Row's measured width = 400px (the sidebar width)
+- Column 1 resolves to span 4; pixel width = 400 × 4/12 ≈ **133px**
+- Column 2 resolves to span 8; pixel width = 400 × 8/12 ≈ **267px**
 
-```dart
-// Same 400px sidebar, but useScreenWidth: true.
-// Row still measures 400px, but breakpoint resolves from viewport width (4000px on 4K).
-// At 4000px, breakpoint = xl.
-// A column with md: 6, xl: 3 would use xl's value (3).
-LayrzRow(
-  useScreenWidth: true,  // Use screen width, not row width
-  children: [
-    LayrzCol(xs: 12, md: 6, xl: 3, child: ...), // Uses xl: 3 on 4K, renders 3/12 width (25%)
-  ],
-)
-
-// Visual result: 400px available, 3/12 span = ~100px column width, +300px empty space.
-```
-
-**Use case**: Rare. CSS/Bootstrap semantics where breakpoints are always viewport-relative, regardless of container size.
-
-### Critical Note on Pixel Widths
-
-**`useScreenWidth` changes span selection only. Pixel widths always come from the row's own box.**
-
-Whether `useScreenWidth` is true or false, the available width for sizing columns is always the row's measured width, not the screen width. This prevents a column in a 400px row from trying to render at 25% of a 4K screen (100px of 4000px), which would be invisible and broken.
+**Result**: The row selects the **xl band** (extra-large, ≥ 1904px) because the viewport is 1920px wide, but divides its 400px width by those wide-screen spans, producing narrower columns that fit the narrow sidebar. This is standard CSS Grid behaviour and prevents layout breakage in constrained containers.
 
 ---
 
@@ -344,7 +326,7 @@ LayrzRow(
 
 - **Spans are plain `int` (1–12)**, not enum values. This is simpler and follows Flutter conventions.
 - **`ResponsiveRow.builder` removed**: Use `List.generate` to build the children list inline.
-- **`useScreenWidth` parameter added** (default false): Controls whether breakpoints resolve from row width or screen width. layrz_theme defaulted to screen width (CSS semantics); layrz_ui defaults to container width (Flutter composability). Pass `useScreenWidth: true` for CSS-like behaviour.
+- **Viewport-driven breakpoints**: Breakpoint selection is always based on viewport width (standard CSS/Bootstrap semantics), not container width. Pixel widths come from the row's own measured box, preventing overflow in narrow containers.
 - **`spacing` is theme-aware by default**: Null spacing reads `context.tokens.spacing.base` from the theme. Explicit `0` gives flush layouts.
 - **`LayrzConstrainedView` is new**: Provides page-level constraint and centring (Bootstrap `.container`).
 
