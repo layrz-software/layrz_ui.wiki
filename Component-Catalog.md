@@ -33,7 +33,7 @@ Every form field in layrz_ui is named `Layrz*Input`, regardless of how it collec
 
 | layrz_theme | layrz_ui | M | Built On | Notes |
 |---|---|---|---|---|
-| ThemedButton | LayrzButton | M2 | RawTooltip + FocusableActionDetector + GestureDetector + AnimatedContainer | Twelve styles (filled, elevated, filledTonal, outlined, outlinedTonal, text, and Fab variants); six semantic factories (save, cancel, info, show, edit, delete); optional LayrzButtonController for busy state; LayrzButtonType semantic colors; D15 interaction states with fill ladder |
+| ThemedButton | LayrzButton | M2 | RawTooltip + FocusableActionDetector + GestureDetector + AnimatedContainer | Six styles (elevated, elevated fab, outlined, outlined fab, outlinedTonal, outlinedTonal fab); six semantic factories (save, cancel, info, show, edit, delete) with `style:` parameter replacing `isElevated`; optional LayrzButtonController for busy state; LayrzButtonType semantic colors; D15 interaction states with fill ladder; D27 style trim from 12 to 6 |
 | ThemedActionButton | LayrzActionButton | M2 | LayrzButton | Icon-only action button; may be a factory on LayrzButton |
 | ThemedActionsButtons | LayrzActionsButtons | M2 | LayrzButton | Horizontal button group |
 | ThemedAnimatedCheckbox | LayrzAnimatedCheckbox | M2 | ToggleableStateMixin | Animated checkbox state; integrate with M3 LayrzCheckboxInput |
@@ -129,9 +129,9 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 
 | layrz_theme | layrz_ui | M | Built On | Notes |
 |---|---|---|---|---|
-| ThemedAlert | LayrzAlert | M2 | Container | Inline status callout (info/success/warning/danger/context) |
+| ThemedAlert | LayrzAlert | M2 | Container | Inline status callout (info/success/warning/danger/context); split-panel layout always |
 | ThemedAlertIcon | LayrzAlertIcon | M2 | — | Icon display for alert |
-| ThemedAlertStyle | LayrzAlertStyle | M2 | — | Enum: layrz (filled), filledTonal, outlined, filledIcon, custom |
+| ThemedAlertStyle | LayrzAlertStyle | M2 | — | Enum: layrz, filledIcon (all split-panel); D27 style trim from 5 to 2 |
 | ThemedAlertType | LayrzAlertType | M2 | — | Enum: info, success, warning, danger, context, custom |
 | ThemedChip | LayrzChip | M2 | Container | Compact label widget |
 | ThemedChipGroup | LayrzChipGroup | M2 | — | Multiple chips in a row |

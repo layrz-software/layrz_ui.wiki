@@ -88,6 +88,8 @@ class LayrzButton extends StatefulWidget {
   final Color? color;
 
   /// The visual style of the button.
+  ///
+  /// Defaults to [LayrzButtonStyle.elevated].
   final LayrzButtonStyle style;
 
   /// Text for a tooltip hint.
@@ -168,33 +170,31 @@ enum LayrzButtonType {
 
 ---
 
-## Twelve Style Variants
+## Six Style Variants
 
 All styles render in both regular (rectangular) and Fab (square, icon-only) forms. The fill ladder model ensures consistent interaction behavior across all styles:
 
 | Pair | Regular Style | FAB Style | Appearance |
 |---|---|---|---|
-| 1 | `.filled` | `.filledFab` | Solid background, no shadow |
-| 2 | `.elevated` | `.elevatedFab` | Solid background with drop shadow (compact ramp) |
-| 3 | `.filledTonal` | `.filledTonalFab` | Semi-transparent background (tonal opacity), no shadow |
-| 4 | `.outlined` | `.outlinedFab` | Transparent background with accent border, no shadow |
-| 5 | `.outlinedTonal` | `.outlinedTonalFab` | Semi-transparent background (tonal) with accent border, no shadow |
-| 6 | `.text` | `.fab` | Fully transparent, content in accent color; hover adds subtle tonal fill |
+| 1 | `.elevated` | `.elevatedFab` | Solid background with drop shadow (compact ramp) |
+| 2 | `.outlined` | `.outlinedFab` | Transparent background with accent border, no shadow |
+| 3 | `.outlinedTonal` | `.outlinedTonalFab` | Semi-transparent background (tonal) with accent border, no shadow |
 
 ### FAB Rendering
 
-FAB variants (suffixed with `Fab` or the `.fab` style):
+FAB variants (suffixed with `Fab`):
 - Render icon-only; `labelText` supplies the tooltip and accessible name
 - Always square, rendered at `kLayrzButtonHeight` × `kLayrzButtonHeight` (45 × 45 logical pixels)
 - Display a tooltip via `RawTooltip` showing `labelText`, or `labelText\nhintText` if both are present
 - Used for floating action buttons and icon-only toolbar buttons
 - Require an `Overlay` ancestor (provided by `LayrzApp` via `WidgetsApp`)
+- Accessed via the `asFab` getter on styles: `style.asFab` maps a regular style to its Fab variant
 
 ---
 
 ## Semantic Factories
 
-Six named constructors provide pre-configured buttons for common actions. Each factory supplies an appropriate icon from `layrz_icons` (2.0.0), applies a semantic color type, and uses the `isElevated` parameter to choose between elevated and flat styles.
+Six named constructors provide pre-configured buttons for common actions. Each factory supplies an appropriate icon from `layrz_icons` (2.0.0), applies a semantic color type, and uses the `style:` parameter to choose the button's visual emphasis.
 
 ### Factory Signatures and Behavior
 
@@ -204,7 +204,7 @@ factory LayrzButton.save({
   required String labelText,
   required VoidCallback onTap,
   bool isFab = false,
-  bool isElevated = true,
+  LayrzButtonStyle style = LayrzButtonStyle.elevated,
   bool isDisabled = false,
   LayrzButtonController? controller,
   String? hintText,
@@ -215,8 +215,8 @@ factory LayrzButton.save({
 All factories share the same parameter contract:
 - `labelText` (String, required) — the button label
 - `onTap` (VoidCallback, required) — callback when tapped
-- `isFab` (bool, default false) — when true, renders the icon-only square FAB variant
-- `isElevated` (bool, defaults per factory) — when true, uses the elevated/outlined style; when false, uses the filled/outlined style
+- `isFab` (bool, default false) — when true, renders the icon-only square FAB variant; the factory automatically maps the given `style` to its Fab twin via the `asFab` getter
+- `style` (LayrzButtonStyle, default `elevated`) — the button's visual style. Only non-Fab values are accepted (asserted); the factory validates and maps to Fab if `isFab: true`. All six factories default to `elevated`.
 - `isDisabled` (bool, default false) — disables the button
 - `controller` (LayrzButtonController?, optional) — optional busy-state controller
 - `hintText` (String?, optional) — tooltip hint text (Fab buttons only)
@@ -224,20 +224,20 @@ All factories share the same parameter contract:
 
 ### Factory Details
 
-| Factory | Icon | Type | Default `isElevated` | Style When `isElevated: true` | Style When `isElevated: false` |
-|---|---|---|---|---|---|
-| `.save()` | `solarOutlineInboxIn` | `success` | `true` | `elevated` / `elevatedFab` | `filled` / `filledFab` |
-| `.cancel()` | `solarOutlineCloseSquare` | `danger` | **`false`** | `elevated` / `elevatedFab` | `filled` / `filledFab` |
-| `.info()` | `solarOutlineInfoSquare` | `info` | `true` | `elevated` / `elevatedFab` | `filled` / `filledFab` |
-| `.show()` | `solarOutlineEyeScan` | `info` | `true` | `elevated` / `elevatedFab` | `filled` / `filledFab` |
-| `.edit()` | `solarOutlinePenNewSquare` | `warning` | `true` | `elevated` / `elevatedFab` | `filled` / `filledFab` |
-| `.delete()` | `solarOutlineTrashBinMinimalisticN2` | `danger` | **`false`** | `elevated` / `elevatedFab` | `filled` / `filledFab` |
+| Factory | Icon | Type | Default `style` | Semantic Meaning |
+|---|---|---|---|---|
+| `.save()` | `solarOutlineInboxIn` | `success` | `elevated` | Positive action confirming intent |
+| `.cancel()` | `solarOutlineCloseSquare` | `danger` | `elevated` | Secondary action reverting state |
+| `.info()` | `solarOutlineInfoSquare` | `info` | `elevated` | Informational action |
+| `.show()` | `solarOutlineEyeScan` | `info` | `elevated` | Display or reveal action |
+| `.edit()` | `solarOutlinePenNewSquare` | `warning` | `elevated` | Modification action |
+| `.delete()` | `solarOutlineTrashBinMinimalisticN2` | `danger` | `elevated` | Destructive action requiring intent |
 
-#### `isElevated` Default Rationale
+#### `style` Default Rationale
 
-Four factories (`.save`, `.info`, `.show`, `.edit`) default to `isElevated: true`, reflecting typical placement on plain surfaces where shadow depth helps the button stand out.
+All six factories default to `elevated`, reflecting typical placement on plain surfaces where shadow depth helps buttons stand out. This uniform default simplifies the API — callers use the factories as-is for the most common case (plain surfaces).
 
-Two factories (`.cancel` and `.delete`) default to `isElevated: false`, deliberately keeping destructive/cancellative actions visually quiet by default. Developers explicitly opt into shadow depth with `isElevated: true` when nesting these buttons inside elevated containers (cards, dialogs) where they would otherwise vanish against the background.
+For quieter button appearance, callers explicitly pass `style: LayrzButtonStyle.outlined`. This is particularly common for secondary actions like `.cancel()` or destructive actions like `.delete()`, where callers may want to de-emphasize the button in low-risk contexts. Pass `style: LayrzButtonStyle.outlined` when nesting buttons inside elevated containers (cards, dialogs) where shadow-depth emphasis would be redundant.
 
 ---
 
@@ -347,11 +347,8 @@ Each style starts on a different rung and climbs the same ladder as interaction 
 
 | Style | Default | Hovered / Focused | Pressed |
 |---|---|---|---|
-| `text` / `fab` | transparent | tonal (light) | tonal (stronger) |
 | `outlined` / `outlinedFab` | transparent + border | tonal + border | solid + border |
 | `outlinedTonal` / `outlinedTonalFab` | tonal + border | tonal (stronger) + border | solid + border |
-| `filledTonal` / `filledTonalFab` | tonal | tonal (stronger) | solid |
-| `filled` / `filledFab` | solid | solid (lightened) | solid (more lightened) |
 | `elevated` / `elevatedFab` | solid + shadow | solid + larger shadow | solid (no shadow) |
 
 #### Invariants
@@ -396,7 +393,7 @@ The button uses `RawTooltip` to display tooltips. `RawTooltip` requires an `Over
 ```dart
 LayrzButton(
   labelText: 'Save',
-  style: LayrzButtonStyle.filledTonal,
+  style: LayrzButtonStyle.elevated,
   type: LayrzButtonType.custom,
   color: Colors.blue,
   onTap: () => _save(),
@@ -409,7 +406,7 @@ LayrzButton(
 LayrzButton(
   labelText: 'Add Item',
   icon: LayrzIcons.solarOutlinePlus,
-  style: LayrzButtonStyle.filledFab,
+  style: LayrzButtonStyle.elevatedFab,
   type: LayrzButtonType.success,
   onTap: () => _addItem(),
 )
@@ -422,6 +419,17 @@ LayrzButton.save(
   labelText: 'Save',
   onTap: () => _save(),
   isFab: isCompactLayout,
+  style: LayrzButtonStyle.elevated, // Default; omit for the same effect
+)
+```
+
+### Semantic Factory with Custom Style
+
+```dart
+LayrzButton.delete(
+  labelText: 'Delete',
+  onTap: () => _delete(),
+  style: LayrzButtonStyle.elevated, // Elevate destructive button inside a card
 )
 ```
 
@@ -493,7 +501,7 @@ SizedBox(
   width: 120,
   child: LayrzButton(
     labelText: 'Submit',
-    style: LayrzButtonStyle.filled,
+    style: LayrzButtonStyle.outlined,
     onTap: () => _submit(),
   ),
 )

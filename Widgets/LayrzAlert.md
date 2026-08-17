@@ -19,7 +19,7 @@ Primitive: Hand-rolled (Container + BoxDecoration + Row + Column + Icon)
 
 - **Semantic type mapping** — the `type` parameter maps to a semantic color (info, success, warning, danger, context, or custom), automatically selecting both the icon and color without explicit parameters.
 - **Fixed content structure** — `title` and `description` are both required; there are no optional variants. This enforces a consistent information hierarchy and prevents incomplete callouts.
-- **Five visual styles** — `layrz` (default), `filledTonal`, `filled`, `outlined`, and `filledIcon`, each with a distinct visual treatment suited to different container contexts.
+- **Two visual styles** — `layrz` (default, tonal) and `filledIcon` (high-emphasis, solid), both using split-panel layout with colored left panel and surface right panel.
 - **Responsive layout** — no fixed heights on text-bearing elements, supporting WCAG 1.4.4 (Text Scaling, AAA) — text scales with the system font size without causing layout issues.
 - **Optional interactivity** — alerts are read-only by default (`onTap: null`). When `onTap` is provided, the alert becomes interactive with hover, press, and focus feedback. A containing view manages the alert's lifecycle.
 - **Geometry consistency** — per decision D15, only color and shadow change; size, padding, and radius remain constant across all interaction states. The lift during hover/focus is paint-only (via transform), never affecting layout or hit-testing.
@@ -165,45 +165,33 @@ enum LayrzAlertType {
 
 ## LayrzAlertStyle
 
-Visual style classification that determines appearance:
+Visual style classification that determines appearance. All styles render in a split-panel layout:
 
 ```dart
 enum LayrzAlertStyle {
-  /// Default Layrz style with neutral surface, severity-tinted border, and tinted icon chip.
+  /// Default Layrz style with tonal accent on left, neutral surface on right, severity-tinted border.
   layrz,
 
-  /// Tonal fill style with muted semantic color and matching text.
-  filledTonal,
-
-  /// Solid fill style with semantic color and contrasting text.
-  filled,
-
-  /// Outlined style with semantic border and matching text.
-  outlined,
-
-  /// Split-panel style with semantic color on left, neutral surface on right.
+  /// Solid accent on left panel, neutral surface on right, solid accent border.
   filledIcon,
 }
 ```
 
 ### Style Rendering Guide
 
-Each style resolves background, border, icon chip, title, and body colors independently. The table below shows how each style handles color rendering:
+All styles use a split-panel layout. The table below shows how each style handles color rendering:
 
-| Style | Layout | Left Panel | Right Panel | Border | Title Color | Body Color | Icon Color |
-|---|---|---|---|---|---|---|---|
-| **layrz** | Split | Tonal accent (20% opacity) | `surface` | Solid accent | `fg1` | `fg2` | Accent |
-| **filledTonal** | Single | Tonal accent | N/A | None | Accent | Accent | Accent |
-| **filled** | Single | Solid accent | N/A | Solid accent | Contrast | Contrast | Contrast |
-| **outlined** | Single | Transparent | N/A | Accent | Accent | Accent | Accent |
-| **filledIcon** | Split | Solid accent | `surface` | Solid accent | `fg1` | `fg2` | Contrast |
+| Style | Left Panel | Right Panel | Border | Title Color | Body Color | Icon Color |
+|---|---|---|---|---|---|---|
+| **layrz** | Tonal accent (20% opacity) | `surface` | Solid accent | `fg1` | `fg2` | Accent |
+| **filledIcon** | Solid accent | `surface` | Solid accent | `fg1` | `fg2` | Contrast |
 
 **Tonal opacity:** The tonal accent is computed as `accent.withOpacityValue(tokens.colors.tonalOpacity)`.  
 **Contrast color:** For solid-colored backgrounds, the text and icon use `contrastColor` to ensure readability (white or black depending on accent brightness).
 
-### `.layrz` — The Flagship Style
+### `.layrz` — The Default Style
 
-The `.layrz` style is the default and most versatile. It uses a split-panel layout that combines softness with clarity:
+The `.layrz` style is the default and most versatile. All alerts use a split-panel layout that combines clarity with visual softness:
 
 - **Left panel**: tonal accent background (at `tokens.colors.tonalOpacity`, typically 20% opacity) with the semantic icon centered
 - **Right panel**: neutral surface background with title and description
@@ -211,30 +199,16 @@ The `.layrz` style is the default and most versatile. It uses a split-panel layo
 - **Icon**: accent color at full strength for semantic visibility
 - **Text**: neutral foreground colors (`fg1` for title, `fg2` for body), ensuring strong readability
 
-This style creates visual hierarchy through the tonal left panel while maintaining readability via the neutral right panel. It works universally on neutral backgrounds and is the safe choice for inline alerts in forms, cards, and dialogs. The tonal left panel softens the accent emphasis compared to the more aggressive `filledIcon` style, making `.layrz` suitable for less critical status messages.
+This style creates visual hierarchy through the tonal left panel while maintaining readability via the neutral right panel. It works universally on neutral backgrounds and is the safe choice for inline alerts in forms, cards, and dialogs. The tonal left panel softens the accent emphasis compared to the more aggressive `filledIcon` style, making `.layrz` suitable for general-purpose status messages.
 
 ---
 
-## Layout Variants
+## Layout: Split-Panel
 
-### Standard Layout (filledTonal, filled, outlined)
-
-A single-row container with:
-- Left: circular icon chip (fixed size `kLayrzAlertIconBoxSize` = 34.0 logical pixels)
-- Center: 12 logical pixels gap
-- Right: text column with bold title and body description
-
-```
-┌────────────────────────────────────┐
-│ ⊕ │  Title Bold              │
-│   │  Description text...      │
-└────────────────────────────────────┘
-```
-
-### Split-Panel Layout (layrz, filledIcon)
+All alert styles use a split-panel layout:
 
 A row split into two vertical panels with equal heights:
-- **Left panel**: colored background (tonal for `layrz`, solid for `filledIcon`) with a larger centered icon (`kLayrzAlertFilledIconSize` = 25.0 logical pixels)
+- **Left panel**: colored background (tonal for `layrz`, solid for `filledIcon`) with a centered icon (`kLayrzAlertFilledIconSize` = 25.0 logical pixels)
 - **Right panel**: neutral surface background with title and description
 - **Border**: drawn via `foregroundDecoration` over both panels to avoid antialiasing seams
 
@@ -330,10 +304,8 @@ In this example, the alert becomes interactive and provides visual feedback (lif
 |---|---|
 | **Container padding** | `tokens.spacing.sp16` (16 logical pixels all sides) |
 | **Border radius** | `tokens.radius.r12` (12 logical pixels) |
-| **Icon box size** (standard styles) | `kLayrzAlertIconBoxSize` = 34.0 logical pixels |
-| **Icon glyph size** (standard styles) | `kLayrzAlertIconSize` = 22.0 logical pixels |
-| **Icon glyph size** (`filledIcon` style) | `kLayrzAlertFilledIconSize` = 25.0 logical pixels |
-| **Gap between icon and text** | `tokens.spacing.sp12` (12 logical pixels) |
+| **Icon glyph size** | `kLayrzAlertFilledIconSize` = 25.0 logical pixels |
+| **Gap between panels** | Integrated into split-panel layout |
 | **Gap between title and description** | `tokens.spacing.sp4` (4 logical pixels) |
 | **Max description lines** | `maxLines` parameter (default 3) |
 
@@ -460,7 +432,7 @@ LayrzAlert(
   type: LayrzAlertType.success,
   title: 'Operation Successful',
   description: 'Your changes have been saved.',
-  style: LayrzAlertStyle.filledTonal,
+  style: LayrzAlertStyle.layrz, // Default; omit for the same effect
 )
 ```
 
@@ -472,18 +444,18 @@ LayrzAlert(
   title: 'Warning',
   description: 'This action requires your confirmation. Please review carefully before proceeding.',
   maxLines: 4,
-  style: LayrzAlertStyle.outlined,
+  style: LayrzAlertStyle.layrz,
 )
 ```
 
-### Danger (Error) Alert
+### Danger (Error) Alert with High Emphasis
 
 ```dart
 LayrzAlert(
   type: LayrzAlertType.danger,
   title: 'Error',
   description: 'An unexpected error occurred. Please try again later.',
-  style: LayrzAlertStyle.filled,
+  style: LayrzAlertStyle.filledIcon, // High-emphasis solid accent
 )
 ```
 
@@ -536,7 +508,7 @@ LayrzAlert(
   type: LayrzAlertType.success,
   title: 'Update Available',
   description: 'A new version is ready. Tap to install.',
-  style: LayrzAlertStyle.filledTonal,
+  style: LayrzAlertStyle.layrz,
   onTap: () {
     // Handle the tap — e.g., initiate download/installation
     handleUpdateInstall();
@@ -554,11 +526,8 @@ Choose the alert style based on the context where it appears:
 
 | Context | Recommended Style | Rationale |
 |---|---|---|
-| **Inside a form on neutral background** | `.layrz` (default) | Tonal left panel provides semantic emphasis without overwhelming; split-panel layout creates visual hierarchy |
-| **Inside a card or elevated container** | `.filledTonal` or `.filledIcon` | Solid or tonal fill ensures the alert stands out against the container background |
-| **Dismissible alert in a banner or overlay** | `.filled` | Solid color commands attention for critical messages |
-| **Inline hint or secondary message** | `.outlined` | Minimal visual weight with border only, suitable for supplementary information |
-| **Maximizing visual separation** | `.filledIcon` | Solid left panel with icon, right panel with text; creates stronger separation than `.layrz` |
+| **Default / most contexts** | `.layrz` (default) | Tonal left panel provides semantic emphasis without overwhelming; split-panel layout creates visual hierarchy and works universally |
+| **High-emphasis / critical message** | `.filledIcon` | Solid accent left panel with icon commands stronger attention; use when the message requires immediate action |
 
 ---
 
