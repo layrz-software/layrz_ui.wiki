@@ -126,7 +126,7 @@ const ThemedLayout({
   Color? backgroundColor,
   List<ThemedNavigatorItem> persistentItems = const [],
   List<ThemedNotificationItem> notifications = const [],
-  double mobileBreakpoint = kMediumGrid,
+  double mobileBreakpoint = 1264,
   EdgeInsetsGeometry padding = const EdgeInsets.all(10),
   bool disableSafeArea = false,
   ThemedNavigatorPushFunction? onNavigatorPush,

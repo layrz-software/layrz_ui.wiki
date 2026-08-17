@@ -365,6 +365,30 @@ AnimatedOpacity(
 
 ---
 
+## Application Constants
+
+The following constants are exported from `package:layrz_ui/constants.dart` as default values for the token system:
+
+| Constant | Value | Hex | Description |
+|----------|-------|-----|-------------|
+| `kPrimaryColor` | Deep navy blue | `#001E60` | Layrz primary brand color (default `tokens.colors.primary`) |
+| `kLightBackgroundColor` | Light gray | `#FCFCFC` | Light theme scaffold background (default `tokens.colors.background`) |
+| `kHoverDuration` | — | — | Micro-interaction animation duration (`100ms`, default `tokens.motion.dHover`) |
+| `kPageTransitionDuration` | — | — | Page transition animation duration (`250ms`, default `tokens.motion.dPageTransition`) |
+
+These are convenience re-exports of the most-used defaults. For customization, pass overrides to `LayrzThemeData.light()` or `LayrzApp`:
+
+```dart
+LayrzApp(
+  theme: LayrzThemeData.light(
+    primaryColor: const Color(0xFF0077BE), // Override default brand color
+  ),
+  // ...
+)
+```
+
+---
+
 ## Accessing Tokens
 
 ### Pattern 1: BuildContext Extensions (Recommended)

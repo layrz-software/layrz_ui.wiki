@@ -56,7 +56,7 @@ Group getters return the complete token category objects. They are named to avoi
 | Getter | Returns | Access Pattern |
 |--------|---------|-----------------|
 | `colors` | `LayrzColorTokens` | `tokenizer.colors.primary` |
-| `typography` | `LayrzTextTheme` | `tokenizer.typography.bodyMedium` |
+| `typography` | `LayrzTextTheme` | `tokenizer.typography.body` |
 | `spacingTokens` | `LayrzSpacingTokens` | `tokenizer.spacingTokens.sp16` |
 | `radiusTokens` | `LayrzRadiusTokens` | `tokenizer.radiusTokens.r12` |
 | `shadowTokens` | `LayrzShadowTokens` | `tokenizer.shadowTokens.elevation2` |

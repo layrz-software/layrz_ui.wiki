@@ -138,7 +138,7 @@ class TransferButtons {
 
 ## Implementation Notes from layrz_theme
 
-- **Mobile layout**: On narrow screens (`width < kSmallGrid`), the height is multiplied by `mobileScaleFactor` to provide more space.
+- **Mobile layout**: On narrow screens (`width < tokens.breakpoints.xs`), the height is multiplied by `mobileScaleFactor` to provide more space.
 - **Search across both panels**: Each panel has its own search field, filtering only that panel's items.
 - **All-or-nothing buttons**: "Move all to selected" and "Move all to available" transfer all currently visible (filtered) items in one action.
 - **Icon visibility**: Each item can optionally display an icon; if any item has an icon, all items show an icon slot for alignment.

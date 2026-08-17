@@ -254,8 +254,8 @@ Both panels use `tokens.spacing.sp16` padding.
 
 Both `title` and `description` are required. Providing neither or only one triggers a constructor assertion error.
 
-- **`title`** (String, required): Bold, single-line header text. Displays in `tokens.typography.titleMedium` with `fontWeight.bold`.
-- **`description`** (String, required): Body text. Displays in `tokens.typography.bodyMedium`. Limited to `maxLines` (default 3) before ellipsis truncation.
+- **`title`** (String, required): Bold, single-line header text. Displays in `tokens.typography.title` with `fontWeight.bold`.
+- **`description`** (String, required): Body text. Displays in `tokens.typography.body`. Limited to `maxLines` (default 3) before ellipsis truncation.
 
 This strict 1:1 structure is a deliberate port of `ThemedAlert` — every alert has a title and body, preventing incomplete or ambiguous callouts.
 

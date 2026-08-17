@@ -71,7 +71,7 @@ class LayrzThemeData {
   // Delegating getters for backwards compatibility:
   Color get primaryColor => tokens.colors.primary;
   Color get backgroundColor => tokens.colors.background;
-  TextStyle get textStyle => tokens.typography.bodyMedium;
+  TextStyle get textStyle => tokens.typography.body;
   // ... and more
 }
 ```
@@ -123,7 +123,7 @@ final customTheme = theme.copyWith(
 | Member | Type | Contents |
 |--------|------|----------|
 | `colors` | `LayrzColorTokens` | Brand, surface, foreground, semantic, and structural colors |
-| `typography` | `LayrzTextTheme` | 15 text styles (display, headline, title, body, label families) |
+| `typography` | `LayrzTextTheme` | Five text styles (display, headline, title, body, label) |
 | `spacing` | `LayrzSpacingTokens` | Base unit (8px) plus 15 predefined values (sp4, sp6, ..., sp48) |
 | `radius` | `LayrzRadiusTokens` | Base unit (8px) plus 8 predefined values (r8, r10, ..., r24, full) |
 | `shadow` | `LayrzShadowTokens` | Elevation levels 0–5 with computed blur and opacity |
@@ -135,7 +135,7 @@ Access these directly:
 ```dart
 final colors = context.tokens.colors;
 final spacing = context.tokens.spacing;
-final textStyle = context.tokens.typography.bodyMedium;
+final textStyle = context.tokens.typography.body;
 final shadow = context.tokens.shadow.elevation2;
 ```
 
@@ -208,7 +208,7 @@ See [`LayrzTokenizer`](LayrzTokenizer) for all available shortcuts.
 | `successColor` | `Color` | `tokens.colors.success` |
 | `warningColor` | `Color` | `tokens.colors.warning` |
 | `textTheme` | `LayrzTextTheme` | `tokens.typography` |
-| `textStyle` | `TextStyle` | `tokens.typography.bodyMedium` |
+| `textStyle` | `TextStyle` | `tokens.typography.body` |
 | `borderRadius` | `double` | `tokens.radius.base` (8.0 pixels) |
 | `iconTheme` | `IconThemeData` | The icon theme (color, size) |
 
@@ -233,20 +233,20 @@ Icon(Icons.star, size: 32, color: context.theme.primaryColor) // Override
 
 ## Text Styling
 
-The theme provides a full text style scale via `tokens.typography`. Common styles include:
+The theme provides five core text styles via `tokens.typography`. Each style serves a specific purpose and does not offer size variants — developers needing a variant use `copyWith(fontSize:)` to be explicit:
 
-| Style | Use Case |
-|-------|----------|
-| `displayLarge`, `displayMedium`, `displaySmall` | Large headlines (h1) |
-| `headlineLarge`, `headlineMedium`, `headlineSmall` | Section headers (h2–h4) |
-| `titleLarge`, `titleMedium`, `titleSmall` | Card titles, list item titles |
-| `bodyLarge`, `bodyMedium`, `bodySmall` | Paragraph text, UI copy |
-| `labelLarge`, `labelMedium`, `labelSmall` | Labels, buttons, badges |
+| Style | Size | Weight | Use Case |
+|-------|------|--------|----------|
+| `display` | 45px | w800 | Hero text and splash screens |
+| `headline` | 28px | w700 | Page-level headings |
+| `title` | 16px | w600 | Dialog and card titles |
+| `body` | 14px | w400 | Body text and reading passages |
+| `label` | 12px | w300 | Labels, buttons, tooltips, badges |
 
 ```dart
 Text(
   'Section Heading',
-  style: context.tokens.typography.headlineSmall,
+  style: context.tokens.typography.headline,
 )
 ```
 

@@ -38,13 +38,13 @@ class LayrzTooltip extends StatelessWidget {
   /// Plain-text content for the tooltip.
   ///
   /// Mutually exclusive with [contentRichText]. Exactly one of the two must be non-null.
-  /// The text is rendered in [tokens.typography.labelSmall] with color [tokens.colors.background].
+  /// The text is rendered in [tokens.typography.label] with color [tokens.colors.background].
   final String? contentText;
 
   /// Rich-text content for the tooltip with optional per-span styling.
   ///
   /// Mutually exclusive with [contentText]. Exactly one of the two must be non-null.
-  /// The base style is [tokens.typography.labelSmall] with color [tokens.colors.background].
+  /// The base style is [tokens.typography.label] with color [tokens.colors.background].
   /// Per-span overrides in this [TextSpan] tree take precedence.
   final TextSpan? contentRichText;
 
@@ -81,7 +81,7 @@ The tooltip surface is standardized with the following fixed properties:
 |---|---|
 | **Background color** | `tokens.colors.fg1` |
 | **Text color** | `tokens.colors.background` |
-| **Text style** | `tokens.typography.labelSmall` |
+| **Text style** | `tokens.typography.label` |
 | **Horizontal padding** | `tokens.spacing.sp12` |
 | **Vertical padding** | `tokens.spacing.sp6` |
 | **Border radius** | `tokens.radius.r8` |
@@ -123,7 +123,7 @@ Exactly one of these must be provided; both or neither trigger an assertion erro
 
 ### `contentText`
 
-Plain-text content. Renders in `tokens.typography.labelSmall` with `tokens.colors.background` color.
+Plain-text content. Renders in `tokens.typography.label` with `tokens.colors.background` color.
 
 ```dart
 LayrzTooltip(
@@ -134,7 +134,7 @@ LayrzTooltip(
 
 ### `contentRichText`
 
-Rich-text content with optional per-span styling. The base style is `labelSmall` with `background` text color; per-span overrides take precedence.
+Rich-text content with optional per-span styling. The base style is `label` with `background` text color; per-span overrides take precedence.
 
 ```dart
 LayrzTooltip(

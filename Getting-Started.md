@@ -200,7 +200,7 @@ class MyCard extends StatelessWidget {
         children: [
           Text(
             'Card Title',
-            style: theme.textTheme.titleLarge,
+            style: theme.textTheme.title,
           ),
           const SizedBox(height: 12),
           Text(
@@ -248,7 +248,7 @@ class HomePage extends StatelessWidget {
             children: [
               Text(
                 'Welcome to layrz_ui',
-                style: theme.textTheme.displayMedium,
+                style: theme.textTheme.display,
               ),
               const SizedBox(height: 24),
               Container(
@@ -263,7 +263,7 @@ class HomePage extends StatelessWidget {
                   children: [
                     Text(
                       'This is a surface with elevation 2',
-                      style: theme.textTheme.bodyLarge,
+                      style: theme.textTheme.body,
                     ),
                     const SizedBox(height: 12),
                     Text(
