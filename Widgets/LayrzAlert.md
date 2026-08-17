@@ -13,7 +13,7 @@ Primitive: Hand-rolled (Container + BoxDecoration + Row + Column + Icon)
 
 ## Overview
 
-`LayrzAlert` is a non-interactive widget that displays a semantic message via color, icon, title text, and body text. It supports multiple visual styles and semantic types to fit different contexts — from informational hints to critical error callouts.
+`LayrzAlert` is an inline status callout that displays a semantic message via color, icon, title text, and body text. It supports multiple visual styles and semantic types to fit different contexts — from informational hints to critical error callouts. The alert can be either non-interactive (default, read-only) or interactive (with optional tap handling and hover/press feedback).
 
 ### Design Principles
 
@@ -21,8 +21,8 @@ Primitive: Hand-rolled (Container + BoxDecoration + Row + Column + Icon)
 - **Fixed content structure** — `title` and `description` are both required; there are no optional variants. This enforces a consistent information hierarchy and prevents incomplete callouts.
 - **Five visual styles** — `layrz` (default), `filledTonal`, `filled`, `outlined`, and `filledIcon`, each with a distinct visual treatment suited to different container contexts.
 - **Responsive layout** — no fixed heights on text-bearing elements, supporting WCAG 1.4.4 (Text Scaling, AAA) — text scales with the system font size without causing layout issues.
-- **Non-interactive** — alerts are read-only callouts; there are no dismiss buttons, action links, or interactive elements. A containing view manages the alert's lifecycle.
-- **Geometry consistency** — per decision D15, only color and opacity change; size, padding, and radius remain constant across all states (though alerts have no interactive states, this principle applies to their static design).
+- **Optional interactivity** — alerts are read-only by default (`onTap: null`). When `onTap` is provided, the alert becomes interactive with hover, press, and focus feedback. A containing view manages the alert's lifecycle.
+- **Geometry consistency** — per decision D15, only color and shadow change; size, padding, and radius remain constant across all interaction states. The lift during hover/focus is paint-only (via transform), never affecting layout or hit-testing.
 
 ---
 
@@ -80,6 +80,20 @@ class LayrzAlert extends StatelessWidget {
   /// or [kLayrzAlertIconSize] for all other styles.
   final double? iconSize;
 
+  /// Called when the user taps the alert.
+  ///
+  /// When null (the default), the alert is not interactive: no cursor change,
+  /// no hover/press feedback, not focusable, and not announced as a button to
+  /// assistive technology. The alert renders exactly as it did before, with no
+  /// state changes during interaction.
+  ///
+  /// When non-null, the alert becomes interactive: on hover or focus, the surface
+  /// lifts by [kLayrzAlertHoverLift] and the shadow steps up one level; on press,
+  /// it settles back down. The lift is paint-only (via transform), so geometry
+  /// remains constant. The alert is focusable by Tab and activatable by Enter or
+  /// Space, and announces as a button to assistive technology.
+  final VoidCallback? onTap;
+
   /// Creates a [LayrzAlert].
   const LayrzAlert({
     super.key,
@@ -91,6 +105,7 @@ class LayrzAlert extends StatelessWidget {
     this.color,
     this.icon,
     this.iconSize,
+    this.onTap,
   });
 }
 ```
@@ -238,6 +253,69 @@ Both `title` and `description` are required. Providing neither or only one trigg
 - **`description`** (String, required): Body text. Displays in `tokens.typography.bodyMedium`. Limited to `maxLines` (default 3) before ellipsis truncation.
 
 This strict 1:1 structure is a deliberate port of `ThemedAlert` — every alert has a title and body, preventing incomplete or ambiguous callouts.
+
+---
+
+## Interactive Alerts
+
+`LayrzAlert` supports optional interactivity via the `onTap` callback. Non-interactive alerts (the default, with `onTap: null`) remain read-only with no state changes. Interactive alerts (with `onTap: non-null`) respond to hover, press, and focus with visual feedback.
+
+### Interaction Model
+
+**Non-interactive** (`onTap: null`):
+- No cursor change; uses the default pointer cursor.
+- No hover or press visual feedback.
+- Not focusable via keyboard Tab navigation.
+- Announces as a container to assistive technology, not a button.
+- Rendering is identical to the pre-interactive alert design.
+
+**Interactive** (`onTap: non-null`):
+- **Cursor**: Changes to `SystemMouseCursors.click` on hover.
+- **Hover**: Surface lifts by `kLayrzAlertHoverLift` (4.0 logical pixels) and shadow steps up one level (via `AnimatedContainer`). Animation uses `tokens.motion.dHover` and `tokens.motion.easingEnter`.
+- **Focus**: Renders identically to hover — surface lifts and shadow steps up. Reachable via Tab navigation.
+- **Press**: Surface settles back down to its resting position; shadow steps down one level.
+- **Keyboard Activation**: Enter or Space key activates the alert (calls `onTap`). Activation is automatic inside `LayrzApp` via `WidgetStateIntent` / `ActivateIntent` binding; no explicit shortcut configuration is needed.
+- **Accessibility**: Announces as an interactive button with enabled state.
+
+### Lift Mechanism: Paint-Only Transform
+
+The hover/focus lift is implemented as a paint-only transform (`Matrix4.translationValues(0, -_currentLift, 0)`), not a layout change. This means:
+- The alert's bounding box and hit-test region remain constant across all interaction states.
+- No reflow or repositioning of surrounding widgets.
+- The pointer is not carried away by a moving surface, preventing hover oscillation loops (the same failure pattern `LayrzTooltip` encountered and resolved via `LayrzTooltip`'s anchor-always-visible guarantee).
+
+This design satisfies the spirit of decision D15 (geometry consistency during interaction) while adding lift feedback. See [`Decisions (D15)`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) for the broader context, and the amendment recorded on 2026-08-16 permitting paint-only transforms under controlled conditions.
+
+### Realistic Example: Dismissible Alert
+
+```dart
+class DismissibleAlertExample extends StatefulWidget {
+  @override
+  State<DismissibleAlertExample> createState() => _DismissibleAlertExampleState();
+}
+
+class _DismissibleAlertExampleState extends State<DismissibleAlertExample> {
+  bool showAlert = true;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!showAlert) {
+      return SizedBox.shrink();
+    }
+
+    return LayrzAlert(
+      type: LayrzAlertType.warning,
+      title: 'Important Notice',
+      description: 'Tap this alert to dismiss it.',
+      onTap: () {
+        setState(() => showAlert = false);
+      },
+    );
+  }
+}
+```
+
+In this example, the alert becomes interactive and provides visual feedback (lift and shadow) on hover/focus. When tapped or activated via keyboard, it calls the `onTap` callback, which dismisses the alert. Non-interactive alerts are the default and remain the common case for informational callouts that do not require user action.
 
 ---
 
@@ -432,6 +510,23 @@ Container(
 )
 ```
 
+### Interactive Alert with Action Handler
+
+```dart
+LayrzAlert(
+  type: LayrzAlertType.success,
+  title: 'Update Available',
+  description: 'A new version is ready. Tap to install.',
+  style: LayrzAlertStyle.filledTonal,
+  onTap: () {
+    // Handle the tap — e.g., initiate download/installation
+    handleUpdateInstall();
+  },
+)
+```
+
+When `onTap` is provided, the alert lifts on hover and announces as a button. Non-interactive alerts (`onTap: null`) remain the default and recommended pattern for informational callouts that require no user action.
+
 ---
 
 ## Styling by Context
@@ -458,11 +553,14 @@ Choose the alert style based on the context where it appears:
 
 ## Accessibility
 
-- **Non-interactive**: alerts are read-only callouts; there are no buttons, links, or tap targets.
-- **Semantics**: wrapped in `Semantics(container: true, label: '<title>. <description>')`, making the full content available to screen readers.
+- **Semantics**: 
+  - Non-interactive alerts (`onTap: null`) are wrapped in `Semantics(container: true, label: '<title>. <description>')`, announcing as a container.
+  - Interactive alerts (`onTap: non-null`) are wrapped in `Semantics(button: true, enabled: true, label: '<title>. <description>')`, announcing as an enabled button.
+- **Keyboard activation**: Interactive alerts are reachable via Tab and activatable by Enter or Space. No explicit shortcut binding is needed; `LayrzApp` (via `WidgetStateIntent` routes) supplies the binding automatically.
 - **Color not the sole cue**: the icon is a non-colour severity cue, satisfying WCAG 1.4.1 (Use of Color, A).
 - **Text scaling**: no fixed heights on text elements support WCAG 1.4.4 (Text Scaling, AAA) — alerts remain usable at 2x system font size.
 - **Contrast**: title and body text colors are resolved with sufficient contrast against their backgrounds per WCAG 1.4.3 (Contrast, AA).
+- **Focus visible**: Interactive alerts show focus via shadow elevation (lifted state), satisfying WCAG 2.4.7 (Focus Visible, AA).
 
 ---
 
