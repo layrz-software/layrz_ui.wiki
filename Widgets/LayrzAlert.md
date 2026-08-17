@@ -190,33 +190,34 @@ enum LayrzAlertStyle {
 
 Each style resolves background, border, icon chip, title, and body colors independently. The table below shows how each style handles color rendering:
 
-| Style | Background | Border | Icon Chip Background | Title Color | Body Color | Icon Color |
-|---|---|---|---|---|---|---|
-| **layrz** | `surface` | Tonal accent | Tonal accent | `fg1` | `fg2` | Accent |
-| **filledTonal** | Tonal accent | None | None | Accent | Accent | Accent |
-| **filled** | Solid accent | Solid accent | None | Contrast | Contrast | Contrast |
-| **outlined** | Transparent | Accent | None | Accent | Accent | Accent |
-| **filledIcon** | `surface` (right) | None | Solid accent (left) | `fg1` | `fg2` | Contrast |
+| Style | Layout | Left Panel | Right Panel | Border | Title Color | Body Color | Icon Color |
+|---|---|---|---|---|---|---|---|
+| **layrz** | Split | Tonal accent (20% opacity) | `surface` | Solid accent | `fg1` | `fg2` | Accent |
+| **filledTonal** | Single | Tonal accent | N/A | None | Accent | Accent | Accent |
+| **filled** | Single | Solid accent | N/A | Solid accent | Contrast | Contrast | Contrast |
+| **outlined** | Single | Transparent | N/A | Accent | Accent | Accent | Accent |
+| **filledIcon** | Split | Solid accent | `surface` | Solid accent | `fg1` | `fg2` | Contrast |
 
 **Tonal opacity:** The tonal accent is computed as `accent.withOpacityValue(tokens.colors.tonalOpacity)`.  
 **Contrast color:** For solid-colored backgrounds, the text and icon use `contrastColor` to ensure readability (white or black depending on accent brightness).
 
 ### `.layrz` — The Flagship Style
 
-The `.layrz` style is the default and most versatile. It was newly specified for layrz_ui and represents the design system's preferred alert appearance:
+The `.layrz` style is the default and most versatile. It uses a split-panel layout that combines softness with clarity:
 
-- **Background**: neutral surface (white in light mode), matching the container it sits within
-- **Border**: tonal accent (semi-transparent severity color), providing semantic emphasis without overwhelming
-- **Icon chip**: tonal accent with circular background, positioning the semantic icon as a visual anchor
+- **Left panel**: tonal accent background (at `tokens.colors.tonalOpacity`, typically 20% opacity) with the semantic icon centered
+- **Right panel**: neutral surface background with title and description
+- **Border**: solid accent at `tokens.border.base`, defining the alert's perimeter
+- **Icon**: accent color at full strength for semantic visibility
 - **Text**: neutral foreground colors (`fg1` for title, `fg2` for body), ensuring strong readability
 
-This style works universally on neutral backgrounds and is the safe choice for inline alerts in forms, cards, and dialogs.
+This style creates visual hierarchy through the tonal left panel while maintaining readability via the neutral right panel. It works universally on neutral backgrounds and is the safe choice for inline alerts in forms, cards, and dialogs. The tonal left panel softens the accent emphasis compared to the more aggressive `filledIcon` style, making `.layrz` suitable for less critical status messages.
 
 ---
 
 ## Layout Variants
 
-### Standard Layout (all styles except `filledIcon`)
+### Standard Layout (filledTonal, filled, outlined)
 
 A single-row container with:
 - Left: circular icon chip (fixed size `kLayrzAlertIconBoxSize` = 34.0 logical pixels)
@@ -230,16 +231,20 @@ A single-row container with:
 └────────────────────────────────────┘
 ```
 
-### Split-Panel Layout (`filledIcon`)
+### Split-Panel Layout (layrz, filledIcon)
 
-A row split into two panels:
-- **Left panel**: solid accent background with a larger centered icon (`kLayrzAlertFilledIconSize` = 25.0 logical pixels)
+A row split into two vertical panels with equal heights:
+- **Left panel**: colored background (tonal for `layrz`, solid for `filledIcon`) with a larger centered icon (`kLayrzAlertFilledIconSize` = 25.0 logical pixels)
 - **Right panel**: neutral surface background with title and description
+- **Border**: drawn via `foregroundDecoration` over both panels to avoid antialiasing seams
+
+Both panels use `tokens.spacing.sp16` padding.
 
 ```
 ┌────────────┬────────────────────────┐
 │  ⊕ accent  │ Title Bold             │
-│  color     │ Description text...    │
+│  (tonal or │ Description text...    │
+│   solid)   │                        │
 └────────────┴────────────────────────┘
 ```
 
@@ -333,6 +338,20 @@ In this example, the alert becomes interactive and provides visual feedback (lif
 | **Max description lines** | `maxLines` parameter (default 3) |
 
 **No fixed heights on text:** Title and description elements have no explicit height constraints, allowing them to scale with the system font size (WCAG 1.4.4, AAA).
+
+---
+
+## Implementation Notes
+
+### Split-Panel Border Painting
+
+For the split-panel styles (`.layrz` and `.filledIcon`), the border is painted via `foregroundDecoration` over the clipped content, rather than in a surrounding `BoxDecoration`. This prevents visible antialiasing seams at the boundary between the left and right panels. The outer `ClipRRect` applies the corner radius, and the border is painted on top at the same radius.
+
+### Interactive Alerts and Translucent Fills
+
+When an alert is interactive (`onTap` is non-null), its translucent background colours are flattened to opaque equivalents using the `flattenOn` extension method. This is necessary because `BoxDecoration` paints its shadow behind the decorated box, and any translucent fill lets the shadow show through as a smudge inside the box instead of beneath it. By compositing translucent colours onto the surface they will be painted over, the result is pixel-identical but fully opaque — so shadows render correctly.
+
+Inert alerts (the default, with `onTap: null`) preserve true translucency and are unchanged.
 
 ---
 
@@ -535,11 +554,11 @@ Choose the alert style based on the context where it appears:
 
 | Context | Recommended Style | Rationale |
 |---|---|---|
-| **Inside a form on neutral background** | `.layrz` (default) | Tonal border and icon chip provide semantic emphasis without overwhelming |
-| **Inside a card or elevated container** | `.filledTonal` or `.filledIcon` | Solid fill ensures the alert stands out against the container background |
+| **Inside a form on neutral background** | `.layrz` (default) | Tonal left panel provides semantic emphasis without overwhelming; split-panel layout creates visual hierarchy |
+| **Inside a card or elevated container** | `.filledTonal` or `.filledIcon` | Solid or tonal fill ensures the alert stands out against the container background |
 | **Dismissible alert in a banner or overlay** | `.filled` | Solid color commands attention for critical messages |
-| **Inline hint or secondary message** | `.outlined` | Minimal visual weight, suitable for supplementary information |
-| **Split-screen or two-panel layout** | `.filledIcon` | Left panel with icon, right panel with text; strong visual separation |
+| **Inline hint or secondary message** | `.outlined` | Minimal visual weight with border only, suitable for supplementary information |
+| **Maximizing visual separation** | `.filledIcon` | Solid left panel with icon, right panel with text; creates stronger separation than `.layrz` |
 
 ---
 

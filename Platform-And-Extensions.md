@@ -152,6 +152,36 @@ final semi = color.withOpacityValue(0.5);  // 50% opacity
 final invisible = color.withOpacityValue(0.0); // Fully transparent
 ```
 
+### Flattening Translucent Colors
+
+Composite a translucent color onto a background and return an opaque result that is pixel-identical when painted over that background:
+
+```dart
+final accent = Color(0xFFFF8200);
+final tonal = accent.withOpacityValue(0.2); // 20% opacity
+
+// Flatten onto the surface token to create an opaque equivalent
+final opaque = tonal.flattenOn(tokens.colors.surface);
+
+// opaque is now fully opaque and renders identically to tonal when painted on surface
+```
+
+**Why this exists**: A translucent fill lets anything painted behind it show through, including a `BoxDecoration`'s shadow. Shadows render as a smudge inside the box rather than a shadow beneath it when the fill is translucent. Flattening the colour onto the surface it will actually be painted over yields the identical pixel colour while being fully opaque — so shadows render correctly.
+
+**Important caveat**: The result is visually identical only when painted directly over [background]. If this colour will be painted over a different surface, the flattened result will be incorrect.
+
+### Opacity Checking
+
+Check whether a color is fully opaque:
+
+```dart
+final color = Color(0xFF001E60); // Fully opaque
+color.isOpaque; // true
+
+final transparent = Color(0x80001E60); // 50% opacity
+transparent.isOpaque; // false
+```
+
 ### Example: Serialization Round-trip
 
 ```dart
