@@ -367,7 +367,7 @@ AnimatedOpacity(
 
 ## Application Constants
 
-The following constants are exported from `package:layrz_ui/constants.dart` as default values for the token system:
+The following constants are exported from `package:layrz_ui/layrz_ui.dart` as default values for the token system:
 
 | Constant | Value | Hex | Description |
 |----------|-------|-----|-------------|

@@ -299,13 +299,6 @@ context.theme
 color.toHex()
 ```
 
-Or import the specific modules:
-
-```dart
-import 'package:layrz_ui/platform.dart'; // LayrzPlatform
-import 'package:layrz_ui/extensions.dart'; // Extensions on Color, BuildContext
-```
-
 ---
 
 ## Related Decisions

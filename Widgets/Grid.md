@@ -356,7 +356,7 @@ LayrzRow(
 ## Dependencies
 
 - **M1 Theme System** (`LayrzTheme`, `LayrzThemeData`, `LayrzTokens`) — for theme-aware spacing defaults and breakpoint tokens
-- **Breakpoint Tokens** (`LayrzBreakpointTokens`, `LayrzBreakpoint`) — from `package:layrz_ui/tokens.dart`
+- **Breakpoint Tokens** (`LayrzBreakpointTokens`, `LayrzBreakpoint`) — from `package:layrz_ui/layrz_ui.dart`
 - **Flutter primitives** (`Row`, `Column`, `LayoutBuilder`) — from `package:flutter/widgets.dart`
 
 ---
