@@ -65,47 +65,37 @@ Default: customizable via `LayrzThemeData.light(primaryColor: ...)`.
 
 Access via `context.theme.tokens.typography` or `context.theme.textTheme`.
 
-All text styles use Open Sans by default (customizable via font parameters in `LayrzThemeData.light()`). Font color is always `fg1` (highest-contrast text).
+layrz_ui defines **five text styles** — one per semantic role. All styles use Open Sans by default (customizable via font parameters in `LayrzThemeData.light()`). Font color is always `fg1` (highest-contrast text). See [decision D23](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) for the rationale on the five-style scale.
 
-### Display Styles
-
-| Style | Size | Weight | Line Height | Letter Spacing | Usage |
-|-------|------|--------|-------------|-----------------|-------|
-| `displayLarge` | 57 | normal (400) | 1.17 | −0.25 | Large headlines (h1) |
-| `displayMedium` | 45 | normal | 1.16 | 0.0 | Major section headers |
-| `displaySmall` | 36 | normal | 1.22 | 0.0 | Secondary headlines |
-
-### Headline Styles
+### Display Style
 
 | Style | Size | Weight | Line Height | Letter Spacing | Usage |
 |-------|------|--------|-------------|-----------------|-------|
-| `headlineLarge` | 32 | normal | 1.25 | 0.0 | Section headers (h2) |
-| `headlineMedium` | 28 | normal | 1.29 | 0.0 | Subsection headers (h3) |
-| `headlineSmall` | 24 | normal | 1.33 | 0.0 | Card titles, list headers |
+| `display` | 45 | 800 | 1.16 | 0.0 | Hero text, splash screens, major section headers |
 
-### Title Styles
+### Headline Style
 
 | Style | Size | Weight | Line Height | Letter Spacing | Usage |
 |-------|------|--------|-------------|-----------------|-------|
-| `titleLarge` | 22 | bold (600) | 1.27 | 0.0 | Prominent titles, dialog headers |
-| `titleMedium` | 16 | bold | 1.5 | 0.15 | Item titles, field labels |
-| `titleSmall` | 14 | bold | 1.43 | 0.1 | Small titles, badges |
+| `headline` | 28 | 700 | 1.29 | 0.0 | Section headers (h2), subsection headers (h3) |
 
-### Body Styles
+### Title Style
 
 | Style | Size | Weight | Line Height | Letter Spacing | Usage |
 |-------|------|--------|-------------|-----------------|-------|
-| `bodyLarge` | 16 | normal | 1.5 | 0.15 | Paragraph text, UI copy |
-| `bodyMedium` | 14 | normal | 1.43 | 0.25 | **Default root text style** |
-| `bodySmall` | 12 | normal | 1.33 | 0.4 | Secondary UI text, captions |
+| `title` | 16 | 500 | 1.5 | 0.15 | Card titles, dialog headers, item titles, field labels |
 
-### Label Styles
+### Body Style
 
 | Style | Size | Weight | Line Height | Letter Spacing | Usage |
 |-------|------|--------|-------------|-----------------|-------|
-| `labelLarge` | 14 | bold | 1.43 | 0.1 | Button labels, form labels |
-| `labelMedium` | 12 | bold | 1.33 | 0.5 | Small labels, tags |
-| `labelSmall` | 11 | bold | 1.45 | 0.5 | Tiny labels, badges |
+| `body` | 14 | 300 | 1.43 | 0.25 | **Default root text style.** Paragraph text, UI copy, secondary text, captions |
+
+### Label Style
+
+| Style | Size | Weight | Line Height | Letter Spacing | Usage |
+|-------|------|--------|-------------|-----------------|-------|
+| `label` | 12 | 100 | 1.33 | 0.5 | Button labels, form labels, tags, badges |
 
 ---
 
