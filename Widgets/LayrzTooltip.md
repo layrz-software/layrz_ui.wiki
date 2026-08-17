@@ -6,7 +6,7 @@ A Material-free tooltip widget that displays styled text on hover (desktop) or l
 Mirrors: `ThemedTooltip` (layrz_theme)  
 Phase: M2 (Core primitives)  
 Domain: Feedback  
-Primitive: `RawTooltip`  
+Primitive: `Overlay` / `OverlayEntry`  
 **Status: Confirmed scope.**
 
 ---
@@ -19,8 +19,9 @@ Primitive: `RawTooltip`
 
 - **Fixed surface styling** — background color, text color, padding, and radius are controlled by tokens and not exposed as parameters, ensuring a uniform tooltip appearance across the application.
 - **Text content only** — supports plain text via `contentText` or rich text via `contentRichText`. Widget content is deliberately not supported, mirroring the design principle applied to `LayrzButton`.
-- **Pass-through interaction** — while the tooltip surface is visible, it does not intercept pointer events (`ignorePointer: true`), so the wrapped child remains interactive. This enables tooltips on interactive elements without breaking their functionality.
-- **Automatic positioning** — positions on a preferred side of the anchor (top, bottom, left, right) and flips to the opposite side if it would overflow the viewport.
+- **Layout-neutral wrapping** — wrapping a widget in `LayrzTooltip` does not change its size, position, or hit-testing. The child is rendered unchanged; the tooltip is a separate portal that does not affect layout.
+- **Pass-through interaction** — both the tooltip surface and the anchor wrapper use transparent hit-test behavior, so pointers pass through to the child and to layers beneath. This enables tooltips on interactive elements without breaking their functionality.
+- **Automatic positioning** — positions on a preferred side of the anchor (top, bottom, left, right) and flips to the opposite side if it would overflow the viewport. The tooltip always renders outside the anchor's bounding box, preventing the anchor from losing hover state.
 - **Graceful degradation** — if no `Overlay` ancestor exists in the widget tree, the tooltip silently degrades to returning the child unchanged instead of crashing.
 
 ---
@@ -163,12 +164,12 @@ LayrzTooltip(
 
 ## Pass-Through Interaction: Surface vs. Anchor
 
-`LayrzTooltip` uses `RawTooltip`, which employs `ignorePointer: true` for the tooltip surface — meaning the visible hint does not consume pointer events. However, **the anchor (the space surrounding the child) is opaque to hit-testing**. This distinction matters only in overlapping layouts:
+`LayrzTooltip` is composed on `Overlay` / `OverlayEntry` and employs `ignorePointer: true` for the tooltip surface — meaning the visible hint does not consume pointer events. The wrapper layers (`MouseRegion`, `GestureDetector`) use `HitTestBehavior.translucent`, which allows pointer events to pass through to the child and beyond.
 
 - **Tooltip surface**: Does not intercept pointers; `ignorePointer: true` ensures the floating hint is always click-through
-- **Anchor area**: Is opaque (`RawTooltip` wraps the child in `Listener(behavior: HitTestBehavior.opaque)`), so it absorbs taps and prevents pointers from reaching layers beneath it in a `Stack`
+- **Anchor area**: Is transparent (`HitTestBehavior.translucent` on wrapper layers), so pointers pass through to the child and to layers beneath in a `Stack`
 
-**Practical impact**: In normal column/row/wrap layouts where widgets do not overlap, this is invisible. In overlapping `Stack` layouts, wrapping a widget in `LayrzTooltip` changes its hit-test behaviour — a transparent, non-interactive child becomes an opaque blocker for what is painted behind it.
+**Practical impact**: Wrapping a widget in `LayrzTooltip` does not change its hit-test behaviour. A `SizedBox` wrapped in `LayrzTooltip` remains pass-through — taps on it or around it reach whatever is painted beneath. In overlapping `Stack` layouts, this guarantees that the tooltip wrapper does not become an opaque blocker.
 
 ```dart
 // In a Stack with overlapping widgets:
@@ -182,12 +183,9 @@ Stack(
   ],
 )
 // Tapping the SizedBox works. Tapping the empty space around it
-// (but inside the anchor bounds) hits the anchor's opaque Listener,
-// not the blue backdrop beneath. In non-overlapping layouts, this is
-// never observable.
+// also taps through to the blue backdrop beneath. The tooltip wrapper
+// is hit-test transparent.
 ```
-
-A rebuild on `OverlayPortal` is tracked as **issue #39** (https://github.com/goldenm-software/layrz_ui/issues/39) to make the anchor transparent while preserving positioning and gesture capture.
 
 ---
 
@@ -213,7 +211,7 @@ This is a fundamental limitation of Flutter's gesture arena — the long-press f
 
 ## Overlay Requirement and Graceful Degradation
 
-`LayrzTooltip` uses `RawTooltip` internally, which requires an `Overlay` ancestor in the widget tree. In normal applications, `LayrzApp` provides an `Overlay` via its `WidgetsApp` base.
+`LayrzTooltip` requires an `Overlay` ancestor in the widget tree to render the tooltip surface. In normal applications, `LayrzApp` provides an `Overlay` via its `WidgetsApp` base.
 
 **Graceful degradation:** If no `Overlay` is found via `Overlay.maybeOf(context)`, the widget simply returns its child unchanged — the tooltip silently does not appear instead of crashing. This allows tooltips to work in test harnesses and custom widget trees that do not provide a full ancestor hierarchy.
 
@@ -228,23 +226,21 @@ LayrzTooltip(
 
 ---
 
-## SDK Implementation Detail: `positionDelegate` and `verticalOffset`
-
-When a custom `positionDelegate` is supplied to `RawTooltip`, the SDK hardcodes `TooltipPositionContext.verticalOffset` to `0.0` (see `packages/flutter/lib/src/widgets/raw_tooltip.dart:925`). This means the gap between the anchor and tooltip cannot come from the SDK's built-in vertical offset — it must be computed by the `positionDelegate` itself.
-
-`LayrzTooltip` accounts for this by defining `kLayrzTooltipOffset = 10.0` and baking it into the position computation for each direction.
-
----
-
 ## Material-Free Construction
 
-`LayrzTooltip` is built entirely without Material or Cupertino imports, using only `package:flutter/widgets.dart` primitives:
+`LayrzTooltip` is composed entirely without Material or Cupertino imports, using only `package:flutter/widgets.dart` primitives. The widget wraps its child in a series of layers:
 
-1. **RawTooltip** (Flutter 3.47, `package:flutter/widgets.dart`) — for the tooltip overlay and positioning
-2. **Container** — surface rendering with padding and decoration
-3. **Text / Text.rich** — content rendering
-4. **MediaQuery** — viewport width measurement for max-width constraint
-5. **ConstrainedBox** — width constraint if viewport is available
+1. **Semantics** — announces the tooltip content for accessibility
+2. **MouseRegion** (`opaque: false`, `hitTestBehavior: HitTestBehavior.translucent`) — hover detection on desktop
+3. **GestureDetector** (`behavior: HitTestBehavior.translucent`, `onLongPress`) — long-press trigger on touch
+4. **KeyedSubtree** — measures the anchor bounds via `GlobalKey` for positioning
+5. **Overlay** / **OverlayEntry** — renders the tooltip surface in a portal above the child
+   - **IgnorePointer** (`ignoring: true`) — ensures the surface does not intercept pointers
+   - **FadeTransition** — animates surface visibility with motion tokens
+   - **Container** — surface styling with padding and decoration
+   - **Text / Text.rich** — content rendering
+6. **TextPainter** — predicts surface size upfront for position computation
+7. **RenderBox** (`localToGlobal`, `size`) — measures anchor bounds
 
 ---
 
@@ -320,7 +316,7 @@ LayrzTooltip(
 
 ## Accessibility
 
-- The tooltip content is announced via the `semanticsTooltip` parameter of `RawTooltip`, making the hint available to screen readers.
+- The tooltip content is announced via the `tooltip` parameter of `Semantics`, making the hint available to screen readers.
 - Keyboard navigation does not trigger tooltips; they appear only on hover or long-press.
 - The fixed surface styling ensures sufficient color contrast between the `fg1` background and `background` text.
 
