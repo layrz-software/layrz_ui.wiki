@@ -28,7 +28,7 @@ Core design system documentation:
 
 ## Component Reference
 
-All widget documentation is available in the [Widget Reference](Widgets). Check the sidebar on that page for the complete list of components organized by category.
+All widget documentation is available in the [Widget Reference](Widgets-Registry). Check the sidebar on that page for the complete list of components organized by category.
 
 ---
 
