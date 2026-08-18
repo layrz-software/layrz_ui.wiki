@@ -19,4 +19,4 @@
 - [Component Catalog](Component-Catalog)
 
 ### Widgets
-- [Widgets](Widgets/Home)
+- [Widgets](Widgets)
