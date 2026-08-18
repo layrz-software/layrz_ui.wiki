@@ -1,6 +1,6 @@
 # LayrzAvatar
 
-A static display component that renders a user avatar in one of five forms: image (URL or base64), icon, emoji, or initials generated from a name. The avatar shape can be circular or rounded square.
+A static display component that renders a user avatar in one of five forms: image (URL or base64), icon, emoji, or initials generated from a name. The avatar is always a rounded box using the `r12` radius token, consistent with `LayrzCard` and `LayrzAlert`.
 
 **Metadata**  
 Mirrors: `ThemedAvatar` (layrz_theme)  
@@ -29,8 +29,8 @@ The avatar resolves what to display using a strict fallback order:
 - **Static display only**: No interaction callbacks. Wrap with `GestureDetector` if needed.
 - **Multiple render modes**: Image (URL/base64), icon, emoji, or initials — all from a single `Avatar` object.
 - **Smart fallback**: Falls through gracefully when any mode's required field is missing.
-- **Fixed sizing**: A single `size` parameter defines both width and height (square/circular).
-- **Shape options**: Circle or rounded square (using the base radius token).
+- **Fixed sizing**: A single `size` parameter defines both width and height.
+- **Consistent rounding**: Always a rounded box using the `r12` radius token, matching other surface components.
 - **Color-aware text**: Text color (for initials and emoji) is automatically contrasted against the background for readability.
 
 ---
@@ -56,15 +56,9 @@ class LayrzAvatar extends StatelessWidget {
 
   /// Width and height of the avatar in logical pixels.
   ///
-  /// Defaults to 40. The avatar is always square (or circular), so this single
-  /// value defines both dimensions.
+  /// Defaults to 40. The avatar is always square with rounded corners, so this
+  /// single value defines both dimensions.
   final double size;
-
-  /// Shape of the avatar's container: circle or rounded square.
-  ///
-  /// Defaults to [LayrzAvatarShape.circle]. The rounded variant uses the base
-  /// radius token from the design system.
-  final LayrzAvatarShape shape;
 
   /// Background fill color of the avatar.
   ///
@@ -82,7 +76,6 @@ class LayrzAvatar extends StatelessWidget {
     this.avatar,
     this.nameText,
     this.size = 40,
-    this.shape = LayrzAvatarShape.circle,
     this.color,
   });
 }
@@ -98,7 +91,6 @@ Renders an avatar from an image source (URL or base64).
 const LayrzAvatar.image({
   required String source,
   this.size = 40,
-  this.shape = LayrzAvatarShape.circle,
 });
 ```
 
@@ -113,7 +105,6 @@ Renders an avatar from a `LayrzIcon` (from layrz_icons).
 const LayrzAvatar.icon({
   required LayrzIcon icon,
   this.size = 40,
-  this.shape = LayrzAvatarShape.circle,
   this.color,
 });
 ```
@@ -130,7 +121,6 @@ Renders an avatar from a Unicode emoji glyph.
 const LayrzAvatar.emoji({
   required String emoji,
   this.size = 40,
-  this.shape = LayrzAvatarShape.circle,
 });
 ```
 
@@ -146,7 +136,6 @@ Renders an avatar from generated initials.
 const LayrzAvatar.initials({
   required this.nameText,
   this.size = 40,
-  this.shape = LayrzAvatarShape.circle,
   this.color,
 });
 ```
@@ -185,28 +174,10 @@ The initials algorithm (when falling back to text):
 
 ## Sizing and Styling
 
-- **Size**: A single `size` parameter (default 40) defines both width and height. The avatar is always square or circular.
-- **Shape**: `LayrzAvatarShape.circle` (perfect circle) or `LayrzAvatarShape.rounded` (rounded square using the base radius token).
+- **Size**: A single `size` parameter (default 40) defines both width and height.
+- **Shape**: Always a rounded box using the `r12` radius token, consistent with `LayrzCard`, `LayrzAlert`, and the dropdown panel.
 - **Background color**: Defaults to the primary token color when null. Ignored for images (transparent).
 - **Text color** (for initials/icons): Automatically contrasted against the background using a luminance heuristic — black text for light backgrounds, white text for dark backgrounds.
-
----
-
-## LayrzAvatarShape
-
-Controls the shape of the avatar's container:
-
-```dart
-enum LayrzAvatarShape {
-  /// Avatar is a perfect circle; uses [BoxShape.circle].
-  circle,
-
-  /// Avatar is a rounded square using the base radius token.
-  ///
-  /// The rounding is determined by [LayrzTokens.radius.base].
-  rounded,
-}
-```
 
 ---
 
@@ -250,9 +221,8 @@ LayrzAvatar(
 
 ```dart
 LayrzAvatar.image(
-  source: 'https://example.com/avatar.png',
+  source: 'https://cdn.layrz.com/resources/com.layrz.one/favicon/normal.png',
   size: 56,
-  shape: LayrzAvatarShape.rounded,
 )
 ```
 
@@ -272,7 +242,6 @@ LayrzAvatar.icon(
 LayrzAvatar.emoji(
   emoji: '🎨',
   size: 48,
-  shape: LayrzAvatarShape.rounded,
 )
 ```
 
