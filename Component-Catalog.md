@@ -89,10 +89,15 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 
 ---
 
-## Domain: Layout and Navigation
+## Domain: Menus and Navigation
 
 | layrz_theme | layrz_ui | M | Built On | Notes |
 |---|---|---|---|---|
+| (no predecessor) | LayrzDropdownMenu | M2 | RawMenuAnchor | Popup menu with sealed item hierarchy (Entry, Label); builder-based trigger; keyboard accessible; fade + translate enter, no exit animation |
+| (no predecessor) | LayrzDropdownItem (sealed) | M2 | — | Base sealed class for menu items |
+| (no predecessor) | LayrzDropdownEntry | M2 | — | Interactive menu entry with label, optional icon, optional color dot, optional shortcut (display-only) |
+| (no predecessor) | LayrzDropdownLabel | M2 | — | Non-interactive section label with surface3 background |
+| (no predecessor) | LayrzDropdownMenuAlignment | M2 | — | Enum: start, center, end |
 | ThemedNavigatorPage | LayrzNavigatorPage | M5 | PageRoute | Custom page transition wrapping |
 | ThemedNavigatorAction | LayrzNavigatorAction | M5 | — | Action callback in navigator |
 | ThemedNavigatorWidget | LayrzNavigatorWidget | M5 | — | Custom navigator item rendering |
@@ -109,10 +114,16 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 
 ---
 
-## Domain: Tables
+---
+
+## Domain: Data (Chips, Tables)
 
 | layrz_theme | layrz_ui | M | Built On | Notes |
 |---|---|---|---|---|
+| ThemedChip | LayrzChip | M2 | Container | Compact visual label widget (no selection state) |
+| ThemedChipGroup | LayrzChipGroup | M2 | SingleChildScrollView + Row | Multiple chips in a row with overflow handling |
+| ThemedChipStyle | LayrzChipStyle | M2 | — | Enum: filled, outlined, filledTonal; D28 trim to three values (visual-only chips) |
+| ThemedChipGroupBehavior | LayrzChipGroupBehavior | M2 | — | Enum: none (scrolls), compact (clamps with +N overflow) |
 | ThemedTable (legacy) | (removed) | — | — | Superseded by table2; do not port |
 | ThemedColumn | (removed) | — | — | Superseded by table2; do not port |
 | ThemedTableAction | (removed) | — | — | Superseded by table2; do not port |
@@ -125,7 +136,7 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 
 ---
 
-## Domain: Feedback (Alerts, Chips, Tooltips, Snackbars)
+## Domain: Feedback (Alerts, Tooltips, Snackbars)
 
 | layrz_theme | layrz_ui | M | Built On | Notes |
 |---|---|---|---|---|
@@ -133,10 +144,6 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 | ThemedAlertIcon | LayrzAlertIcon | M2 | — | Icon display for alert |
 | ThemedAlertStyle | LayrzAlertStyle | M2 | — | Enum: layrz, filledIcon (all split-panel); D27 style trim from 5 to 2 |
 | ThemedAlertType | LayrzAlertType | M2 | — | Enum: info, success, warning, danger, context, custom |
-| ThemedChip | LayrzChip | M2 | Container | Compact label widget |
-| ThemedChipGroup | LayrzChipGroup | M2 | — | Multiple chips in a row |
-| ThemedChipStyle | LayrzChipStyle | M2 | — | Enum: filled, outlined, etc. |
-| ThemedChipGroupBehavior | LayrzChipGroupBehavior | M2 | — | Enum: none, single select, multiselect |
 | ThemedTooltip | LayrzTooltip | M2 | RawTooltip | Hover hint text |
 | ThemedTooltipPosition | LayrzTooltipPosition | M2 | — | Enum: top, bottom, left, right |
 | ThemedSnackbar | LayrzSnackbar | M5 | OverlayEntry | Transient feedback message |
@@ -145,10 +152,11 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 
 ---
 
-## Domain: Widgets and Utilities
+## Domain: Display and Text
 
 | layrz_theme | layrz_ui | M | Built On | Notes |
 |---|---|---|---|---|
+| (no predecessor) | LayrzText | M2 | SelectableRegion | Selectable text widget wrapping Text; ships with emptyTextSelectionControls; drag-select and Ctrl+C copy built-in |
 | ThemedAvatar | LayrzAvatar | M2 | — | User avatar (image or initials) |
 | ThemedImage | LayrzImage | M2 | Image | Optimized image with fallback |
 | (no predecessor) | LayrzCard | M2 | hand-rolled | Elevated surface container with optional interactive behavior; five discrete elevation levels; no outer margin |
@@ -242,16 +250,16 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 - CI pipeline
 - Documentation
 
-### Milestone 2: Core Primitives (8 components)
+### Milestone 2: Core Primitives (12 components)
 - LayrzButton
-- LayrzActionButton
-- LayrzActionsButtons
+- LayrzCard
 - LayrzTooltip
-- LayrzChip, LayrzChipGroup
 - LayrzAlert
+- LayrzChip, LayrzChipGroup
+- LayrzRow, LayrzCol, LayrzConstrainedView (responsive grid and constrained view)
+- LayrzText (selectable text)
+- LayrzDropdownMenu (menu with sealed items)
 - LayrzAvatar, LayrzImage
-- LayrzAnimatedCheckbox
-- LayrzResponsiveRow, LayrzResponsiveCol
 
 ### Milestone 3: Input Fields (12 components)
 
@@ -420,4 +428,4 @@ For each milestone, the following criteria must be satisfied before shipping:
 
 ---
 
-**Last updated**: 2026-08-13
+**Last updated**: 2026-08-17

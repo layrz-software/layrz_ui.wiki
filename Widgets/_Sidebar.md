@@ -10,14 +10,19 @@
 ### Display
 - [LayrzAvatar](LayrzAvatar)
 - [LayrzCard](LayrzCard)
-
+- [LayrzText](LayrzText)
 
 ### Data
+- [LayrzChip](LayrzChip)
+- [LayrzChipGroup](LayrzChipGroup)
 - [LayrzTable](LayrzTable)
 
 ### Layout
 - [Grid](Grid)
 - [LayrzLayout](LayrzLayout)
+
+### Navigation
+- [LayrzDropdownMenu](LayrzDropdownMenu)
 
 ### Feedback
 - [LayrzAlert](LayrzAlert)
