@@ -196,16 +196,25 @@ final class LayrzDropdownEntry extends LayrzDropdownItem {
   /// focus, or keyboard input. Defaults to true.
   final bool enabled;
 
-  /// Optional accent color swatch override for the entry.
+  /// Optional colour that paints the leading dot of this entry.
   ///
-  /// When null, uses the tokens.colors.primary swatch. When non-null, replaces
-  /// the accent color. Also drives the color dot displayed at the left of the entry
-  /// (when non-null). The dot uses the [shade500] tint of this swatch.
+  /// When null, no dot is rendered. When non-null, a small circular dot is displayed
+  /// at the left edge of the entry using this exact color. The dot is independent
+  /// from the icon and appears alongside or in place of it.
+  ///
+  /// This is a paint-only property; it does not affect backgrounds, text, or other
+  /// entry styling.
   ///
   /// This is useful for destructive entries that pass tokens.colors.danger, or
-  /// for actions that echo the color of a UI element (e.g., `LayrzGroupedButton`
-  /// overflow menu entries mirror the button's own color).
-  final LayrzColorSwatch? color;
+  /// for actions that echo the color of a UI element (e.g., `LayrzButtonGroup`
+  /// overflow menu entries mirror the button's own semantic color).
+  ///
+  /// **Breaking change as of 0.0.8**: Previously typed as `LayrzColorSwatch?` with
+  /// dot color derived from `shade500`. Now a plain `Color?`. This is source-compatible
+  /// for callers passing token swatches (a `Color` can hold a swatch's base value),
+  /// and visually identical since token swatches are constructed with `shade500` as
+  /// their primary value.
+  final Color? color;
 
   /// Optional keyboard shortcut keys displayed right-aligned in the entry.
   ///
@@ -269,9 +278,18 @@ final class LayrzDropdownLabel extends LayrzDropdownItem {
   /// transform text.
   final String labelText;
 
+  /// Optional colour used to tint the label's band.
+  ///
+  /// When null, the band keeps the neutral [LayrzColorTokens.surface3] fill, so
+  /// menus written before this parameter existed are unchanged. When set, the band
+  /// is filled with this colour at [LayrzColorTokens.tonalOpacity], flattened over
+  /// the panel surface — the same treatment as [LayrzChipStyle.filledTonal].
+  final Color? color;
+
   /// Creates a new [LayrzDropdownLabel].
   const LayrzDropdownLabel({
     required this.labelText,
+    this.color,
     super.key,
   });
 
@@ -280,7 +298,7 @@ final class LayrzDropdownLabel extends LayrzDropdownItem {
 }
 ```
 
-Labels render as a full-width section band with a `surface3` background. Text uses `tokens.typography.body` style in the subdued foreground color (`fg3`). Labels are non-focusable and are skipped during keyboard traversal.
+Labels render as a full-width section band with a `surface3` background (or tinted with an optional accent color). Text uses `tokens.typography.body` style in the subdued foreground color (`fg3`). Labels are non-focusable and are skipped during keyboard traversal.
 
 ---
 
@@ -442,7 +460,8 @@ controller.open();
 ## Notes
 
 - **Trigger design**: The trigger is a builder that wires itself. This prevents the menu from wrapping the trigger and losing gesture recognition. The pattern `onTap: controller.isOpen ? controller.close : controller.open` provides toggle behavior.
-- **Color dots and accents**: The optional `color` parameter on `LayrzDropdownEntry` serves dual purpose: it paints a small circle at the entry's left and drives the entry's accent color. This is useful for echoing action colors in overflow menus (e.g., `LayrzGroupedButton` overflow). The dot is independent from the `icon` — an entry may have a dot, an icon, both, or neither.
+- **Color dots and accents**: The optional `color` parameter on `LayrzDropdownEntry` paints a small dot at the entry's left edge using the exact color provided. This is useful for echoing action colors in overflow menus (e.g., `LayrzButtonGroup` overflow). The dot is independent from the `icon` — an entry may have a dot, an icon, both, or neither.
+- **Label tinting**: The optional `color` parameter on `LayrzDropdownLabel` tints the label band's background. When null, the band uses the neutral `surface3` fill, preserving backward compatibility with menus created before this parameter existed.
 - **Shortcut display**: Shortcuts are never bound by layrz_ui; the application owns all keyboard binding. Shortcut rendering uses platform-native glyphs and is hidden entirely on mobile platforms (iOS/Android), saving space.
 - **No exit animation**: `RawMenuAnchor` tears down the overlay synchronously when the menu closes. An enter-only animation (fade + translate) is lighter and avoids flicker.
 - **Controller lifecycle**: `MenuController` holds no disposable resources. A single controller instance can be shared across multiple menu instances, enabling synchronized open/close behavior.

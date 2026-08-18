@@ -6,10 +6,12 @@
 
 ### Buttons
 - [LayrzButton](LayrzButton)
+- [LayrzButtonGroup](LayrzButtonGroup)
 
 ### Display
 - [LayrzAvatar](LayrzAvatar)
 - [LayrzCard](LayrzCard)
+- [LayrzImage](LayrzImage)
 - [LayrzText](LayrzText)
 
 ### Data
