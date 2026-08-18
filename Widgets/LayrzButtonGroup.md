@@ -30,7 +30,7 @@ Primitive: Wrap + LayrzDropdownMenu (responsive collapse)
 
 ## API Structure
 
-### Core Constructor
+### Default Constructor
 
 ```dart
 class LayrzButtonGroup extends StatelessWidget {
@@ -78,6 +78,10 @@ class LayrzButtonGroup extends StatelessWidget {
   ///
   /// The [actions] and [triggerHintText] parameters are required. All others
   /// are optional with sensible defaults.
+  ///
+  /// The default constructor renders a fixed `LayrzButtonStyle.elevatedFab` trigger
+  /// in dropdown mode. To customize the trigger's style and behavior, use
+  /// [LayrzButtonGroup.builder] instead.
   const LayrzButtonGroup({
     required this.actions,
     required this.triggerHintText,
@@ -87,8 +91,69 @@ class LayrzButtonGroup extends StatelessWidget {
     this.alignment = LayrzDropdownMenuAlignment.start,
     super.key,
   });
+
+  /// Creates a [LayrzButtonGroup] with a caller-supplied trigger widget.
+  ///
+  /// The [builder] receives the menu [MenuController] and must wire it to the
+  /// trigger's own tap handler for toggle behavior. This allows full control over
+  /// the trigger's styling and behavior — use a different button style, icon, text,
+  /// or any custom widget entirely.
+  ///
+  /// **Critical: gesture-arena warning.** The trigger widget wins the gesture arena.
+  /// Do NOT wrap it in a `GestureDetector`, because `LayrzButton` keeps a non-null
+  /// `onTapCancel` even when disabled, which wins the arena and silently prevents
+  /// the menu from opening. Wire the controller's methods directly to the trigger's
+  /// own tap handler:
+  ///
+  /// ```dart
+  /// LayrzButtonGroup.builder(
+  ///   actions: [...],
+  ///   builder: (context, controller) => MyCustomButton(
+  ///     onTap: controller.isOpen ? controller.close : controller.open,
+  ///   ),
+  /// )
+  /// ```
+  ///
+  /// **Wrong** (menu will never open):
+  /// ```dart
+  /// LayrzButtonGroup.builder(
+  ///   actions: [...],
+  ///   builder: (context, controller) => GestureDetector(
+  ///     onTap: controller.isOpen ? controller.close : controller.open,
+  ///     child: MyCustomButton(),  // Wrong: gesture lost to GestureDetector parent
+  ///   ),
+  /// )
+  /// ```
+  ///
+  /// In row mode, the builder is never called — the group renders its actions as
+  /// a `Wrap` directly. The builder is only consulted when the group is in dropdown
+  /// mode (determined by the md breakpoint or the `useDropdown` parameter).
+  ///
+  /// This constructor is mutually exclusive with the default constructor: do not
+  /// pass `triggerIcon` or `triggerHintText` here.
+  const LayrzButtonGroup.builder({
+    required this.actions,
+    required this.builder,
+    this.useDropdown,
+    this.spacing,
+    this.alignment = LayrzDropdownMenuAlignment.start,
+    super.key,
+  })  : triggerHintText = null,
+        triggerIcon = null;
 }
 ```
+
+### Constructor Selection
+
+Choose the **default constructor** when:
+- You want a simple, built-in trigger using `LayrzButtonStyle.elevatedFab`
+- The default icon (overflow dots) or a custom icon from `triggerIcon` is sufficient
+- You do not need to customize the trigger's styling
+
+Choose **`.builder`** when:
+- You need a different button style (outlined, ghost, etc.)
+- You want a custom label, icon, or entirely different widget as the trigger
+- You want full control over the trigger's appearance and behavior
 
 ### Responsive Behavior
 
@@ -255,6 +320,46 @@ LayrzButtonGroup(
 )
 ```
 
+### Custom Trigger with .builder (Outlined Style)
+
+```dart
+LayrzButtonGroup.builder(
+  actions: [
+    LayrzButton(labelText: 'Export PDF', icon: LayrzIcons.solarDocumentDownload, onTap: () => _exportPDF()),
+    LayrzButton(labelText: 'Export CSV', icon: LayrzIcons.solarDocumentDownload, onTap: () => _exportCSV()),
+    LayrzButton(labelText: 'Print', icon: LayrzIcons.solarPrinter, onTap: () => _print()),
+  ],
+  useDropdown: true,
+  builder: (context, controller) => LayrzButton(
+    labelText: 'Export',
+    icon: LayrzIcons.solarOutlineSettings,
+    style: LayrzButtonStyle.outlinedFab,
+    onTap: controller.isOpen ? controller.close : controller.open,
+  ),
+)
+```
+
+### Custom Trigger with .builder (Fully Custom Widget)
+
+```dart
+LayrzButtonGroup.builder(
+  actions: [...],
+  builder: (context, controller) => Container(
+    decoration: BoxDecoration(
+      color: context.tokens.colors.primary,
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: InkWell(
+      onTap: controller.isOpen ? controller.close : controller.open,
+      child: Padding(
+        padding: EdgeInsets.all(context.tokens.spacing.sp8),
+        child: Icon(LayrzIcons.solarSettings),
+      ),
+    ),
+  ),
+)
+```
+
 ---
 
 ## Keyboard and Accessibility
@@ -268,9 +373,12 @@ LayrzButtonGroup(
 
 - **Mode nullability**: The nullable `useDropdown` parameter is a deliberate design choice. Using a boolean switch rather than an enum (`always`, `responsive`, `never`) prevents invalid combinations and makes the common case (automatic, null) require no argument.
 - **No free spacing in dropdown mode**: Spacing only applies in row mode. Dropdown layout is fixed by the menu component.
-- **Trigger FAB styling**: In dropdown mode, the trigger always uses `LayrzButtonStyle.elevatedFab` (square, icon-only, shadowed button). This choice is fixed, not configurable.
+- **Trigger styling in default constructor**: The default constructor uses a fixed `LayrzButtonStyle.elevatedFab` trigger. To customize the trigger's style, use `.builder`.
+- **Builder and row mode**: The builder is only called when the group is in dropdown mode. In row mode, the builder is ignored and the actions render as a `Wrap` directly.
+- **Gesture arena in builder**: The trigger widget supplied to `.builder` must own the gesture. Do NOT wrap it in a `GestureDetector`, because `LayrzButton` keeps a non-null `onTapCancel` even when disabled, which wins the gesture arena and prevents the menu from opening. Wire the controller's methods directly to the trigger.
 - **Empty actions handling**: An empty action list renders `SizedBox.shrink()` in both modes, taking up no space.
 - **Semantic colors in dropdown**: Button semantic types are resolved to token colors via `LayrzButtonType.semanticColor(LayrzTokens)`. This ensures dropdown entries visually echo their button counterparts.
+- **Constructor exclusivity**: The default constructor and `.builder` are mutually exclusive — no parameter can express an invalid combination. Pass `triggerIcon` or `triggerHintText` only to the default constructor; pass `builder` only to `.builder`.
 
 ---
 
