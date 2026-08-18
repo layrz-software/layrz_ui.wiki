@@ -18,7 +18,7 @@ Primitive: Hand-rolled (ClipRRect + Container + Image + Icon + Text)
 The avatar resolves what to display using a strict fallback order:
 
 1. **Image from a named constructor** (`.image()`) — renders from URL or base64
-2. **Icon from a named constructor** (`.icon()`) — renders from `LayrzIcon`
+2. **Icon from a named constructor** (`.icon()`) — renders from `IconData`
 3. **Emoji from a named constructor** (`.emoji()`) — renders a Unicode glyph
 4. **Initials from a named constructor** (`.initials()`) — renders from `nameText`
 5. **Avatar descriptor from `Avatar` model** (`avatar` parameter) — resolves by `AvatarType`
@@ -101,17 +101,17 @@ const LayrzAvatar.image({
 
 #### `.icon()`
 
-Renders an avatar from a `LayrzIcon` (from layrz_icons).
+Renders an avatar from an `IconData` glyph.
 
 ```dart
 const LayrzAvatar.icon({
-  required LayrzIcon icon,
+  required IconData icon,
   this.size = 40,
   this.color,
 });
 ```
 
-- **icon**: The `LayrzIcon` to display (accessed via its `.iconData` getter).
+- **icon**: The `IconData` to display (e.g., from `LayrzIcons.*` or Flutter's icon libraries).
 - **Color**: Defaults to the primary token color.
 - **Icon size**: 70% of `size`.
 
@@ -155,7 +155,7 @@ When the main constructor receives an `Avatar` object, the `type` field selects 
 |---|---|---|
 | `AvatarType.url` | Displays the image from `avatar.url` via `LayrzImage` | Initials from `nameText` if `url` is null |
 | `AvatarType.base64` | Displays the image from `avatar.base64` via `LayrzImage` | Initials from `nameText` if `base64` is null |
-| `AvatarType.icon` | Displays the icon from `avatar.icon` (a `LayrzIcon`) | Initials from `nameText` if `icon` is null |
+| `AvatarType.icon` | Displays the icon from `avatar.icon` (SDK `LayrzIcon` converted to `IconData` at boundary) | Initials from `nameText` if `icon` is null |
 | `AvatarType.emoji` | Displays the emoji from `avatar.emoji` | Initials from `nameText` if `emoji` is null |
 | `AvatarType.none` | Falls back to initials from `nameText` | `"NA"` if `nameText` is null/empty |
 
@@ -233,9 +233,9 @@ LayrzAvatar.image(
 
 ```dart
 LayrzAvatar.icon(
-  icon: LayrzIcons.solarUserBold,
+  icon: LayrzIcons.solarOutlineCheckCircle,
   size: 40,
-  color: context.tokens.colors.info,
+  color: context.tokens.colors.success,
 )
 ```
 
