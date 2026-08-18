@@ -64,7 +64,8 @@ class LayrzAvatar extends StatelessWidget {
   /// Background fill color of the avatar.
   ///
   /// Defaults to the primary token color when null. Ignored when rendering an
-  /// image (images have transparent backgrounds).
+  /// image (images render on a white background to ensure visibility when the
+  /// source has transparency).
   final Color? color;
 
   /// Creates a new [LayrzAvatar].
@@ -96,7 +97,7 @@ const LayrzAvatar.image({
 ```
 
 - **source**: An http(s) URL, a `data:` URI, or a bare base64 string. Routed to `LayrzImage`.
-- **Background**: Transparent (image is displayed directly).
+- **Background**: White, ensuring visibility when the image source has transparency.
 
 #### `.icon()`
 
@@ -177,7 +178,7 @@ The initials algorithm (when falling back to text):
 
 - **Size**: A single `size` parameter (default 40) defines both width and height.
 - **Shape**: Always a rounded box using the `r12` radius token, consistent with `LayrzCard`, `LayrzAlert`, and the dropdown panel.
-- **Background color**: Defaults to the primary token color when null. Ignored for images (transparent).
+- **Background color**: Defaults to the primary token color when null. For images, always white to ensure visibility when the source has transparency.
 - **Text color** (for initials/icons): Automatically contrasted against the background using a luminance heuristic — black text for light backgrounds, white text for dark backgrounds.
 - **Fixed drop shadow**: Every avatar carries `tokens.shadow.compact1` as a fixed drop shadow in all render modes (initials, icon, emoji, URL/base64 image). This is the small-component shadow ramp used by `LayrzButton`, chosen because a soft low-offset shadow disappears at avatar sizes; compact shadows provide clear separation at 40px width. **This shadow is intentionally not configurable** — it is part of the avatar's baseline visual treatment.
 
