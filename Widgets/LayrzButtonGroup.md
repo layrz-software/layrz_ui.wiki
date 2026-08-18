@@ -188,10 +188,12 @@ In row mode, each `LayrzDropdownEntry` is converted to a `LayrzButton` with thes
 | `icon` | `icon` |
 | `onTap` | `onTap` (nulled if disabled) |
 | `enabled` | `isDisabled` (inverted) |
-| `color` | `color` (with `type: custom`) |
+| `color` or semantic type | `color` (with `type: custom`), resolved via `entry.resolveAccent(tokens)` |
 | `shortcut` | *(dropped — LayrzButton has no shortcut field)* |
 
 The button style is always `LayrzButtonStyle.elevated` (a labelled, non-Fab button).
+
+**Semantic colour mapping**: When an entry is created via a semantic factory (`.save()`, `.cancel()`, `.info()`, `.show()`, `.edit()`, `.delete()`), the semantic type's colour token (success, danger, info, warning) is automatically resolved and passed to the button. If an explicit `color` is supplied to a semantic factory, it takes precedence over the semantic type. This ensures that the button's accent colour matches the entry's visual intent, whether the entry comes from a semantic factory or carries a custom colour.
 
 **Label skipping**: `LayrzDropdownLabel` items are completely omitted in row mode. They serve only to organize entries in the dropdown menu.
 
