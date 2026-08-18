@@ -28,47 +28,7 @@ Core design system documentation:
 
 ## Component Reference
 
-### Reference
-- [Input Contract](Input-Contract) — Shared contract for all input components
-- [Component Catalog](Component-Catalog) — Complete mapping of layrz_theme to layrz_ui components with milestone assignments
-
-### Buttons
-- [LayrzButton](LayrzButton)
-
-### Inputs
-Standard text fields and interactive inputs that comprise the base input family.
-
-- [LayrzTextInput](LayrzTextInput)
-- [LayrzTextAreaInput](LayrzTextAreaInput)
-- [LayrzComboBoxInput](LayrzComboBoxInput)
-- [LayrzNumberInput](LayrzNumberInput)
-- [LayrzPasswordInput](LayrzPasswordInput)
-- [LayrzCheckboxInput](LayrzCheckboxInput)
-- [LayrzRadioInput](LayrzRadioInput)
-- [LayrzSelectInput](LayrzSelectInput)
-- [LayrzMultiSelectInput](LayrzMultiSelectInput)
-- [LayrzSearchInput](LayrzSearchInput)
-- [LayrzDualListInput](LayrzDualListInput)
-- [LayrzDurationInput](LayrzDurationInput)
-
-### Pickers
-Inputs that open a selection surface. The group name "Pickers" refers to the interaction pattern, not the naming convention — all components use the `*Input` suffix.
-
-- [LayrzDateInput](LayrzDateInput)
-- [LayrzDateRangeInput](LayrzDateRangeInput)
-- [LayrzTimeInput](LayrzTimeInput)
-- [LayrzTimeRangeInput](LayrzTimeRangeInput)
-- [LayrzDateTimeInput](LayrzDateTimeInput)
-- [LayrzDateTimeRangeInput](LayrzDateTimeRangeInput)
-- [LayrzDateTimeSteppedInput](LayrzDateTimeSteppedInput)
-- [LayrzMonthInput](LayrzMonthInput)
-- [LayrzMonthRangeInput](LayrzMonthRangeInput)
-- [LayrzColorInput](LayrzColorInput)
-- [LayrzFileInput](LayrzFileInput)
-- [LayrzIconInput](LayrzIconInput)
-- [LayrzEmojiInput](LayrzEmojiInput)
-- [LayrzAvatarInput](LayrzAvatarInput)
-- [LayrzDynamicAvatarInput](LayrzDynamicAvatarInput)
+All widget documentation is available in the [Widget Reference](Widgets/Home). Check the sidebar on that page for the complete list of components organized by category.
 
 ---
 
