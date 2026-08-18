@@ -24,7 +24,7 @@ Primitive: Wrap + LayrzDropdownMenu (responsive collapse)
 - **Button-to-entry conversion**: `LayrzButton` instances are directly rendered in row mode and converted to `LayrzDropdownEntry` instances in dropdown mode, preserving semantic meaning.
 - **Semantic color mapping**: Buttons with semantic types (success, danger, info, etc.) map to their token colors in the dropdown; custom buttons without an explicit color render with no dot.
 - **Auto-close on selection**: Dropdown entries close the menu automatically after tapping.
-- **Flexible trigger**: Optional custom trigger tooltip; when omitted, tooltip lists action labels line-by-line.
+- **Stable trigger naming**: The trigger requires an explicit accessible name (the `triggerHintText` parameter), not derived from its contents. Platform overflow menus identify the control, not enumerate its actions.
 
 ---
 
@@ -59,12 +59,14 @@ class LayrzButtonGroup extends StatelessWidget {
   /// Only applies in dropdown mode.
   final IconData? triggerIcon;
 
-  /// Tooltip text for the collapsed trigger.
+  /// Accessible name and tooltip for the collapsed trigger button.
   ///
-  /// When provided, overrides the trigger button's tooltip.
-  /// When null, the tooltip lists the action labels (one per line).
-  /// Only applies in dropdown mode.
-  final String? triggerHintText;
+  /// Shown as the trigger's tooltip on hover and announced by screen readers.
+  /// Platform overflow menus render a stable control name rather than enumerating
+  /// their contents, so this is required unconditionally — even though [useDropdown]
+  /// defaults to null and the group may collapse at any viewport width, the caller
+  /// always knows the semantic name to assign.
+  final String triggerHintText;
 
   /// Horizontal alignment of the dropdown panel against the trigger.
   ///
@@ -74,15 +76,14 @@ class LayrzButtonGroup extends StatelessWidget {
 
   /// Creates a new [LayrzButtonGroup].
   ///
-  /// The [actions] parameter is required and provides the list of buttons.
-  /// The [useDropdown], [spacing], [triggerIcon], [triggerHintText], and [alignment]
-  /// parameters are optional and have sensible defaults.
+  /// The [actions] and [triggerHintText] parameters are required. All others
+  /// are optional with sensible defaults.
   const LayrzButtonGroup({
     required this.actions,
+    required this.triggerHintText,
     this.useDropdown,
     this.spacing,
     this.triggerIcon,
-    this.triggerHintText,
     this.alignment = LayrzDropdownMenuAlignment.start,
     super.key,
   });
@@ -120,13 +121,15 @@ When rendering in dropdown mode, each `LayrzButton` is converted to a `LayrzDrop
 
 ## Trigger and Tooltip
 
-In dropdown mode, the trigger is a FAB button (circular, icon-only) opening the menu. The trigger's tooltip is determined by:
+In dropdown mode, the trigger is a FAB button (circular, icon-only) opening the menu. The `triggerHintText` is required and serves as:
 
-- **When `triggerHintText` is provided**: Uses that string directly.
-- **When `triggerHintText` is null**: Generates a tooltip from action labels, listing them one per line (e.g., `"Edit\nDelete\nArchive"`).
-- **Default trigger icon**: `LayrzIcons.solarOutlineMenuDots` (overflow dots).
+- **Tooltip on hover**: Shown to users who hover over the trigger.
+- **Accessible label**: Announced by screen readers to users with assistive technology.
+- **Control name**: Identifies the trigger as an overflow menu, not as a list of its contents.
 
-This mirrors the tooltip generation strategy of `LayrzChipGroup`.
+Platform overflow menus do not enumerate their actions in their affordance labels; they name the control instead (e.g., "More options", "Actions", "Table menu"). The required `triggerHintText` parameter ensures this semantic clarity.
+
+- **Default trigger icon**: `LayrzIcons.solarOutlineMenuDots` (overflow dots), overridable via `triggerIcon`.
 
 ---
 
@@ -148,6 +151,7 @@ Buttons in row mode exhibit their standard interaction states (hover, press, foc
 
 ```dart
 LayrzButtonGroup(
+  triggerHintText: 'Table actions',
   actions: [
     LayrzButton.save(
       labelText: 'Save',
@@ -169,6 +173,7 @@ LayrzButtonGroup(
 
 ```dart
 LayrzButtonGroup(
+  triggerHintText: 'Row actions',
   actions: [
     LayrzButton(
       labelText: 'Edit',
@@ -193,6 +198,7 @@ LayrzButtonGroup(
 
 ```dart
 LayrzButtonGroup(
+  triggerHintText: 'Export formats',
   useDropdown: true,
   actions: [
     LayrzButton(
@@ -208,7 +214,6 @@ LayrzButtonGroup(
       onTap: () => _exportCSV(),
     ),
   ],
-  triggerHintText: 'Export formats',
 )
 ```
 
@@ -216,6 +221,7 @@ LayrzButtonGroup(
 
 ```dart
 LayrzButtonGroup(
+  triggerHintText: 'Row actions',
   useDropdown: false,
   spacing: 16,
   actions: [
@@ -229,13 +235,13 @@ LayrzButtonGroup(
 
 ```dart
 LayrzButtonGroup(
+  triggerHintText: 'Data management',
   actions: [
     LayrzButton(labelText: 'New', icon: LayrzIcons.solarPlusBold, onTap: () => _new()),
     LayrzButton(labelText: 'Import', icon: LayrzIcons.solarImportBold, onTap: () => _import()),
     LayrzButton(labelText: 'Upload', icon: LayrzIcons.solarUploadBold, onTap: () => _upload()),
   ],
   triggerIcon: LayrzIcons.solarDatabaseAddBold,
-  triggerHintText: 'Data management',
 )
 ```
 
@@ -243,6 +249,7 @@ LayrzButtonGroup(
 
 ```dart
 LayrzButtonGroup(
+  triggerHintText: 'Actions',
   actions: [],
   // Renders nothing
 )
