@@ -264,6 +264,74 @@ Interaction states (hovered, pressed, focused) change color and background only 
 
 ---
 
+### Semantic Factories
+
+Six convenience factory constructors preset the icon and semantic colour to match common action semantics. Each factory takes the same parameters as the main constructor (with icon and color optional for override), plus `enabled`, `shortcut`, and `key`.
+
+#### `.save()`
+Preset: icon `solarOutlineInboxIn`, color `tokens.colors.success`
+```dart
+LayrzDropdownEntry.save(
+  labelText: 'Save',
+  onTap: () { /* ... */ },
+)
+```
+
+#### `.cancel()`
+Preset: icon `solarOutlineCloseSquare`, color `tokens.colors.danger`
+```dart
+LayrzDropdownEntry.cancel(
+  labelText: 'Cancel',
+  onTap: () { /* ... */ },
+)
+```
+
+#### `.info()`
+Preset: icon `solarOutlineInfoSquare`, color `tokens.colors.info`
+```dart
+LayrzDropdownEntry.info(
+  labelText: 'Information',
+  onTap: () { /* ... */ },
+)
+```
+
+#### `.show()`
+Preset: icon `solarOutlineEyeScan`, color `tokens.colors.info`
+```dart
+LayrzDropdownEntry.show(
+  labelText: 'Show Details',
+  onTap: () { /* ... */ },
+)
+```
+
+#### `.edit()`
+Preset: icon `solarOutlinePenNewSquare`, color `tokens.colors.warning`
+```dart
+LayrzDropdownEntry.edit(
+  labelText: 'Edit',
+  onTap: () { /* ... */ },
+)
+```
+
+#### `.delete()`
+Preset: icon `solarOutlineTrashBinMinimalisticN2`, color `tokens.colors.danger`
+```dart
+LayrzDropdownEntry.delete(
+  labelText: 'Delete',
+  onTap: () { /* ... */ },
+)
+```
+
+All factories allow icon and color to be overridden if needed:
+```dart
+LayrzDropdownEntry.save(
+  labelText: 'Export',
+  icon: LayrzIcons.solarOutlineDownloadMinimalistic,  // override
+  onTap: () { /* ... */ },
+)
+```
+
+---
 ## LayrzDropdownLabel
 
 A non-interactive section heading in a dropdown menu.

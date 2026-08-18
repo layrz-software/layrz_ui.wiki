@@ -13,16 +13,17 @@ Primitive: Wrap + LayrzDropdownMenu (responsive collapse)
 
 ## Overview
 
-`LayrzButtonGroup` manages a collection of actions rendered as a row of `LayrzButton` instances. On narrow viewports (below the `md` breakpoint, 960px), it automatically collapses into a single trigger button that opens a dropdown menu listing the actions.
+`LayrzButtonGroup` manages a collection of dropdown items rendered as a row of `LayrzButton` instances (converted from `LayrzDropdownEntry`) or as a dropdown menu. On narrow viewports (below the `md` breakpoint, 960px), it automatically collapses into a single trigger button that opens a dropdown menu listing the items.
 
-**Key principle**: Mode selection is automatic by default (null), collapsing to dropdown at the md breakpoint. The mode can be explicitly forced to always-row or always-dropdown via the `useDropdown` parameter. Actions preserve their labels, icons, semantic types, and disabled states across both render modes.
+**Key principle**: Items are the source of truth — they drive both row and dropdown modes. Dropdown menu items pass through unchanged; row mode converts `LayrzDropdownEntry` items to labelled buttons and silently skips `LayrzDropdownLabel` items.
 
 ### Design Principles
 
+- **Items as the data model**: Takes `List<LayrzDropdownItem>` (entries and labels), not buttons.
 - **Responsive collapse**: Automatically switches between row and dropdown modes at viewport breakpoints.
 - **Nullable mode switch**: A single boolean parameter (`useDropdown`) gates the behavior; nullability is the switch rather than an enum, preventing invalid combinations.
-- **Button-to-entry conversion**: `LayrzButton` instances are directly rendered in row mode and converted to `LayrzDropdownEntry` instances in dropdown mode, preserving semantic meaning.
-- **Semantic color mapping**: Buttons with semantic types (success, danger, info, etc.) map to their token colors in the dropdown; custom buttons without an explicit color render with no dot.
+- **Entry-to-button conversion**: `LayrzDropdownEntry` instances are converted to labelled `LayrzButton` instances in row mode. Labels are skipped (not rendered in row mode, only in dropdown mode).
+- **Semantic color mapping**: Entry color dots (from semantic factories or explicit `color`) map to button `color` in row mode; buttons always use `type: custom`.
 - **Auto-close on selection**: Dropdown entries close the menu automatically after tapping.
 - **Stable trigger naming**: The trigger requires an explicit accessible name (the `triggerHintText` parameter), not derived from its contents. Platform overflow menus identify the control, not enumerate its actions.
 
@@ -34,12 +35,14 @@ Primitive: Wrap + LayrzDropdownMenu (responsive collapse)
 
 ```dart
 class LayrzButtonGroup extends StatelessWidget {
-  /// The actions rendered by this group, in order.
+  /// The items rendered by this group, in order.
   ///
-  /// Must be a list of [LayrzButton] instances. The buttons are rendered directly
-  /// in row mode and converted to dropdown entries in dropdown mode.
+  /// Must be a list of [LayrzDropdownItem] instances (either [LayrzDropdownEntry]
+  /// or [LayrzDropdownLabel]). The items pass directly to the dropdown menu in
+  /// dropdown mode. In row mode, only [LayrzDropdownEntry] items are converted
+  /// to labelled buttons; [LayrzDropdownLabel] items are silently skipped.
   /// An empty list renders nothing in both modes.
-  final List<LayrzButton> actions;
+  final List<LayrzDropdownItem> items;
 
   /// Forces the render mode. When null, the mode follows the responsive breakpoint,
   /// collapsing to the dropdown below `md`.
@@ -76,262 +79,94 @@ class LayrzButtonGroup extends StatelessWidget {
 
   /// Creates a new [LayrzButtonGroup].
   ///
-  /// The [actions] and [triggerHintText] parameters are required. All others
+  /// The [items] and [triggerHintText] parameters are required. All others
   /// are optional with sensible defaults.
-  ///
-  /// The default constructor renders a fixed `LayrzButtonStyle.elevatedFab` trigger
-  /// in dropdown mode. To customize the trigger's style and behavior, use
-  /// [LayrzButtonGroup.builder] instead.
-  const LayrzButtonGroup({
-    required this.actions,
-    required this.triggerHintText,
-    this.useDropdown,
-    this.spacing,
-    this.triggerIcon,
-    this.alignment = LayrzDropdownMenuAlignment.start,
-    super.key,
-  });
-
-  /// Creates a [LayrzButtonGroup] with a caller-supplied trigger widget.
-  ///
-  /// The [builder] receives the menu [MenuController] and must wire it to the
-  /// trigger's own tap handler for toggle behavior. This allows full control over
-  /// the trigger's styling and behavior — use a different button style, icon, text,
-  /// or any custom widget entirely.
-  ///
-  /// **Critical: gesture-arena warning.** The trigger widget wins the gesture arena.
-  /// Do NOT wrap it in a `GestureDetector`, because `LayrzButton` keeps a non-null
-  /// `onTapCancel` even when disabled, which wins the arena and silently prevents
-  /// the menu from opening. Wire the controller's methods directly to the trigger's
-  /// own tap handler:
-  ///
-  /// ```dart
-  /// LayrzButtonGroup.builder(
-  ///   actions: [...],
-  ///   builder: (context, controller) => MyCustomButton(
-  ///     onTap: controller.isOpen ? controller.close : controller.open,
-  ///   ),
-  /// )
-  /// ```
-  ///
-  /// **Wrong** (menu will never open):
-  /// ```dart
-  /// LayrzButtonGroup.builder(
-  ///   actions: [...],
-  ///   builder: (context, controller) => GestureDetector(
-  ///     onTap: controller.isOpen ? controller.close : controller.open,
-  ///     child: MyCustomButton(),  // Wrong: gesture lost to GestureDetector parent
-  ///   ),
-  /// )
-  /// ```
-  ///
-  /// In row mode, the builder is never called — the group renders its actions as
-  /// a `Wrap` directly. The builder is only consulted when the group is in dropdown
-  /// mode (determined by the md breakpoint or the `useDropdown` parameter).
-  ///
-  /// This constructor is mutually exclusive with the default constructor: do not
-  /// pass `triggerIcon` or `triggerHintText` here.
-  const LayrzButtonGroup.builder({
-    required this.actions,
-    required this.builder,
-    this.useDropdown,
-    this.spacing,
-    this.alignment = LayrzDropdownMenuAlignment.start,
-    super.key,
-  })  : triggerHintText = null,
-        triggerIcon = null;
-}
 ```
 
-### Constructor Selection
+### Builder Constructor
 
-Choose the **default constructor** when:
-- You want a simple, built-in trigger using `LayrzButtonStyle.elevatedFab`
-- The default icon (overflow dots) or a custom icon from `triggerIcon` is sufficient
-- You do not need to customize the trigger's styling
-
-Choose **`.builder`** when:
-- You need a different button style (outlined, ghost, etc.)
-- You want a custom label, icon, or entirely different widget as the trigger
-- You want full control over the trigger's appearance and behavior
-
-### Responsive Behavior
-
-The component uses the `md` breakpoint (viewport width ≥ 960px) to decide between modes:
-
-- **Row mode** (at or above `md`): renders all `actions` as a horizontal `Wrap` with optional spacing.
-- **Dropdown mode** (below `md`): renders a single FAB trigger opening a menu with the actions converted to entries.
-
-The `useDropdown` parameter allows explicit override:
-- `null` (default): automatic based on breakpoint
-- `true`: always dropdown
-- `false`: always row
+```dart
+/// Creates a [LayrzButtonGroup] with a caller-supplied trigger widget.
+///
+/// The [builder] receives the menu [MenuController] and must wire it to the
+/// trigger's own tap handler. This allows the caller to supply any trigger
+/// widget and style it freely.
+///
+/// In row mode, the builder is never called and the group renders its items
+/// as usual.
+const LayrzButtonGroup.builder({
+  required List<LayrzDropdownItem> items,
+  required LayrzDropdownMenuBuilder builder,
+  bool? useDropdown,
+  double? spacing,
+  LayrzDropdownMenuAlignment alignment = LayrzDropdownMenuAlignment.start,
+});
+```
 
 ---
 
-## Button-to-Entry Conversion
+## Usage Examples
 
-When rendering in dropdown mode, each `LayrzButton` is converted to a `LayrzDropdownEntry` by:
-
-1. **Label**: Button's `labelText` becomes the entry's `labelText`.
-2. **Icon**: Button's `icon` is preserved.
-3. **Color dot**: Resolved via `LayrzButtonType.semanticColor(LayrzTokens)`:
-   - Semantic types (success, danger, info, etc.) map to their token color
-   - Custom buttons with an explicit `color` use that color
-   - Custom buttons without a `color` render with **no dot** — the dot stays a signal rather than decoration
-4. **Enabled state**: Button's `enabled` state is preserved; entries mirror this.
-5. **Tap handler**: Button's `onTap` callback is invoked; the menu closes automatically after.
-
----
-
-## Trigger and Tooltip
-
-In dropdown mode, the trigger is a FAB button (circular, icon-only) opening the menu. The `triggerHintText` is required and serves as:
-
-- **Tooltip on hover**: Shown to users who hover over the trigger.
-- **Accessible label**: Announced by screen readers to users with assistive technology.
-- **Control name**: Identifies the trigger as an overflow menu, not as a list of its contents.
-
-Platform overflow menus do not enumerate their actions in their affordance labels; they name the control instead (e.g., "More options", "Actions", "Table menu"). The required `triggerHintText` parameter ensures this semantic clarity.
-
-- **Default trigger icon**: `LayrzIcons.solarOutlineMenuDots` (overflow dots), overridable via `triggerIcon`.
-
----
-
-## Implementation Note
-
-The trigger wires its own gesture via `LayrzDropdownMenu`'s `builder: (context, controller)` pattern. A menu that wrapped its trigger would silently never open, because `LayrzButton` keeps a non-null `onTapCancel` even when disabled, and wins the gesture arena. The builder pattern is essential.
-
----
-
-## Interaction States
-
-Buttons in row mode exhibit their standard interaction states (hover, press, focus). Entries in dropdown mode exhibit menu entry states (hover, press, focus, disabled).
-
----
-
-## Examples
-
-### Row of Action Buttons
+### Row Mode (Forced)
 
 ```dart
 LayrzButtonGroup(
   triggerHintText: 'Table actions',
-  actions: [
-    LayrzButton.save(
-      labelText: 'Save',
-      onTap: () => _save(),
-    ),
-    LayrzButton.cancel(
-      labelText: 'Cancel',
-      onTap: () => _cancel(),
-    ),
-    LayrzButton.delete(
-      labelText: 'Delete',
-      onTap: () => _delete(),
-    ),
+  items: [
+    LayrzDropdownEntry.save(labelText: 'Save', onTap: () { }),
+    LayrzDropdownEntry.edit(labelText: 'Edit', onTap: () { }),
+    LayrzDropdownEntry.delete(labelText: 'Delete', onTap: () { }),
   ],
-)
-```
-
-### Automatic Responsive Collapse
-
-```dart
-LayrzButtonGroup(
-  triggerHintText: 'Row actions',
-  actions: [
-    LayrzButton(
-      labelText: 'Edit',
-      icon: LayrzIcons.solarPenNewSquare,
-      type: LayrzButtonType.warning,
-      style: LayrzButtonStyle.elevatedFab,
-      onTap: () => _edit(),
-    ),
-    LayrzButton(
-      labelText: 'Delete',
-      icon: LayrzIcons.solarTrash,
-      type: LayrzButtonType.danger,
-      style: LayrzButtonStyle.elevatedFab,
-      onTap: () => _delete(),
-    ),
-  ],
-  // useDropdown: null (default) — switches at md breakpoint
-)
-```
-
-### Force Dropdown Mode
-
-```dart
-LayrzButtonGroup(
-  triggerHintText: 'Export formats',
-  useDropdown: true,
-  actions: [
-    LayrzButton(
-      labelText: 'Export as PDF',
-      icon: LayrzIcons.solarDocumentDownload,
-      type: LayrzButtonType.info,
-      onTap: () => _exportPDF(),
-    ),
-    LayrzButton(
-      labelText: 'Export as CSV',
-      icon: LayrzIcons.solarDocumentDownload,
-      type: LayrzButtonType.info,
-      onTap: () => _exportCSV(),
-    ),
-  ],
-)
-```
-
-### Force Row Mode
-
-```dart
-LayrzButtonGroup(
-  triggerHintText: 'Row actions',
   useDropdown: false,
-  spacing: 16,
-  actions: [
-    LayrzButton.info(labelText: 'Learn', onTap: () => _learn()),
-    LayrzButton.show(labelText: 'Preview', onTap: () => _preview()),
-  ],
 )
 ```
 
-### Custom Trigger with Icon
+Renders three labelled buttons in a horizontal row.
+
+### Dropdown Mode (Forced)
 
 ```dart
 LayrzButtonGroup(
-  triggerHintText: 'Data management',
-  actions: [
-    LayrzButton(labelText: 'New', icon: LayrzIcons.solarPlusBold, onTap: () => _new()),
-    LayrzButton(labelText: 'Import', icon: LayrzIcons.solarImportBold, onTap: () => _import()),
-    LayrzButton(labelText: 'Upload', icon: LayrzIcons.solarUploadBold, onTap: () => _upload()),
+  triggerHintText: 'Table actions',
+  items: [
+    LayrzDropdownLabel(labelText: 'Modify'),
+    LayrzDropdownEntry.save(labelText: 'Save', onTap: () { }),
+    LayrzDropdownEntry.edit(labelText: 'Edit', onTap: () { }),
+    LayrzDropdownLabel(labelText: 'Danger Zone'),
+    LayrzDropdownEntry.delete(labelText: 'Delete', onTap: () { }),
   ],
-  triggerIcon: LayrzIcons.solarDatabaseAddBold,
+  useDropdown: true,
 )
 ```
 
-### Empty Actions List
+Renders a single trigger button. When tapped, opens a menu showing all entries and labels. Labels organize entries into sections and render only in dropdown mode.
+
+### Responsive (Automatic)
 
 ```dart
 LayrzButtonGroup(
   triggerHintText: 'Actions',
-  actions: [],
-  // Renders nothing
+  items: [
+    LayrzDropdownEntry.save(labelText: 'Save', onTap: () { }),
+    LayrzDropdownEntry.delete(labelText: 'Delete', onTap: () { }),
+  ],
+  // useDropdown: null (default) — switches automatically at md breakpoint
 )
 ```
 
-### Custom Trigger with .builder (Outlined Style)
+At or above 960px, renders two labelled buttons. Below 960px, collapses to a single trigger opening the dropdown menu.
+
+### Custom Trigger
 
 ```dart
 LayrzButtonGroup.builder(
-  actions: [
-    LayrzButton(labelText: 'Export PDF', icon: LayrzIcons.solarDocumentDownload, onTap: () => _exportPDF()),
-    LayrzButton(labelText: 'Export CSV', icon: LayrzIcons.solarDocumentDownload, onTap: () => _exportCSV()),
-    LayrzButton(labelText: 'Print', icon: LayrzIcons.solarPrinter, onTap: () => _print()),
+  items: [
+    LayrzDropdownEntry.save(labelText: 'Save', onTap: () { }),
+    LayrzDropdownEntry.delete(labelText: 'Delete', onTap: () { }),
   ],
   useDropdown: true,
   builder: (context, controller) => LayrzButton(
-    labelText: 'Export',
+    labelText: 'Options',
     icon: LayrzIcons.solarOutlineSettings,
     style: LayrzButtonStyle.outlinedFab,
     onTap: controller.isOpen ? controller.close : controller.open,
@@ -339,52 +174,32 @@ LayrzButtonGroup.builder(
 )
 ```
 
-### Custom Trigger with .builder (Fully Custom Widget)
-
-```dart
-LayrzButtonGroup.builder(
-  actions: [...],
-  builder: (context, controller) => Container(
-    decoration: BoxDecoration(
-      color: context.tokens.colors.primary,
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: InkWell(
-      onTap: controller.isOpen ? controller.close : controller.open,
-      child: Padding(
-        padding: EdgeInsets.all(context.tokens.spacing.sp8),
-        child: Icon(LayrzIcons.solarSettings),
-      ),
-    ),
-  ),
-)
-```
+Uses a custom button as the trigger, allowing full control over its styling.
 
 ---
 
-## Keyboard and Accessibility
+## Row Mode Entry-to-Button Conversion
 
-- **Row mode**: Each button is independently accessible via tab and keyboard activation.
-- **Dropdown mode**: The trigger is a FAB button; the menu provides full keyboard support (Escape to close, arrow keys to traverse entries).
+In row mode, each `LayrzDropdownEntry` is converted to a `LayrzButton` with these rules:
+
+| Entry Property | Button Property |
+|---|---|
+| `labelText` | `labelText` |
+| `icon` | `icon` |
+| `onTap` | `onTap` (nulled if disabled) |
+| `enabled` | `isDisabled` (inverted) |
+| `color` | `color` (with `type: custom`) |
+| `shortcut` | *(dropped — LayrzButton has no shortcut field)* |
+
+The button style is always `LayrzButtonStyle.elevated` (a labelled, non-Fab button).
+
+**Label skipping**: `LayrzDropdownLabel` items are completely omitted in row mode. They serve only to organize entries in the dropdown menu.
 
 ---
 
-## Notes
+## Related Widgets
 
-- **Mode nullability**: The nullable `useDropdown` parameter is a deliberate design choice. Using a boolean switch rather than an enum (`always`, `responsive`, `never`) prevents invalid combinations and makes the common case (automatic, null) require no argument.
-- **No free spacing in dropdown mode**: Spacing only applies in row mode. Dropdown layout is fixed by the menu component.
-- **Trigger styling in default constructor**: The default constructor uses a fixed `LayrzButtonStyle.elevatedFab` trigger. To customize the trigger's style, use `.builder`.
-- **Builder and row mode**: The builder is only called when the group is in dropdown mode. In row mode, the builder is ignored and the actions render as a `Wrap` directly.
-- **Gesture arena in builder**: The trigger widget supplied to `.builder` must own the gesture. Do NOT wrap it in a `GestureDetector`, because `LayrzButton` keeps a non-null `onTapCancel` even when disabled, which wins the gesture arena and prevents the menu from opening. Wire the controller's methods directly to the trigger.
-- **Empty actions handling**: An empty action list renders `SizedBox.shrink()` in both modes, taking up no space.
-- **Semantic colors in dropdown**: Button semantic types are resolved to token colors via `LayrzButtonType.semanticColor(LayrzTokens)`. This ensures dropdown entries visually echo their button counterparts.
-- **Constructor exclusivity**: The default constructor and `.builder` are mutually exclusive — no parameter can express an invalid combination. Pass `triggerIcon` or `triggerHintText` only to the default constructor; pass `builder` only to `.builder`.
-
----
-
-## See Also
-
-- [LayrzButton](LayrzButton) — Individual button component
-- [LayrzDropdownMenu](LayrzDropdownMenu) — Dropdown menu component underlying collapse mode
-- [LayrzChipGroup](LayrzChipGroup) — Analogous grouping component for chips
-
+- [`LayrzButton`](LayrzButton.md) — Individual action button
+- [`LayrzDropdownMenu`](LayrzDropdownMenu.md) — The underlying menu used in dropdown mode
+- [`LayrzDropdownEntry`](../Widgets/LayrzDropdownMenu.md#layrzddropdownentry) — A selectable menu entry (used in both modes)
+- [`LayrzDropdownLabel`](../Widgets/LayrzDropdownMenu.md#layrzddropdownlabel) — A non-interactive section heading (dropdown mode only)
