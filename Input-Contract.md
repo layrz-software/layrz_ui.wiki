@@ -62,7 +62,7 @@ class LayrzTextInput extends StatefulWidget {
 
   /// Hint text displayed inside the empty field (optional if labelText is provided).
   /// 
-  /// Shown inside the field, disappears when the field receives focus or the user begins typing.
+  /// Shown inside the field, disappears when the field has text.
   /// At least one of [labelText] or [hintText] must be non-null.
   final String? hintText;
 

@@ -20,7 +20,7 @@ Primitive: `EditableText`
 - **Filled visual style only** — single-line, consistent with Material 3 conventions, with a filled background and border
 - **Label or hint is mandatory** — at least one of `labelText` or `hintText` must be non-null; both together are valid; neither alone is valid (debug assertion enforced)
 - **Label is static** — displayed above the field, never animated, never repositioned
-- **Hint text is display-only** — shown inside the empty field when there is no label, disappears on focus or input
+- **Hint text is display-only** — shown inside the empty field when there is no label, disappears when the field has text
 - **Optional label icon** — an icon rendered beside the label text via `RichText`, inheriting label styling
 - **Prefix and suffix are mutually exclusive per slot** — at most one of `prefixIcon`, `prefix`, or `prefixText` per slot; the same rule applies to the suffix trio
 - **Errors are caller-owned** — no built-in `validator` callback; callers provide a `List<String>` of error messages joined with `", "` into a single line
@@ -75,7 +75,7 @@ class LayrzTextInput extends StatefulWidget {
   /// Hint text displayed inside the empty field when there is no label (optional if labelText is provided).
   ///
   /// Rendered in the field's text style but with `fg3` (muted) colour.
-  /// Disappears when the field receives focus or the user begins typing.
+  /// Disappears when the field has text.
   /// At least one of [labelText] or [hintText] must be non-null.
   final String? hintText;
 
