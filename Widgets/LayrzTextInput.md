@@ -68,11 +68,6 @@ class LayrzTextInput extends StatefulWidget {
   /// At least one of [labelText] or [hintText] must be non-null.
   final String? labelText;
 
-  /// Optional icon rendered beside the label text via RichText.
-  ///
-  /// Inherits the label's colour (fg2) and size. Sits to the left of the label text.
-  final IconData? labelIcon;
-
   /// Hint text displayed inside the empty field when there is no label (optional if labelText is provided).
   ///
   /// Rendered in the field's text style but with `fg3` (muted) colour.
@@ -89,7 +84,6 @@ class LayrzTextInput extends StatefulWidget {
 ### Key Parameters
 
 - **labelText** (String?, optional) — label displayed above the field. At least one of this or `hintText` must be non-null.
-- **labelIcon** (IconData?, optional) — icon rendered beside label text
 - **hintText** (String?, optional) — hint inside the empty field. At least one of this or `labelText` must be non-null.
 - **isRequired** (bool, default false) — when true, a red `*` appears next to the label text
 - **prefixIcon**, **prefix**, **prefixText** (mutually exclusive) — prefix slot content
@@ -156,12 +150,11 @@ LayrzTextInput(
 )
 ```
 
-### With Label Icon and Required Flag
+### Required Field
 
 ```dart
 LayrzTextInput(
   labelText: 'Username',
-  labelIcon: LayrzIcons.solarOutlinePerson,
   isRequired: true,
   errors: username.isEmpty ? ['Username is required'] : [],
   onChanged: (value) => setState(() => username = value),

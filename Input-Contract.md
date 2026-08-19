@@ -57,9 +57,6 @@ class LayrzTextInput extends StatefulWidget {
   /// At least one of [labelText] or [hintText] must be non-null.
   final String? labelText;
 
-  /// Optional icon rendered beside the label text.
-  final IconData? labelIcon;
-
   /// Hint text displayed inside the empty field (optional if labelText is provided).
   /// 
   /// Shown inside the field, disappears when the field has text.
@@ -72,7 +69,6 @@ class LayrzTextInput extends StatefulWidget {
 
 - **At least one of labelText or hintText is mandatory** — the widget asserts `labelText != null || hintText != null` in debug mode
 - **Both can be non-null** — a field can have both a label and a hint
-- **labelIcon** — optional icon rendered beside the label text
 - No `label` Widget parameter; labels are text-only
 
 ### Prefix and Suffix
