@@ -169,6 +169,20 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 
 ---
 
+## Domain: Application Shells and Navigation
+
+| layrz_theme | layrz_ui | M | Built On | Notes |
+|---|---|---|---|---|
+| ThemedLayout | LayrzLayout | M5 | Container + LayoutBuilder | Single design: sidebar (desktop, 178px) + drawer (mobile, 260px). Navigator items: Page (icon+label+active) and Label (section band) only. No separators, actions, or widgets. User menu via RawMenuAnchor dropdown; notifications in footer. See D37. |
+| (All layout presentations) | (single design only) | M5 | — | Dropped by D37: mini-bar, dual-bar, bottom-bar, and separate app bars. Single design handles all breakpoints. |
+| ThemedNavigatorPage | LayrzNavigatorPage | M5 | — | Sealed class: page item with label, icon, isSelected flag, optional onTap callback |
+| ThemedNavigatorLabel | LayrzNavigatorLabel | M5 | — | Sealed class: section band with label, optional colour |
+| ThemedNavigatorAction | (dropped) | — | — | Dropped by D37. Use LayrzButton in detail area or footer. |
+| ThemedNavigatorWidget | (dropped) | — | — | Dropped by D37. Detail area is consumer-owned. |
+| ThemedNavigatorSeparator | (dropped) | — | — | Dropped by D37. Use LayrzNavigatorLabel for grouping. |
+
+---
+
 ## Domain: Layout Helpers and Scaffolds
 
 | layrz_theme | layrz_ui | M | Built On | Notes |
@@ -178,7 +192,8 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 | — | LayrzConstrainedView | M2 | hand-rolled | Width-constrained, horizontally-centred column (new; no predecessor) |
 | Sizes | LayrzSizes | M2 | — | Breakpoint names (xs, sm, md, lg, xl) |
 | SizesExt | — | — | — | Removed; breakpoints via constants |
-| ThemedScaffoldView, ThemedScaffoldCell | LayrzScaffoldShell | M5 | Column | Adaptive list-detail shell (merges view and cell into single component with internal pane/sheet swap) |
+| Scrollbar | LayrzScrollbar | M5 | RawScrollbar | Material-free scrollbar with visible thumb, hidden track on hover. Installed by LayrzApp.scrollBehavior by default. Vertical only; horizontal and touch exempt. |
+| ThemedScaffoldView, ThemedScaffoldCell | LayrzScaffoldShell | M5 | Column | Adaptive list-detail shell (merges view and cell into single component with internal pane/sheet swap, container-driven) |
 | ThemedGridDelegateWithFixedHeight | LayrzGridDelegateWithFixedHeight | M6 | SliverGridDelegate | Custom grid layout delegate |
 
 ---
@@ -298,22 +313,19 @@ All M4 components are named `Layrz*Input` and compose `LayrzTextInput` internall
 - LayrzIconInput
 - LayrzDynamicAvatarInput
 
-### Milestone 5: Layout, Navigation, Feedback (21 components)
-- LayrzAppBar
-- LayrzSideNavigation
-- LayrzBottomNavigation
-- LayrzMiniNavigation
-- LayrzDualNavigation
-- LayrzNavigator* types (page, action, widget, separator, label, item)
-- LayrzScaffoldShell
-- LayrzTabView, LayrzTab
-- LayrzSnackbar, LayrzSnackbarMessenger
-- LayrzDialog, LayrzAlertDialog
-- LayrzAboutDialog
-- LayrzWorkInProgressView
-- LayrzPageBuilder
-- LayrzPageTransition
-- LayrzNotificationItem
+### Milestone 5: Layout, Navigation, Feedback (13 components)
+- LayrzLayout (sidebar desktop + drawer mobile, flat nav items)
+- LayrzNavigatorPage (page item with icon, label, active flag)
+- LayrzNavigatorLabel (section band for grouping)
+- LayrzScaffoldShell<T> (adaptive list-detail shell)
+- LayrzScrollbar (Material-free scrollbar on RawScrollbar, installed by LayrzApp)
+- LayrzTabView, LayrzTab (horizontal tabs, M3 styling)
+- LayrzSnackbar, LayrzSnackbarMessenger (transient feedback)
+- LayrzDialog, LayrzAlertDialog (modal dialogs on RawDialogRoute)
+- LayrzAboutDialog (about dialog)
+- LayrzPageBuilder (page route builder)
+- LayrzPageTransition (page transition mechanics)
+- LayrzNotificationItem (notification display in nav footer)
 
 ### Milestone 6: Data Display (6 components)
 - LayrzTable<T>

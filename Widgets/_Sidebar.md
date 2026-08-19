@@ -22,6 +22,8 @@
 ### Layout
 - [Grid](Grid)
 - [LayrzLayout](LayrzLayout)
+- [LayrzScaffoldShell](LayrzScaffoldShell)
+- [LayrzScrollbar](LayrzScrollbar)
 
 ### Navigation
 - [LayrzDropdownMenu](LayrzDropdownMenu)
