@@ -7,7 +7,7 @@ Mirrors: `ThemedAvatar` (layrz_theme)
 Phase: M2 (Core primitives)  
 Domain: Display  
 Primitive: Hand-rolled (ClipRRect + Container + Image + Icon + Text)  
-**Status: Confirmed scope.**
+**Status: Confirmed scope. As of 0.0.9, no longer depends on layrz_sdk.**
 
 ---
 
@@ -21,18 +21,19 @@ The avatar resolves what to display using a strict fallback order:
 2. **Icon from a named constructor** (`.icon()`) — renders from `IconData`
 3. **Emoji from a named constructor** (`.emoji()`) — renders a Unicode glyph
 4. **Initials from a named constructor** (`.initials()`) — renders from `nameText`
-5. **Avatar descriptor from `Avatar` model** (`avatar` parameter) — resolves by `AvatarType`
-6. **Fallback to initials** — from `nameText` when the avatar is null or missing
+5. **Avatar source from `LayrzAvatarSource` model** (`source` parameter) — resolves by sealed type
+6. **Fallback to initials** — from `nameText` when the source is null
 
 ### Design Principles
 
 - **Static display only**: No interaction callbacks. Wrap with `GestureDetector` if needed.
-- **Multiple render modes**: Image (URL/base64), icon, emoji, or initials — all from a single `Avatar` object.
-- **Smart fallback**: Falls through gracefully when any mode's required field is missing.
+- **Multiple render modes**: Image (URL/base64), icon, emoji, or initials — all from a single `LayrzAvatarSource`.
+- **Smart fallback**: Falls through gracefully when the source is null.
 - **Fixed sizing**: A single `size` parameter defines both width and height.
 - **Consistent rounding**: Always a rounded box using the `r12` radius token, matching other surface components.
 - **Color-aware text**: Text color (for initials and emoji) is automatically contrasted against the background for readability.
 - **Fixed drop shadow**: Every avatar carries a fixed `tokens.shadow.compact1` drop shadow in all modes. This shadow is intentionally not configurable.
+- **No layrz_sdk dependency**: The component is fully self-contained with a native sealed hierarchy `LayrzAvatarSource`.
 
 ---
 
@@ -42,17 +43,14 @@ The avatar resolves what to display using a strict fallback order:
 
 ```dart
 class LayrzAvatar extends StatelessWidget {
-  /// Avatar descriptor from layrz_sdk; its `type` selects what is rendered.
+  /// Avatar source describing what to render.
   ///
-  /// When null, falls back to initials from [nameText]. When the type's required
-  /// field is missing (e.g., [AvatarType.url] but `url` is null), also falls back
-  /// to initials.
-  final Avatar? avatar;
+  /// When null, falls back to initials from [nameText].
+  final LayrzAvatarSource? source;
 
-  /// Name text from which initials are generated when [avatar] is null, has type
-  /// [AvatarType.none], or is missing the field its type requires.
+  /// Name text from which initials are generated when [source] is null.
   ///
-  /// If null and no usable avatar is available, displays `"NA"` as a placeholder.
+  /// If null and no usable source is available, displays `"NA"` as a placeholder.
   final String? nameText;
 
   /// Width and height of the avatar in logical pixels.
@@ -70,16 +68,72 @@ class LayrzAvatar extends StatelessWidget {
 
   /// Creates a new [LayrzAvatar].
   ///
-  /// Renders the avatar described by the [Avatar] object from layrz_sdk.
-  /// Falls back to initials from [nameText] when the avatar is null or missing.
-  /// At least one of [avatar] or [nameText] should be provided for useful output.
+  /// Renders the avatar described by the [LayrzAvatarSource] object.
+  /// Falls back to initials from [nameText] when the source is null.
+  /// At least one of [source] or [nameText] should be provided for useful output.
   const LayrzAvatar({
     super.key,
-    this.avatar,
+    this.source,
     this.nameText,
     this.size = 40,
     this.color,
   });
+}
+```
+
+### Avatar Source Types
+
+`LayrzAvatarSource` is a sealed class hierarchy. Extend it to add new avatar types.
+
+#### `LayrzAvatarUrl`
+
+Displays an image from a URL or data-URI.
+
+```dart
+final class LayrzAvatarUrl extends LayrzAvatarSource {
+  /// The image URL, data-URI, or base64 string.
+  final String url;
+  
+  const LayrzAvatarUrl(this.url);
+}
+```
+
+#### `LayrzAvatarBase64`
+
+Displays an image from a base64-encoded string.
+
+```dart
+final class LayrzAvatarBase64 extends LayrzAvatarSource {
+  /// The base64-encoded image string.
+  final String base64;
+  
+  const LayrzAvatarBase64(this.base64);
+}
+```
+
+#### `LayrzAvatarIcon`
+
+Displays an icon from `IconData`.
+
+```dart
+final class LayrzAvatarIcon extends LayrzAvatarSource {
+  /// The icon to display.
+  final IconData icon;
+  
+  const LayrzAvatarIcon(this.icon);
+}
+```
+
+#### `LayrzAvatarEmoji`
+
+Displays a Unicode emoji glyph.
+
+```dart
+final class LayrzAvatarEmoji extends LayrzAvatarSource {
+  /// The emoji string to display.
+  final String emoji;
+  
+  const LayrzAvatarEmoji(this.emoji);
 }
 ```
 
@@ -91,12 +145,12 @@ Renders an avatar from an image source (URL or base64).
 
 ```dart
 const LayrzAvatar.image({
-  required String source,
+  required String imageSource,
   this.size = 40,
 });
 ```
 
-- **source**: An http(s) URL, a `data:` URI, or a bare base64 string. Routed to `LayrzImage`.
+- **imageSource**: An http(s) URL, a `data:` URI, or a bare base64 string. Routed to `LayrzImage`.
 - **Background**: White, ensuring visibility when the image source has transparency.
 
 #### `.icon()`
@@ -147,17 +201,17 @@ const LayrzAvatar.initials({
 
 ---
 
-## Avatar Type Resolution (from layrz_sdk)
+## Avatar Source Resolution
 
-When the main constructor receives an `Avatar` object, the `type` field selects the rendering:
+When the main constructor receives a `LayrzAvatarSource` object, the sealed type determines rendering:
 
 | Type | Behaviour | Fallback |
 |---|---|---|
-| `AvatarType.url` | Displays the image from `avatar.url` via `LayrzImage` | Initials from `nameText` if `url` is null |
-| `AvatarType.base64` | Displays the image from `avatar.base64` via `LayrzImage` | Initials from `nameText` if `base64` is null |
-| `AvatarType.icon` | Displays the icon from `avatar.icon` (SDK `LayrzIcon` converted to `IconData` at boundary) | Initials from `nameText` if `icon` is null |
-| `AvatarType.emoji` | Displays the emoji from `avatar.emoji` | Initials from `nameText` if `emoji` is null |
-| `AvatarType.none` | Falls back to initials from `nameText` | `"NA"` if `nameText` is null/empty |
+| `LayrzAvatarUrl` | Displays the image from `url` via `LayrzImage` | Not applicable (source holds the URL directly) |
+| `LayrzAvatarBase64` | Displays the image from `base64` via `LayrzImage` | Not applicable (source holds the base64 directly) |
+| `LayrzAvatarIcon` | Displays the icon from `icon` (native `IconData`, no conversion needed) | Not applicable (source holds IconData directly) |
+| `LayrzAvatarEmoji` | Displays the emoji from `emoji` | Not applicable (source holds the emoji directly) |
+| `null` source | Falls back to initials from `nameText` | `"NA"` if `nameText` is null/empty |
 
 ---
 
@@ -186,7 +240,7 @@ The initials algorithm (when falling back to text):
 
 ## Image Loading
 
-The `.image()` constructor and URL/base64 types in the `Avatar` model route image rendering through `LayrzImage`. See [LayrzImage](LayrzImage) for details on:
+The `.image()` constructor and `LayrzAvatarUrl` / `LayrzAvatarBase64` sources route image rendering through `LayrzImage`. See [LayrzImage](LayrzImage) for details on:
 
 - Supported source formats (http(s) URLs, data-URIs, bare base64, asset paths)
 - SVG detection and handling
@@ -204,32 +258,45 @@ The `.image()` constructor and URL/base64 types in the `Avatar` model route imag
 
 ## Examples
 
-### From Avatar Model (layrz_sdk)
+### Image Avatar
 
 ```dart
-// The Avatar model comes from layrz_sdk
-final user = Avatar(
-  type: AvatarType.url,
-  url: 'https://example.com/user.png',
-);
-
 LayrzAvatar(
-  avatar: user,
+  source: LayrzAvatarUrl('https://cdn.layrz.com/resources/com.layrz.one/favicon/normal.png'),
   nameText: 'Jane Smith', // Fallback if URL fails to load
   size: 48,
 )
 ```
 
-### Image Avatar
+Or using the named constructor:
 
 ```dart
 LayrzAvatar.image(
-  source: 'https://cdn.layrz.com/resources/com.layrz.one/favicon/normal.png',
+  imageSource: 'https://cdn.layrz.com/resources/com.layrz.one/favicon/normal.png',
   size: 56,
 )
 ```
 
+### Base64 Avatar
+
+```dart
+LayrzAvatar(
+  source: LayrzAvatarBase64('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=='),
+  size: 40,
+)
+```
+
 ### Icon Avatar
+
+```dart
+LayrzAvatar(
+  source: LayrzAvatarIcon(LayrzIcons.solarOutlineCheckCircle),
+  size: 40,
+  color: context.tokens.colors.success,
+)
+```
+
+Or using the named constructor:
 
 ```dart
 LayrzAvatar.icon(
@@ -240,6 +307,15 @@ LayrzAvatar.icon(
 ```
 
 ### Emoji Avatar
+
+```dart
+LayrzAvatar(
+  source: LayrzAvatarEmoji('🎨'),
+  size: 48,
+)
+```
+
+Or using the named constructor:
 
 ```dart
 LayrzAvatar.emoji(
@@ -258,21 +334,35 @@ LayrzAvatar.initials(
 )
 ```
 
-### Fallback Chain
+### Fallback to Initials
 
 ```dart
-// Avatar model with missing `url`; falls back to initials
-final incompleteAvatar = Avatar(
-  type: AvatarType.url,
-  url: null, // Missing!
-);
-
+// No source provided; falls back to initials
 LayrzAvatar(
-  avatar: incompleteAvatar,
+  source: null,
   nameText: 'Bob Brown',
-  // Displays initials "BB" because url is null
+  // Displays initials "BB"
 )
 ```
+
+---
+
+## Migration from layrz_sdk Avatar
+
+If you were previously using `Avatar` models from `layrz_sdk`, update your code to use `LayrzAvatarSource`:
+
+**Before (layrz_sdk):**
+```dart
+final user = Avatar(type: AvatarType.url, url: 'https://example.com/user.png');
+LayrzAvatar(avatar: user)
+```
+
+**After (layrz_ui):**
+```dart
+LayrzAvatar(source: LayrzAvatarUrl('https://example.com/user.png'))
+```
+
+The conversion logic (if holding SDK `Avatar` models) should live in an adapter package like `layrz_ui_extensions`, not in layrz_ui itself.
 
 ---
 
@@ -287,9 +377,10 @@ LayrzAvatar(
 ## Notes
 
 - **Static display only**: No `onTap`, `onLongPress`, `onSecondaryTap`. Wrap with `GestureDetector` if needed.
-- **Avatar model source**: The `Avatar` type comes from `package:layrz_sdk/layrz_sdk.dart`. See the SDK documentation for the full `Avatar` model structure.
+- **Avatar source**: `LayrzAvatarSource` is a sealed class with four concrete types (`LayrzAvatarUrl`, `LayrzAvatarBase64`, `LayrzAvatarIcon`, `LayrzAvatarEmoji`). Each holds its data directly with no external dependencies.
 - **Image rendering**: Images are processed by `LayrzImage`, which handles multiple formats and caching transparently.
 - **No interaction states**: Unlike `LayrzButton` or `LayrzChip`, there is no hover, press, or focus state. The component is purely presentational.
+- **No layrz_sdk dependency**: As of 0.0.9, layrz_ui depends only on `google_fonts`, `layrz_icons`, and `flutter_svg`. The sealed hierarchy `LayrzAvatarSource` replaces the SDK's `Avatar` model.
 
 ---
 
@@ -298,4 +389,3 @@ LayrzAvatar(
 - [LayrzImage](LayrzImage) — Image component used for URL and base64 rendering
 - [LayrzAvatarInput](LayrzAvatarInput) — Input component for avatar selection from camera/gallery
 - [LayrzDynamicAvatarInput](LayrzDynamicAvatarInput) — Input component for multi-source avatar selection
-
