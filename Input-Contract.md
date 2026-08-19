@@ -203,7 +203,7 @@ class LayrzTextInput extends StatefulWidget {
   /// Whether the field is disabled (not editable, not tappable).
   /// 
   /// When true, keyboard input is blocked, the field does not respond to taps,
-  /// and no callbacks fire. Text is darkened to fg4 and border is dashed.
+  /// and no callbacks fire. Text is darkened to fg4 and border becomes transparent.
   final bool disabled;
 
   /// Whether the field is read-only (not editable, but tappable).
@@ -221,8 +221,8 @@ class LayrzTextInput extends StatefulWidget {
 - **onChanged** and **onSubmit** are independent callbacks.
 - **onFocusChanged** receives `true` when focus is gained, `false` when lost.
 - **onTap** fires in read-only mode (for pickers) but not in disabled mode.
-- **disabled** blocks all taps and input; text darkens to `fg4`; border becomes dashed.
-- **readOnly** allows `onTap` to fire (for pickers) and displays a lock icon in the suffix; rest fill and solid border.
+- **disabled** blocks all taps and input; text darkens to `fg4`; border becomes transparent.
+- **readOnly** allows `onTap` to fire (for pickers) and displays a lock icon in the suffix; rest fill and transparent border.
 
 ### Focus and Lifecycle Management
 
@@ -254,15 +254,24 @@ class LayrzTextInput extends StatefulWidget {
 class LayrzTextInput extends StatefulWidget {
   /// Padding applied inside the input field around the text and slots.
   /// 
-  /// Defaults to values from the M1 spacing tokens when null.
+  /// When null, defaults to:
+  /// - Horizontal: `sp10` (all states)
+  /// - Vertical: `sp10` (normal mode) or `sp6` (dense mode)
   /// Can be overridden per-field to support custom layouts.
   final EdgeInsets? padding;
+
+  /// Whether the input field uses a compact (dense) layout.
+  /// 
+  /// Affects only the vertical padding; does not change content height.
+  /// When true, vertical padding is reduced to `sp6`; when false (default), `sp10`.
+  final bool dense;
 
   // ...
 }
 ```
 
 - **padding** uses spacing tokens from the design-tokens document by default.
+- **dense** only affects padding, not content height. Dense and normal fields differ in total height, but two fields of the same density always match.
 - Customizable per-field.
 
 ### Layout in Rows
@@ -335,24 +344,26 @@ See the [flutter-347-audit document](https://github.com/goldenm-software/layrz_u
 
 `LayrzTextInput` renders in six visual states. This matrix is the shared chrome for the entire input family:
 
-| State | Fill | Border (always 1.5px) | Text | Dashed |
-|---|---|---|---|---|
-| **Rest** | `surface2` | transparent | `fg1`, hint `fg3` | false |
-| **Hover** | `surface3` | transparent | `fg1` | false |
-| **Focus** | `surface2` | `colors.primary` | `fg1` | false |
-| **Error** | `colors.danger.shade50` | `colors.danger` | `fg1` | false |
-| **Disabled** | `surface2` | `divider` | `fg4` | true |
-| **Read-only** | `surface2` | `divider` | `fg1` + lock icon | false |
+| State | Fill | Border (always 1.5px) | Text |
+|---|---|---|---|
+| **Rest** | `surface2` | transparent | `fg1`, hint `fg3` |
+| **Hover** | `surface3` | transparent | `fg1` |
+| **Focus** | `surface2` | `colors.primary` | `fg1` |
+| **Error** | `colors.danger.shade50` | `colors.danger` | `fg1` |
+| **Disabled** | `surface2` | transparent | `fg4` |
+| **Read-only** | `surface2` | transparent | `fg1` + lock icon |
 
 **State precedence**: disabled > read-only > error > pressed > hover/focused > default.
 
 **Key characteristics**:
 - **Focus preserves fill** — focus only changes the border to primary; fill stays `surface2` (not elevated to `surface`)
-- **Read-only is rest + lock icon** — uses the rest state fill and solid divider border, with a lock icon in the suffix
-- **Disabled darkens text to fg4** and uses a dashed border to signal permanent non-editability
-- **Dashed border only on disabled** — read-only uses solid borders
+- **Read-only is rest + lock icon** — uses the rest state fill and transparent border, with a lock icon in the suffix
+- **Disabled darkens text to fg4** and uses transparent border to signal permanent non-editability
+- **All borders are solid** — all six states use solid borders with constant width (1.5px) and radius (r10)
+- **Transparency creates invisible borders** — states without a border color use transparent Color(0x00000000) to maintain constant geometry
 - **Error state** has danger colours on both fill and border
 - **Light mode only** — dark theme variants are out of scope (decision D7)
+- **Fixed content height** — padding is separate from content height; `dense` mode only reduces padding, not content height
 
 ---
 

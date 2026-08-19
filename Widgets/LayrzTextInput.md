@@ -33,23 +33,24 @@ Primitive: `EditableText`
 
 The six interaction states of the field, their visual treatment, and border rendering:
 
-| State | Fill | Border (always 1.5px) | Text | Dashed |
-|---|---|---|---|---|
-| **Rest** | `surface2` | transparent | `fg1`, hint `fg3` | false |
-| **Hover** | `surface3` | transparent | `fg1` | false |
-| **Focus** | `surface2` | `colors.primary` | `fg1` | false |
-| **Error** | `colors.danger.shade50` | `colors.danger` | `fg1` | false |
-| **Disabled** | `surface2` | `divider` | `fg4` | true |
-| **Read-only** | `surface2` | `divider` | `fg1` + lock icon | false |
+| State | Fill | Border (always 1.5px) | Text |
+|---|---|---|---|
+| **Rest** | `surface2` | transparent | `fg1`, hint `fg3` |
+| **Hover** | `surface3` | transparent | `fg1` |
+| **Focus** | `surface2` | `colors.primary` | `fg1` |
+| **Error** | `colors.danger.shade50` | `colors.danger` | `fg1` |
+| **Disabled** | `surface2` | transparent | `fg4` |
+| **Read-only** | `surface2` | transparent | `fg1` + lock icon |
 
 **State precedence**: disabled > read-only > error > pressed > hover/focused > default.
 
 **Key differences**:
 - **Focus preserves the rest fill** (surface2) and only changes the border to primary
-- **Read-only is the rest state plus a lock icon** in the suffix (solid border, full-contrast text)
-- **Disabled darkens text to fg4** and uses a dashed border to signal modal state
-- **Dashed border applies to disabled only**, not read-only
+- **Read-only is the rest state plus a lock icon** in the suffix (transparent border, full-contrast text)
+- **Disabled darkens text to fg4** and uses transparent border to signal modal state
+- **All borders are solid** with constant width (1.5px) and radius (r10); transparency renders invisible borders where needed
 - **Error state uses danger-coloured fill and border**
+- **Geometry is byte-identical** across all states; content height is fixed via internal token-based calculation
 
 ---
 
@@ -95,13 +96,14 @@ class LayrzTextInput extends StatefulWidget {
 - **suffixIcon**, **suffix**, **suffixText** (mutually exclusive) — suffix slot content
 - **errors** (List<String>, default []) — error messages, joined with `", "` into a single line below the field
 - **hideDetails** (bool, default false) — when true, hides error text (field error state remains)
-- **disabled** (bool, default false) — blocks all input and taps, darkens text to `fg4`, uses dashed border
+- **disabled** (bool, default false) — blocks all input and taps, darkens text to `fg4`, uses transparent border
 - **readOnly** (bool, default false) — blocks editing but fires `onTap`; displays lock icon in suffix
+- **dense** (bool, default false) — when true, reduces vertical padding to `sp6`; content height remains constant
 - **onChanged**, **onSubmit**, **onFocusChanged**, **onTap** — interaction callbacks
 - **controller**, **focusNode** — text and focus management (caller-owned if supplied)
 - **keyboardType**, **textInputAction**, **inputFormatters**, **maxLength**, **autofocus**, **textCapitalization**, **autocorrect**, **enableSuggestions** — standard EditableText passthroughs
 - **shortcut** (Set<LogicalKeyboardKey>?, optional) — keyboard shortcut badge (display-only, hidden on mobile)
-- **padding** (EdgeInsets?, optional) — custom padding; defaults to spacing tokens
+- **padding** (EdgeInsets?, optional) — custom padding; defaults to `sp10` horizontal and `sp10`/`sp6` vertical based on `dense`
 - **helpTitleText**, **helpContentText** (optional) — help affordance tooltip
 
 ---
@@ -115,7 +117,9 @@ class LayrzTextInput extends StatefulWidget {
 - **Error icon coexists** — the error `!` icon is independent and always appears if `errors` is non-empty
 - **Shortcut is display-only** — keyboard shortcuts badge is rendered but does not bind key events
 - **Single-line only** — `maxLines` is always 1; multiline textarea is separate component (`LayrzTextAreaInput`)
-- **Geometry is byte-identical** — border width, padding, height, radius are identical in all six states (D15)
+- **Geometry is byte-identical** — border width (1.5px), content height, and radius (r10) are identical in all six states; only colour and transparency vary (D15)
+- **Fixed content height** — independent of icon or slot presence; icons fit inside the height, caller-supplied widgets are constrained to it
+- **Dense mode affects padding only** — `dense: true` reduces vertical padding but does not change content height
 - **Selection overlay is invisible** — caret, selection via keyboard, and Ctrl+A/Ctrl+C work; touch handles and toolbar are DESIGN-74 scope
 
 ---
