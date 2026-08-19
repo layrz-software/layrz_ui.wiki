@@ -1,238 +1,209 @@
 # LayrzTextInput
 
-Single-line text entry field, forming the architectural base for the entire input family.
+A Material-free, single-line text input field with optional label and hint text, prefix/suffix slots, error display, help affordance, and keyboard shortcut badging.
+
+**Metadata**  
+Mirrors: `ThemedTextInput` (layrz_theme)  
+Phase: M2 (Core primitives)  
+Domain: Inputs  
+Primitive: `EditableText`  
+**Status: Shipped in 0.0.9.**
 
 ---
 
-## Specification Status
+## Overview
 
-**CONFIRMED by the team.** This component is in active scope for Phase M3 and is the essential foundation for all other `Layrz*Input` components.
+`LayrzTextInput` is the foundational text input widget and the base of the entire M3+ input family. Every other `Layrz*Input` (e.g., `LayrzNumberInput`, `LayrzSelectInput`) composes `LayrzTextInput` internally rather than reimplementing the field chrome. Picker-style inputs (date, time, color, emoji, etc.) render as a read-only `LayrzTextInput` that opens their selection surface on tap.
 
----
+### Design Principles
 
-## Metadata
-
-| Field | Value |
-|---|---|
-| Mirrors | `ThemedTextInput` from layrz_theme |
-| Phase | M3 (Core Inputs) |
-| Domain | Inputs |
-| Composes | Layers of: `EditableText` (SDK), Material-free `TextSelectionControls` (to be provided), `LayrzTooltip` for help affordances |
-| Arch Pattern | Base of composition: all other inputs are built on top of LayrzTextInput |
-
----
-
-## Conformance
-
-LayrzTextInput conforms to the [shared input contract](Input-Contract). This document records **only** what is specific to this component—parameters, behavior, and architectural requirements that go beyond the contract. For the baseline API (labelText, placeholder, prefix/suffix, help affordances, onChanged, onSubmit, onTap, readOnly, focusNode, controller, padding), refer to the contract.
+- **Filled visual style only** — single-line, consistent with Material 3 conventions, with a filled background and border
+- **Label or hint is mandatory** — at least one of `labelText` or `hintText` must be non-null; both together are valid; neither alone is valid (debug assertion enforced)
+- **Label is static** — displayed above the field, never animated, never repositioned
+- **Hint text is display-only** — shown inside the empty field when there is no label, disappears on focus or input
+- **Optional label icon** — an icon rendered beside the label text via `RichText`, inheriting label styling
+- **Prefix and suffix are mutually exclusive per slot** — at most one of `prefixIcon`, `prefix`, or `prefixText` per slot; the same rule applies to the suffix trio
+- **Errors are caller-owned** — no built-in `validator` callback; callers provide a `List<String>` of error messages joined with `", "` into a single line
+- **Disabled and read-only are distinct** — disabled blocks all taps and shows muted text; read-only fires `onTap` (used by pickers) and displays a lock icon in the suffix
+- **Selection handles and toolbar are deferred** — text selection and keyboard selection work, but touch drag handles, selection toolbar, and magnifier are **DESIGN-74** scope
 
 ---
 
-## Value Type and Interaction
+## Interaction States
 
-- **Value type**: `String` (mutable via `TextEditingController`)
-- **Interaction**: Direct editing via keyboard input
-- **Single-line only**: No multiline textarea support in this component. Multiline is deferred to a separate `LayrzTextAreaInput` component.
+The six interaction states of the field, their visual treatment, and border rendering:
 
----
+| State | Fill | Border (always 1.5px) | Text | Dashed |
+|---|---|---|---|---|
+| **Rest** | `surface2` | transparent | `fg1`, hint `fg3` | false |
+| **Hover** | `surface3` | transparent | `fg1` | false |
+| **Focus** | `surface2` | `colors.primary` | `fg1` | false |
+| **Error** | `colors.danger.shade50` | `colors.danger` | `fg1` | false |
+| **Disabled** | `surface2` | `divider` | `fg4` | true |
+| **Read-only** | `surface2` | `divider` | `fg1` + lock icon | false |
 
-## Deltas from the Input Contract
+**State precedence**: disabled > read-only > error > pressed > hover/focused > default.
 
-LayrzTextInput adds the following over the base contract:
-
-### Keyboard and Text Handling
-- `keyboardType` (`TextInputType`) — controls the soft keyboard presented (text, email, phone, number, URL, etc.). Default: `TextInputType.text`.
-- `textInputAction` (`TextInputAction?`) — controls the submit/action button on the keyboard (next, done, go, search, etc.).
-- `inputFormatters` (`List<TextInputFormatter>`) — applied during input to enforce character or format restrictions.
-- `maxLength` (`int?`) — maximum number of characters allowed. When set, character count may be displayed.
-- `autofocus` (`bool`) — whether the field requests focus when the widget is first built. Default: `false`.
-- `textCapitalization` (`TextCapitalization`) — automatic capitalization rules for input. Default: `TextCapitalization.none`.
-- `autocorrect` (`bool`) — whether autocorrection is enabled. Default: `true`.
-- `enableSuggestions` (`bool`) — whether text suggestions are shown. Default: `true`.
-
-### Prefix and Suffix Variants
-
-The contract specifies icon vs. widget exclusivity. LayrzTextInput clarifies:
-- `prefixText` (`String?`) — static prefix text (e.g., "$" for currency, "+" for phone). Distinct from icon or widget.
-- `suffixText` (`String?`) — static suffix text (e.g., unit labels like "kg", "°C").
-- These are independent of icon/widget slots; a field can have a text prefix AND an icon suffix simultaneously.
-
-### Validation and Error Display
-
-The contract leaves validator/error handling as an open question. LayrzTextInput's stance:
-- `validator` (`bool Function(String)?`) — optional validation function returning `true` if valid, `false` otherwise. Invoked when needed (e.g., on form submission).
-- `errors` (`List<String>`) — list of error messages to display. Rendered by a companion `LayrzFieldError` component below the input (or integrated directly; see blockers).
-- `hideDetails` (`bool`) — whether to suppress error display. Default: `false`.
-
-### Disabled State
-
-The contract questions whether a `disabled` state exists distinct from `readOnly`.
-
-- `disabled` (`bool`) — disables the field: keyboard input is blocked, visual feedback is grayed out or reduced in opacity, `onTap` is not triggered. Distinct from `readOnly`, which allows focus/selection but not editing.
-- Default: `false`.
-
-### Other Passthroughs
-
-- `autofillHints` (`List<String>`) — platform autofill hints (e.g., `AutofillHints.email`). Used by password managers and browser autofill.
+**Key differences**:
+- **Focus preserves the rest fill** (surface2) and only changes the border to primary
+- **Read-only is the rest state plus a lock icon** in the suffix (solid border, full-contrast text)
+- **Disabled darkens text to fg4** and uses a dashed border to signal modal state
+- **Dashed border applies to disabled only**, not read-only
+- **Error state uses danger-coloured fill and border**
 
 ---
 
-## Reference: ThemedTextInput API
+## API Structure
 
-For porting purposes, the current layrz_theme implementation exposes (non-exhaustive list of key parameters from source):
+### Core Constructor (Simplified)
+
+The constructor requires at least one of `labelText` or `hintText`:
 
 ```dart
-// Design sketch — shows parameter names found in layrz_theme source
-class ThemedTextInput extends StatefulWidget {
-  final TextInputType keyboardType;
+class LayrzTextInput extends StatefulWidget {
+  /// The label text displayed above the input field (optional if hintText is provided).
+  ///
+  /// When provided, rendered in `label` typography, `fg2` colour, static above the field.
+  /// At least one of [labelText] or [hintText] must be non-null.
   final String? labelText;
-  final Widget? label;              // NOT supported in LayrzTextInput (labelText only)
-  final String? placeholder;
-  final String? prefixText;
-  final IconData? prefixIcon;
-  final Widget? prefixWidget;
-  final VoidCallback? onPrefixTap;
-  final bool prefixIconDisabled;
-  final bool suffixIconDisabled;
-  final IconData? suffixIcon;
-  final String? suffixText;
-  final VoidCallback? onSuffixTap;
-  final bool obscureText;           // Handled by LayrzPasswordInput, not exposed here
-  final TextEditingController? controller;
-  final void Function(String)? onChanged;
-  final VoidCallback? onTap;
-  final String? value;
-  final bool disabled;
-  final List<String> errors;
-  final bool hideDetails;
-  final EdgeInsets? padding;
-  final bool dense;                 // NOT ported; layrz_ui uses design tokens only
-  final bool isRequired;            // Markup only; not validated
-  final FocusNode? focusNode;
-  final bool Function(String)? validator;
-  final VoidCallback? onSubmitted;
-  final TextInputAction? textInputAction;
-  final bool readonly;              // Mapped to readOnly in LayrzTextInput
-  final List<TextInputFormatter> inputFormatters;
-  final List<String> autofillHints;
-  final double? borderRadius;       // Controlled by theme, not parameterized
-  final int maxLines;               // For LayrzTextInput, always 1; multiline deferred
-  final bool autocorrect;
-  final bool enableSuggestions;
-  final bool autofocus;
-  final Widget? suffixWidget;
-  final List<String> choices;       // Combobox support — DEFERRED to LayrzSelectInput
-  final bool enableCombobox;        // Combobox support — DEFERRED
-  // ... combobox-related params omitted
+
+  /// Optional icon rendered beside the label text via RichText.
+  ///
+  /// Inherits the label's colour (fg2) and size. Sits to the left of the label text.
+  final IconData? labelIcon;
+
+  /// Hint text displayed inside the empty field when there is no label (optional if labelText is provided).
+  ///
+  /// Rendered in the field's text style but with `fg3` (muted) colour.
+  /// Disappears when the field receives focus or the user begins typing.
+  /// At least one of [labelText] or [hintText] must be non-null.
+  final String? hintText;
+
+  // ... rest of parameters
 }
 ```
 
-Key changes in LayrzTextInput relative to ThemedTextInput:
-- **No `label` Widget**: labelText only. Rationale: composable inputs need consistent chrome; label widgets break consistency. If needed, render a custom label outside LayrzTextInput.
-- **No multiline**: `maxLines` is always 1. Multiline textarea is a separate component.
-- **No combobox**: Combobox/autocomplete is deferred to `LayrzSelectInput` (M3 or later). ThemedTextInput conflates text input and autocomplete; LayrzTextInput is pure text input.
-- **No `dense` parameter**: Spacing is controlled entirely by design tokens from LayrzThemeData. No per-field density tuning.
-- **No `isRequired` markup**: Required state is visual only (e.g., red asterisk on label). Validation is delegated to `validator` callback.
-- **No `obscureText` parameter**: Obscuring (password hide/show toggle) is the job of `LayrzPasswordInput`, not LayrzTextInput.
+**Assertion**: `labelText != null || hintText != null`. Both can be non-null; neither alone is an error.
+
+### Key Parameters
+
+- **labelText** (String?, optional) — label displayed above the field. At least one of this or `hintText` must be non-null.
+- **labelIcon** (IconData?, optional) — icon rendered beside label text
+- **hintText** (String?, optional) — hint inside the empty field. At least one of this or `labelText` must be non-null.
+- **isRequired** (bool, default false) — when true, a red `*` appears next to the label text
+- **prefixIcon**, **prefix**, **prefixText** (mutually exclusive) — prefix slot content
+- **suffixIcon**, **suffix**, **suffixText** (mutually exclusive) — suffix slot content
+- **errors** (List<String>, default []) — error messages, joined with `", "` into a single line below the field
+- **hideDetails** (bool, default false) — when true, hides error text (field error state remains)
+- **disabled** (bool, default false) — blocks all input and taps, darkens text to `fg4`, uses dashed border
+- **readOnly** (bool, default false) — blocks editing but fires `onTap`; displays lock icon in suffix
+- **onChanged**, **onSubmit**, **onFocusChanged**, **onTap** — interaction callbacks
+- **controller**, **focusNode** — text and focus management (caller-owned if supplied)
+- **keyboardType**, **textInputAction**, **inputFormatters**, **maxLength**, **autofocus**, **textCapitalization**, **autocorrect**, **enableSuggestions** — standard EditableText passthroughs
+- **shortcut** (Set<LogicalKeyboardKey>?, optional) — keyboard shortcut badge (display-only, hidden on mobile)
+- **padding** (EdgeInsets?, optional) — custom padding; defaults to spacing tokens
+- **helpTitleText**, **helpContentText** (optional) — help affordance tooltip
 
 ---
 
-## Dependencies and Blockers
+## Key Invariants
 
-### Blocker: Material-Free TextSelectionControls
-
-The SDK's `EditableText` widget requires a concrete `TextSelectionControls` implementation to handle:
-- Text selection handles (mobile draggable endpoints)
-- Selection toolbar (cut/copy/paste buttons)
-- Desktop toolbar positioning and button layout
-
-**Current state**: Material provides `MaterialTextSelectionControls` and Cupertino provides `CupertinoTextSelectionControls`. Neither can be imported in layrz_ui.
-
-**Solution required**: Implement a custom, Material-free `LayrzTextSelectionControls` class.
-
-**Available SDK building blocks**:
-- `RawMagnifier` — a magnifying glass widget that shows enlarged selection area during dragging (useful for mobile).
-- `SystemContextMenu` — native system context menu (cut/copy/paste) for platforms that support it (e.g., Android 11+).
-
-**Status**: BLOCKING. LayrzTextInput cannot proceed to implementation until this is available.
-
-### Dependency: LayrzTooltip (M2)
-
-The help affordance uses the tooltip component to render `helpTitleText` and `helpContentText`. LayrzTooltip must be available in M2.
-
-**Status**: Blocking, but M2 precedes M3 in the roadmap.
-
-### Dependency: LayrzThemeData
-
-Text styling (font family, size, weight, color in normal/focused/disabled states) comes from `LayrzThemeData`. The theme must be in place before styling can be implemented.
-
-**Status**: M1 work, completed.
+- **Label or hint is mandatory** — at least one of `labelText` or `hintText` must be non-null (debug assertion)
+- **Slot exclusivity** — at most one of three forms per slot; assertion enforced in debug mode
+- **Read-only lock icon** — always appears in the suffix when `readOnly: true`, coexisting with caller-supplied suffixes
+- **Error text is single-line** — multiple errors are joined with `", "` (comma-space), not rendered as a bulleted list
+- **Error icon coexists** — the error `!` icon is independent and always appears if `errors` is non-empty
+- **Shortcut is display-only** — keyboard shortcuts badge is rendered but does not bind key events
+- **Single-line only** — `maxLines` is always 1; multiline textarea is separate component (`LayrzTextAreaInput`)
+- **Geometry is byte-identical** — border width, padding, height, radius are identical in all six states (D15)
+- **Selection overlay is invisible** — caret, selection via keyboard, and Ctrl+A/Ctrl+C work; touch handles and toolbar are DESIGN-74 scope
 
 ---
 
-## Design Reference Gap
+## Dependencies
 
-**CRITICAL**: The visual design of LayrzTextInput **diverges from ThemedTextInput** per internal design review meetings and is not captured in any linked artefact. This gap is a blocker for the entire input family, since every other input composes LayrzTextInput and inherits its chrome.
-
-**Required before implementation**: A design reference (Figma file, annotated mockup, or design spec) must define:
-
-- Label positioning, typography, and spacing
-- Placeholder text styling (color, font, opacity rules for light/dark themes)
-- Prefix/suffix icon sizing and spacing
-- Focus state appearance (border, shadow, background change)
-- Hover state appearance (if any, for desktop)
-- Error state appearance (e.g., red border, error icon, error text color)
-- Disabled state appearance (opacity, color desaturation, cursor handling)
-- Help affordance icon (location, size, visibility rules)
-- Padding and overall field dimensions
-- Light and dark theme variants
-
-Without this, implementation will guess at design decisions, leading to rework.
+- **M1 Theme System** (`LayrzTheme`, `LayrzThemeData`, `LayrzTokens`)
+- **M2 Tooltips** (`LayrzTooltip`) — for help affordances
+- **layrz_icons** (^1.1.1) — for error and lock icons
+- **Flutter 3.47+** — `EditableText` and widget state API
 
 ---
 
-## Open Questions
+## Usage Examples
 
-The following decisions are not yet made and must be resolved before implementation.
+### Basic with Label
 
-### 1. Error Display Integration
+```dart
+LayrzTextInput(
+  labelText: 'Email',
+  hintText: 'user@example.com',
+  keyboardType: TextInputType.emailAddress,
+  onChanged: (value) => setState(() => email = value),
+)
+```
 
-- Is error display integrated into LayrzTextInput itself, or does it delegate to a companion `LayrzFieldError` component?
-- If delegated, does LayrzFieldError sit below LayrzTextInput, or does the caller wrap both?
-- Is there a color-coded error indicator (e.g., red border when errors exist)?
+### Search with Hint Only (No Label)
 
-### 2. Help Affordance Placement and Behavior
+```dart
+LayrzTextInput(
+  hintText: 'Search...',
+  prefixIcon: LayrzIcons.solarOutlineSearch,
+  onChanged: (value) => setState(() => query = value),
+)
+```
 
-- Does the help icon (showing helpTitleText and helpContentText) appear always, only when help text is supplied, or only on focus?
-- Does it occupy the suffix slot or sit beside a caller-supplied suffix? If both are present, what is the precedence?
-- Is the help affordance a separate clickable/hoverable element, or is it integrated with the suffix?
+### With Label Icon and Required Flag
 
-### 3. Additional EditableText Passthroughs
+```dart
+LayrzTextInput(
+  labelText: 'Username',
+  labelIcon: LayrzIcons.solarOutlinePerson,
+  isRequired: true,
+  errors: username.isEmpty ? ['Username is required'] : [],
+  onChanged: (value) => setState(() => username = value),
+)
+```
 
-- Are there other `EditableText` constructor parameters worth exposing (e.g., `minLines`, `strutStyle`, `showCursor`, `cursorColor`, `cursorWidth`, `cursorRadius`)?
-- Should the widget expose `style` and `textAlign` parameters, or are these locked to theme-derived values?
+### Read-Only (Picker Style)
 
-### 4. Disabled vs. ReadOnly Semantics
+```dart
+LayrzTextInput(
+  labelText: 'Date',
+  readOnly: true,
+  controller: TextEditingController(text: selectedDate?.toString() ?? ''),
+  onTap: () => _showDatePicker(),  // Opens date picker
+)
+```
 
-- Is `disabled` visually distinct from `readOnly` in all states (focus, hover, text selection)?
-- Does `disabled` prevent focus entirely, or does it allow focus but block input?
-- Are both states required, or can one subsume the other?
+### Disabled Field
 
-### 5. Validation Callback Return Value
+```dart
+LayrzTextInput(
+  labelText: 'Locked Field',
+  disabled: true,
+  controller: TextEditingController(text: 'This field is disabled'),
+)
+```
 
-- The current contract suggests `validator: bool Function(String)?`, returning true/false. Is this the right contract, or should it return an optional error message string instead (more flexible)?
+### With Error Messages
+
+```dart
+LayrzTextInput(
+  labelText: 'Password',
+  isRequired: true,
+  obscureText: true,
+  errors: _validatePassword(password),  // Returns ['too short', 'no capitals'] → joins as 'too short, no capitals'
+  onChanged: (value) => setState(() => password = value),
+)
+```
 
 ---
 
-## Implementation Roadmap
+## Architectural Role
 
-1. **M1 (Foundation)**: Design reference and LayrzThemeData must be finalized.
-2. **M2 (Core primitives)**: Implement Material-free `TextSelectionControls` and ship LayrzTooltip.
-3. **M3 (Inputs)**: Implement LayrzTextInput, resolve all open questions, and ship.
-4. **M3 continuation**: Implement LayrzNumberInput, LayrzPasswordInput, LayrzCheckboxInput, LayrzRadioInput on top of LayrzTextInput.
-5. **M4 (Pickers)**: Implement picker inputs (LayrzDateInput, LayrzColorInput, LayrzEmojiInput, etc.) as read-only LayrzTextInput with selection dialogs.
+`LayrzTextInput` is the foundational input component. All concrete input types compose it, ensuring visual and behavioral consistency across the entire input family.
 
 ---
 
-**Last updated**: 2026-08-13  
-**Related documents**: [`Input Contract`](Input-Contract), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Flutter 347 Audit`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/flutter-347-audit.md)
+**Last updated**: 2026-08-18  
+**Related documents**: [`Input Contract`](Input-Contract), [`Milestone 2`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/milestone-2.md), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Decisions (D32, D33, D34)`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md)
