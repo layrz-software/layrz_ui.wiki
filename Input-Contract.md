@@ -265,6 +265,10 @@ class LayrzTextInput extends StatefulWidget {
 - **padding** uses spacing tokens from the design-tokens document by default.
 - Customizable per-field.
 
+### Layout in Rows
+
+When laying out inputs side-by-side in a `Row`, use `CrossAxisAlignment.start` on the Row. Inputs with error messages or labels are taller than those without, and the default `CrossAxisAlignment.center` alignment will misalign field boxes across the row and prevent error messages from hanging cleanly below. With `CrossAxisAlignment.start`, all field boxes sit on the same line regardless of label or error message height.
+
 ### Value Display and Formatting
 
 Concrete inputs compose `LayrzTextInput` and supply display text through the controller. Any visual affordance (color swatch, avatar thumbnail, icon preview) is rendered through the existing prefix widget parameter.
