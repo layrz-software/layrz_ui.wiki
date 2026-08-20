@@ -70,11 +70,6 @@ class LayrzTimeInput extends LayrzTextInput {
   /// By default, selected hour/minute spinners blink; set to true to disable.
   final bool disableBlink;
 
-  /// Whether the input uses dense vertical spacing.
-  /// 
-  /// Similar to Material's dense inputs; reduces padding and height.
-  final bool dense;
-
   // ... inherited from LayrzTextInput
 }
 ```
@@ -84,10 +79,7 @@ class LayrzTimeInput extends LayrzTextInput {
 1. **Time format control**: `use24HourFormat` flag and optional `timePattern` override.
    - Defaults to 12-hour with AM/PM; caller can switch to 24-hour.
 
-2. **Dense mode**: `dense` flag for compact rendering.
-   - Standard Material concept; may not align with layrz_ui's design system. Open question.
-
-3. **Spinner animation**: `disableBlink` disables the visual feedback on selected spinners.
+2. **Spinner animation**: `disableBlink` disables the visual feedback on selected spinners.
    - Implementation detail of the time picker UI; may not carry to layrz_ui design.
 
 ---
@@ -124,7 +116,6 @@ class ThemedTimePicker extends StatefulWidget {
   final List<String> errors;
   final bool hideDetails;
   final EdgeInsets? padding;
-  final bool dense;
   final bool disabled;
 
   // Time format
@@ -145,7 +136,6 @@ class ThemedTimePicker extends StatefulWidget {
 **Notes**:
 - `pattern` is optional; defaults are applied based on `use24HourFormat`.
 - Color parameters are Material-specific and will not carry forward.
-- `dense` is a Material concept and may not align with layrz_ui design. Review needed.
 
 ---
 
@@ -168,10 +158,7 @@ class ThemedTimePicker extends StatefulWidget {
 
 ## Open Questions
 
-1. **Dense mode**: Is `dense` a layrz_ui design concept, or Material-specific?
-   - If kept, how does it interact with spacing tokens from M1?
-
-2. **Time picker UI**: What is the visual design of the time picker?
+1. **Time picker UI**: What is the visual design of the time picker?
    - Spinners (iOS-style)?
    - Increment/decrement buttons with direct input?
    - Analog clock face?

@@ -169,7 +169,6 @@ class ThemedColorPicker extends StatefulWidget {
   final List<String> errors;
   final bool hideDetails;
   final EdgeInsets? padding;
-  final bool dense;
   final String? placeholder;
   final String saveText;      // "OK"
   final String cancelText;    // "Cancel"
@@ -182,7 +181,7 @@ class ThemedColorPicker extends StatefulWidget {
 Differences for layrz_ui:
 - Remove all Material-specific color/focus/splash parameters.
 - Inherit from base `LayrzTextInput` contract rather than re-declare shared parameters.
-- Drop `dense` parameter (covered by field sizing in theme tokens).
+- `dense` parameter is not supported (removed from the entire input family; see decision D47).
 - Remove `customChild` (M1 foundation does not support arbitrary wrapping).
 
 ---

@@ -250,25 +250,16 @@ class LayrzTextInput extends StatefulWidget {
 class LayrzTextInput extends StatefulWidget {
   /// Padding applied inside the input field around the text and slots.
   /// 
-  /// When null, defaults to:
-  /// - Horizontal: `sp10` (all states)
-  /// - Vertical: `sp10` (normal mode) or `sp6` (dense mode)
+  /// When null, defaults to `pd2` (8 logical pixels on all sides).
   /// Can be overridden per-field to support custom layouts.
   final EdgeInsets? padding;
-
-  /// Whether the input field uses a compact (dense) layout.
-  /// 
-  /// Affects only the vertical padding; does not change content height.
-  /// When true, vertical padding is reduced to `sp6`; when false (default), `sp10`.
-  final bool dense;
 
   // ...
 }
 ```
 
-- **padding** uses spacing tokens from the design-tokens document by default.
-- **dense** only affects padding, not content height. Dense and normal fields differ in total height, but two fields of the same density always match.
-- Customizable per-field.
+- **padding** uses spacing tokens from the design-tokens document by default (`pd2`, 8 logical pixels uniformly).
+- Customizable per-field via the `padding` parameter.
 
 ### Layout in Rows
 
@@ -314,7 +305,7 @@ This table is **illustrative** of the pattern, not the complete catalogue. See [
 
 ### M1 Spacing Tokens
 
-All default padding and inner spacing come from the M1 spacing token system. See the [design-tokens document](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md) for token definitions (sp4, sp6, sp8, sp10, sp12, sp14, sp16, sp20, sp24, sp28, sp32, sp36, sp40, sp44, sp48).
+All default padding and inner spacing come from the spacing and radius token systems. The spacing tokens use five semantic levels: `sp1` (4px), `sp2` (8px), `sp3` (16px), `sp4` (24px), `sp5` (32px). The radius tokens follow the same five-level model: `r1` (4px), `r2` (8px), `r3` (16px), `r4` (24px), `r5` (32px). See the [design-tokens document](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md) for detailed token specifications.
 
 **Impact**: Spacing is consistent across all inputs and customizable from the theme.
 
@@ -355,11 +346,11 @@ See the [flutter-347-audit document](https://github.com/goldenm-software/layrz_u
 - **Focus preserves fill** — focus only changes the border to primary; fill stays `surface2` (not elevated to `surface`)
 - **Read-only is rest + lock icon** — uses the rest state fill and transparent border, with a lock icon in the suffix
 - **Disabled darkens text to fg4** and uses transparent border to signal permanent non-editability
-- **All borders are solid** — all six states use solid borders with constant width (1.5px) and radius (r10)
+- **All borders are solid** — all six states use solid borders with constant width (1.5px) and radius (`r2`, 8 logical pixels)
 - **Transparency creates invisible borders** — states without a border color use transparent Color(0x00000000) to maintain constant geometry
 - **Error state** has danger colours on both fill and border
 - **Light mode only** — dark theme variants are out of scope (decision D7)
-- **Fixed content height** — padding is separate from content height; `dense` mode only reduces padding, not content height
+- **Fixed content height** — padding is separate from content height; all inputs use the same default padding (`pd2`, 8 logical pixels uniformly)
 
 ---
 

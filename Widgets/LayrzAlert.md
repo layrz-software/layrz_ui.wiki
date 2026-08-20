@@ -71,7 +71,7 @@ class LayrzAlert extends StatelessWidget {
   /// The custom icon glyph, used only when [type] is [LayrzAlertType.custom].
   ///
   /// If [type] is not custom, this parameter is ignored.
-  /// If null and [type] is custom, defaults to [LayrzIcons.solarOutlineInfoSquare].
+  /// If null and [type] is custom, defaults to [MdiIcons.informationBoxOutline].
   final IconData? icon;
 
   /// The size of the icon glyph.
@@ -120,33 +120,33 @@ Semantic type classification that determines the alert's accent color and icon:
 enum LayrzAlertType {
   /// Informational semantic type — use `tokens.colors.info` for neutral messages.
   ///
-  /// Associated icon: [LayrzIcons.solarOutlineInfoSquare].
+  /// Associated icon: [MdiIcons.informationBoxOutline].
   info,
 
   /// Success semantic type — use `tokens.colors.success` for positive/affirmative messages.
   ///
-  /// Associated icon: [LayrzIcons.solarOutlineCheckSquare].
+  /// Associated icon: [MdiIcons.checkboxOutline].
   success,
 
   /// Warning semantic type — use `tokens.colors.warning` for cautionary messages.
   ///
-  /// Associated icon: [LayrzIcons.solarOutlineDangerSquare].
+  /// Associated icon: [MdiIcons.alertBoxOutline].
   warning,
 
   /// Danger semantic type — use `tokens.colors.danger` for destructive/critical messages.
   ///
-  /// Associated icon: [LayrzIcons.solarOutlineCloseSquare].
+  /// Associated icon: [MdiIcons.closeCircleOutline].
   danger,
 
   /// Contextual semantic type — use `tokens.colors.contextual` for context-dependent messages.
   ///
-  /// Associated icon: [LayrzIcons.solarOutlineMenuDotsSquare].
+  /// Associated icon: [MdiIcons.dotsSquare].
   context,
 
   /// Custom type — use explicit `icon` and `color` values from the [LayrzAlert] constructor.
   ///
   /// The `color` and `icon` parameters are only honoured when `type == custom`.
-  /// Defaults to `tokens.colors.primary` and [LayrzIcons.solarOutlineInfoSquare] if
+  /// Defaults to `tokens.colors.primary` and [MdiIcons.informationBoxOutline] if
   /// `color` and `icon` are null, respectively.
   custom,
 }
@@ -154,11 +154,11 @@ enum LayrzAlertType {
 
 | Type | Token Color | Icon | Use Case |
 |---|---|---|---|
-| **info** | `tokens.colors.info` (blue) | `solarOutlineInfoSquare` | Neutral, informational messages |
-| **success** | `tokens.colors.success` (green) | `solarOutlineCheckSquare` | Confirmation, successful operations |
-| **warning** | `tokens.colors.warning` (orange) | `solarOutlineDangerSquare` | Cautionary, attention-needed messages |
-| **danger** | `tokens.colors.danger` (red) | `solarOutlineCloseSquare` | Critical, destructive, error messages |
-| **context** | `tokens.colors.contextual` | `solarOutlineMenuDotsSquare` | Context-dependent, custom application logic |
+| **info** | `tokens.colors.info` (blue) | `informationBoxOutline` | Neutral, informational messages |
+| **success** | `tokens.colors.success` (green) | `checkboxOutline` | Confirmation, successful operations |
+| **warning** | `tokens.colors.warning` (orange) | `alertBoxOutline` | Cautionary, attention-needed messages |
+| **danger** | `tokens.colors.danger` (red) | `closeCircleOutline` | Critical, destructive, error messages |
+| **context** | `tokens.colors.contextual` | `dotsSquare` | Context-dependent, custom application logic |
 | **custom** | Provided via `color` parameter | Provided via `icon` parameter | Any other semantic meaning |
 
 ---
@@ -212,7 +212,7 @@ A row split into two vertical panels with equal heights:
 - **Right panel**: neutral surface background with title and description
 - **Border**: drawn via `foregroundDecoration` over both panels to avoid antialiasing seams
 
-Both panels use `tokens.spacing.sp16` padding.
+Both panels use `tokens.spacing.sp3` padding (16 logical pixels).
 
 ```
 ┌────────────┬────────────────────────┐
@@ -303,11 +303,11 @@ In this example, the alert becomes interactive and provides visual feedback (lif
 
 | Property | Value |
 |---|---|
-| **Container padding** | `tokens.spacing.sp16` (16 logical pixels all sides) |
-| **Border radius** | `tokens.radius.r12` (12 logical pixels) |
+| **Container padding** | `tokens.spacing.sp3` (16 logical pixels all sides) |
+| **Border radius** | `tokens.radius.r3` (16 logical pixels) |
 | **Icon glyph size** | `kLayrzAlertFilledIconSize` = 25.0 logical pixels |
 | **Gap between panels** | Integrated into split-panel layout |
-| **Gap between title and description** | `tokens.spacing.sp4` (4 logical pixels) |
+| **Gap between title and description** | `tokens.spacing.sp1` (4 logical pixels) |
 | **Max description lines** | `maxLines` parameter (default 3) |
 
 **No fixed heights on text:** Title and description elements have no explicit height constraints, allowing them to scale with the system font size (WCAG 1.4.4, AAA).
@@ -364,7 +364,7 @@ class LayrzAlertIcon extends StatelessWidget {
   /// The icon glyph, used only when [type] is [LayrzAlertType.custom].
   ///
   /// If null and [type] is [LayrzAlertType.custom], defaults to
-  /// [LayrzIcons.solarOutlineInfoSquare]. Ignored for non-custom types.
+  /// [MdiIcons.informationBoxOutline]. Ignored for non-custom types.
   final IconData? icon;
 
   /// Creates a [LayrzAlertIcon].
@@ -394,7 +394,7 @@ LayrzAlertIcon(
 LayrzAlertIcon(
   type: LayrzAlertType.custom,
   color: Colors.purple,
-  icon: LayrzIcons.solarOutlineHeartLinear,
+  icon: MdiIcons.heart,
 )
 ```
 
@@ -479,7 +479,7 @@ LayrzAlert(
   title: 'Custom Alert',
   description: 'Using a custom color and icon.',
   color: Colors.purple,
-  icon: LayrzIcons.solarOutlineHeartLinear,
+  icon: MdiIcons.heart,
 )
 ```
 
@@ -536,7 +536,7 @@ Choose the alert style based on the context where it appears:
 
 - **M1 Theme System** (`LayrzTheme`, `LayrzThemeData`, `LayrzTokens`) — colors, typography, spacing, radius, and border tokens
 - **Flutter primitives** (`Container`, `Row`, `Column`, `Icon`, `Text`, `ClipRRect`) — from `package:flutter/widgets.dart`
-- **layrz_icons** (^2.0.0) — icon constants (bare `IconData`, not wrapped)
+- **flutter_material_design_icons** (^3.1.0) — icon constants (bare `IconData`, not wrapped)
 
 ---
 

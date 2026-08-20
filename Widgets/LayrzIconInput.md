@@ -36,6 +36,8 @@ Icons come from the `layrz_icons` package (version 1.1.0), which is verified cle
 7. Solar Broken
 8. Solar Linear
 
+**Note**: While the rest of the layrz_ui design system renders icons from `flutter_material_design_icons` (as `MdiIcons.*`), `LayrzIconInput` is intentionally built to browse and select from the `layrz_icons` Solar set. This is a deliberate design choice; the widget's purpose is to provide access to the full Solar icon catalogue for advanced use cases requiring broader icon variety.
+
 ### Composition
 
 `LayrzIconInput` is a thin wrapper over `LayrzTextInput` configured as read-only. It follows the input family pattern (see [`Input Contract`](Input-Contract)).
@@ -153,7 +155,6 @@ class ThemedIconPicker extends StatefulWidget {
   final List<String> errors;
   final bool hideDetails;
   final EdgeInsets? padding;
-  final bool dense;
   final bool isRequired;
   final FocusNode? focusNode;
   final Map<String, String> translations;
@@ -167,7 +168,7 @@ class ThemedIconPicker extends StatefulWidget {
 Differences for layrz_ui:
 - Remove all Material-specific color/focus/splash parameters.
 - Inherit from base `LayrzTextInput` contract rather than re-declare shared parameters.
-- Drop `dense` and `isRequired` parameters.
+- `dense` is not supported (removed from the entire input family; see decision D47); drop `isRequired` parameter.
 - Remove `customChild` (M1 foundation does not support arbitrary wrapping).
 
 ---

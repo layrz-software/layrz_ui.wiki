@@ -145,7 +145,6 @@ class ThemedEmojiPicker extends StatefulWidget {
   final List<String> errors;
   final bool hideDetails;
   final EdgeInsets? padding;
-  final bool dense;
   final bool isRequired;
   final FocusNode? focusNode;
   final VoidCallback? onSubmitted;
@@ -163,7 +162,7 @@ class ThemedEmojiPicker extends StatefulWidget {
 Differences for layrz_ui:
 - Remove all Material-specific color/focus/splash parameters.
 - Inherit from base `LayrzTextInput` contract rather than re-declare shared parameters.
-- Drop `dense`, `isRequired`, `readonly`, `maxLines`, `buttomSize`, and `onSubmitted` (not applicable for emoji picker).
+- `dense` is not supported (removed from the entire input family; see decision D47); drop `isRequired`, `readonly`, `maxLines`, `buttomSize`, and `onSubmitted` (not applicable for emoji picker).
 - Remove `customChild` (M1 foundation does not support arbitrary wrapping).
 
 ---

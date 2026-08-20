@@ -124,8 +124,8 @@ final customTheme = theme.copyWith(
 |--------|------|----------|
 | `colors` | `LayrzColorTokens` | Brand, surface, foreground, semantic, and structural colors |
 | `typography` | `LayrzTextTheme` | Five text styles (display, headline, title, body, label) |
-| `spacing` | `LayrzSpacingTokens` | Base unit (8px) plus 15 predefined values (sp4, sp6, ..., sp48) |
-| `radius` | `LayrzRadiusTokens` | Base unit (8px) plus 8 predefined values (r8, r10, ..., r24, full) |
+| `spacing` | `LayrzSpacingTokens` | Five semantic levels (sp1–sp5: 4, 8, 16, 24, 32 logical pixels) plus derived `pdN`/`mgN` getters |
+| `radius` | `LayrzRadiusTokens` | Five semantic levels (r1–r5: 4, 8, 16, 24, 32 logical pixels) plus `full` (999, pill), derived `brN` getters, and `innerRadius()` |
 | `shadow` | `LayrzShadowTokens` | Elevation levels 0–5 with computed blur and opacity |
 | `border` | `LayrzBorderTokens` | Stroke widths and pre-built border sides |
 | `motion` | `LayrzMotionTokens` | Durations and easing curves for animations |
@@ -159,7 +159,7 @@ class MyCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(context.theme.borderRadius),
         boxShadow: context.tokens.shadow.elevation1,
       ),
-      padding: EdgeInsets.all(context.tokens.spacing.sp16),
+      padding: context.tokens.spacing.pd3,  // sp3 = 16 logical pixels
       child: Text(
         'Card content',
         style: context.theme.textStyle,
@@ -209,7 +209,7 @@ See [`LayrzTokenizer`](LayrzTokenizer) for all available shortcuts.
 | `warningColor` | `Color` | `tokens.colors.warning` |
 | `textTheme` | `LayrzTextTheme` | `tokens.typography` |
 | `textStyle` | `TextStyle` | `tokens.typography.body` |
-| `borderRadius` | `double` | `tokens.radius.base` (8.0 pixels) |
+| `borderRadius` | `double` | `tokens.radius.r2` (8.0 pixels) — deprecated getter; use `tokens.radius.br2` for `BorderRadius` directly |
 | `iconTheme` | `IconThemeData` | The icon theme (color, size) |
 
 New code should access `tokens` directly. These getters exist to prevent breaking existing call sites.
@@ -237,11 +237,11 @@ The theme provides five core text styles via `tokens.typography`. Each style ser
 
 | Style | Size | Weight | Use Case |
 |-------|------|--------|----------|
-| `display` | 45px | w800 | Hero text and splash screens |
-| `headline` | 28px | w700 | Page-level headings |
-| `title` | 16px | w600 | Dialog and card titles |
-| `body` | 14px | w400 | Body text and reading passages |
-| `label` | 12px | w300 | Labels, buttons, tooltips, badges |
+| `display` | 40px | w700 | Hero text and splash screens |
+| `headline` | 24px | w600 | Page-level headings |
+| `title` | 20px | w600 | Dialog and card titles |
+| `body` | 16px | w400 | Body text and reading passages |
+| `label` | 14px | w400 | Labels, buttons, tooltips, badges |
 
 ```dart
 Text(

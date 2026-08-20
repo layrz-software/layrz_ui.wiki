@@ -45,7 +45,7 @@ const LayrzChipGroup({
 
 - **`chips`** (List<LayrzChip>, required) — The list of chips to display.
 - **`behavior`** (LayrzChipGroupBehavior, default `.none`) — Layout behavior for overflow handling.
-- **`spacing`** (double?, default null) — Space between each chip in logical pixels. When null, defaults to `tokens.spacing.base`. Pass 0 for no spacing; pass any other value to override.
+- **`spacing`** (double?, default null) — Space between each chip in logical pixels. When null, defaults to `tokens.spacing.sp2` (8 logical pixels). Pass 0 for no spacing; pass any other value to override.
 - **`alignment`** (Alignment, default `Alignment.centerLeft`) — Horizontal and vertical alignment of the chips. Only honored by `.none` behavior; `.compact` ignores this parameter.
 
 ---
@@ -133,7 +133,7 @@ If all five chips do not fit within 300 logical pixels, the visible chips are sh
 ```dart
 LayrzChipGroup(
   chips: [...],
-  spacing: 12,  // Override default tokens.spacing.base
+  spacing: 12,  // Override default tokens.spacing.sp2
   behavior: LayrzChipGroupBehavior.none,
 )
 ```

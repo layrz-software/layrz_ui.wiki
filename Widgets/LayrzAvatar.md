@@ -1,6 +1,6 @@
 # LayrzAvatar
 
-A static display component that renders a user avatar in one of five forms: image (URL or base64), icon, emoji, or initials generated from a name. The avatar is always a rounded box using the `r12` radius token, consistent with `LayrzCard` and `LayrzAlert`, and carries a fixed `tokens.shadow.compact1` drop shadow in all render modes.
+A static display component that renders a user avatar in one of five forms: image (URL or base64), icon, emoji, or initials generated from a name. The avatar is always a rounded box using the `r3` radius token (16 logical pixels), consistent with `LayrzCard` and `LayrzAlert`, and carries a fixed `tokens.shadow.compact1` drop shadow in all render modes.
 
 **Metadata**  
 Mirrors: `ThemedAvatar` (layrz_theme)  
@@ -30,7 +30,7 @@ The avatar resolves what to display using a strict fallback order:
 - **Multiple render modes**: Image (URL/base64), icon, emoji, or initials — all from a single `LayrzAvatarSource`.
 - **Smart fallback**: Falls through gracefully when the source is null.
 - **Fixed sizing**: A single `size` parameter defines both width and height.
-- **Consistent rounding**: Always a rounded box using the `r12` radius token, matching other surface components.
+- **Consistent rounding**: Always a rounded box using the `r3` radius token (16 logical pixels), matching other surface components.
 - **Color-aware text**: Text color (for initials and emoji) is automatically contrasted against the background for readability.
 - **Fixed drop shadow**: Every avatar carries a fixed `tokens.shadow.compact1` drop shadow in all modes. This shadow is intentionally not configurable.
 - **No layrz_sdk dependency**: The component is fully self-contained with a native sealed hierarchy `LayrzAvatarSource`.
@@ -165,7 +165,7 @@ const LayrzAvatar.icon({
 });
 ```
 
-- **icon**: The `IconData` to display (e.g., from `LayrzIcons.*` or Flutter's icon libraries).
+- **icon**: The `IconData` to display (e.g., from `MdiIcons` / flutter_material_design_icons or other icon libraries).
 - **Color**: Defaults to the primary token color.
 - **Icon size**: 70% of `size`.
 
@@ -231,7 +231,7 @@ The initials algorithm (when falling back to text):
 ## Sizing and Styling
 
 - **Size**: A single `size` parameter (default 40) defines both width and height.
-- **Shape**: Always a rounded box using the `r12` radius token, consistent with `LayrzCard`, `LayrzAlert`, and the dropdown panel.
+- **Shape**: Always a rounded box using the `r3` radius token (16 logical pixels), consistent with `LayrzCard`, `LayrzAlert`, and the dropdown panel.
 - **Background color**: Defaults to the primary token color when null. For images, always white to ensure visibility when the source has transparency.
 - **Text color** (for initials/icons): Automatically contrasted against the background using a luminance heuristic — black text for light backgrounds, white text for dark backgrounds.
 - **Fixed drop shadow**: Every avatar carries `tokens.shadow.compact1` as a fixed drop shadow in all render modes (initials, icon, emoji, URL/base64 image). This is the small-component shadow ramp used by `LayrzButton`, chosen because a soft low-offset shadow disappears at avatar sizes; compact shadows provide clear separation at 40px width. **This shadow is intentionally not configurable** — it is part of the avatar's baseline visual treatment.
@@ -290,7 +290,7 @@ LayrzAvatar(
 
 ```dart
 LayrzAvatar(
-  source: LayrzAvatarIcon(LayrzIcons.solarOutlineCheckCircle),
+  source: LayrzAvatarIcon(MdiIcons.checkCircleOutline),
   size: 40,
   color: context.tokens.colors.success,
 )
@@ -300,7 +300,7 @@ Or using the named constructor:
 
 ```dart
 LayrzAvatar.icon(
-  icon: LayrzIcons.solarOutlineCheckCircle,
+  icon: MdiIcons.checkCircleOutline,
   size: 40,
   color: context.tokens.colors.success,
 )

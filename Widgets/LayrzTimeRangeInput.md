@@ -71,9 +71,6 @@ class LayrzTimeRangeInput extends LayrzTextInput {
   /// Default: `%H:%M` (24-hour) or `%I:%M %p` (12-hour).
   final String? timePattern;
 
-  /// Whether the input uses dense vertical spacing.
-  final bool dense;
-
   /// Whether to disable the blinking animation in the time picker spinners.
   final bool disableBlink;
 
@@ -126,7 +123,6 @@ class ThemedTimeRangePicker extends StatefulWidget {
   final List<String> errors;
   final bool hideDetails;
   final EdgeInsets? padding;
-  final bool dense;
   final bool disabled;
 
   // Time format
@@ -191,9 +187,7 @@ class ThemedTimeRangePicker extends StatefulWidget {
 
 6. **Reverse range selection**: Allow picking end time first, then start time?
 
-7. **Dense mode**: Same as LayrzTimeInput—is this a layrz_ui concept?
-
-8. **Disabled state**: Is `disabled` distinct from `readOnly`?
+7. **Disabled state**: Is `disabled` distinct from `readOnly`?
 
 ---
 

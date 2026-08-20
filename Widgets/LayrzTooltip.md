@@ -100,9 +100,9 @@ The tooltip surface is standardized with the following fixed properties:
 | **Background color** | `tokens.colors.fg1` |
 | **Text color** | `tokens.colors.background` |
 | **Text style** | `tokens.typography.label` |
-| **Horizontal padding** | `tokens.spacing.sp12` |
-| **Vertical padding** | `tokens.spacing.sp6` |
-| **Border radius** | `tokens.radius.r8` |
+| **Horizontal padding** | `tokens.spacing.sp3` (16 logical pixels) |
+| **Vertical padding** | `tokens.spacing.sp2` (8 logical pixels) |
+| **Border radius** | `tokens.radius.r2` (8 logical pixels) |
 | **Max width** | 80% of viewport width |
 
 **Why surface styling is fixed:** Allowing caller-configurable colors would fragment the visual language across the application. Centralizing the surface appearance ensures all tooltips read as one system. Callers needing different text styling (bold, colored spans, etc.) use `contentRichText` with per-span style overrides; the surface background and text base color remain constant.
@@ -350,7 +350,7 @@ LayrzTooltip(
 LayrzTooltip(
   position: LayrzTooltipPosition.top,
   contentText: 'More information',
-  child: Icon(LayrzIcons.solarOutlineInfoSquare),
+  child: Icon(MdiIcons.informationBoxOutline),
 )
 ```
 

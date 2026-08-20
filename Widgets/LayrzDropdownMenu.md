@@ -269,7 +269,7 @@ Interaction states (hovered, pressed, focused) change color and background only 
 Six convenience factory constructors preset the icon and semantic colour to match common action semantics. Each factory takes the same parameters as the main constructor (with icon and color optional for override), plus `enabled`, `shortcut`, and `key`.
 
 #### `.save()`
-Preset: icon `solarOutlineInboxIn`, color `tokens.colors.success`
+Preset: icon `contentSaveOutline`, color `tokens.colors.success`
 ```dart
 LayrzDropdownEntry.save(
   labelText: 'Save',
@@ -278,7 +278,7 @@ LayrzDropdownEntry.save(
 ```
 
 #### `.cancel()`
-Preset: icon `solarOutlineCloseSquare`, color `tokens.colors.danger`
+Preset: icon `closeCircleOutline`, color `tokens.colors.danger`
 ```dart
 LayrzDropdownEntry.cancel(
   labelText: 'Cancel',
@@ -287,7 +287,7 @@ LayrzDropdownEntry.cancel(
 ```
 
 #### `.info()`
-Preset: icon `solarOutlineInfoSquare`, color `tokens.colors.info`
+Preset: icon `informationBoxOutline`, color `tokens.colors.info`
 ```dart
 LayrzDropdownEntry.info(
   labelText: 'Information',
@@ -296,7 +296,7 @@ LayrzDropdownEntry.info(
 ```
 
 #### `.show()`
-Preset: icon `solarOutlineEyeScan`, color `tokens.colors.info`
+Preset: icon `eyeOutline`, color `tokens.colors.info`
 ```dart
 LayrzDropdownEntry.show(
   labelText: 'Show Details',
@@ -305,7 +305,7 @@ LayrzDropdownEntry.show(
 ```
 
 #### `.edit()`
-Preset: icon `solarOutlinePenNewSquare`, color `tokens.colors.warning`
+Preset: icon `pencilOutline`, color `tokens.colors.warning`
 ```dart
 LayrzDropdownEntry.edit(
   labelText: 'Edit',
@@ -314,7 +314,7 @@ LayrzDropdownEntry.edit(
 ```
 
 #### `.delete()`
-Preset: icon `solarOutlineTrashBinMinimalisticN2`, color `tokens.colors.danger`
+Preset: icon `trashCanOutline`, color `tokens.colors.danger`
 ```dart
 LayrzDropdownEntry.delete(
   labelText: 'Delete',
@@ -326,7 +326,7 @@ All factories allow icon and color to be overridden if needed:
 ```dart
 LayrzDropdownEntry.save(
   labelText: 'Export',
-  icon: LayrzIcons.solarOutlineDownloadMinimalistic,  // override
+  icon: MdiIcons.download,  // override
   onTap: () { /* ... */ },
 )
 ```
@@ -429,12 +429,12 @@ LayrzDropdownMenu(
   items: [
     LayrzDropdownEntry(
       labelText: 'Edit',
-      icon: LayrzIcons.solarPenNewSquare,
+      icon: MdiIcons.pencilOutline,
       onTap: () => _editItem(),
     ),
     LayrzDropdownEntry(
       labelText: 'Delete',
-      icon: LayrzIcons.solarTrash,
+      icon: MdiIcons.trashCanOutline,
       color: context.tokens.colors.danger,
       onTap: () => _deleteItem(),
     ),
@@ -455,12 +455,12 @@ LayrzDropdownMenu(
     LayrzDropdownEntry(
       labelText: 'Compact View',
       onTap: () => _setViewMode(ViewMode.compact),
-      icon: LayrzIcons.solarColumnRowsSmall,
+      icon: MdiIcons.formatColumns,
     ),
     LayrzDropdownEntry(
       labelText: 'Detailed View',
       onTap: () => _setViewMode(ViewMode.detailed),
-      icon: LayrzIcons.solarColumnRowsLarge,
+      icon: MdiIcons.formatColumns,
     ),
     LayrzDropdownLabel(labelText: 'Sort'),
     LayrzDropdownEntry(
@@ -486,13 +486,13 @@ LayrzDropdownMenu(
   items: [
     LayrzDropdownEntry(
       labelText: 'Save',
-      icon: LayrzIcons.solarFloppyDisk,
+      icon: MdiIcons.floppy,
       onTap: () => _save(),
       shortcut: {LogicalKeyboardKey.control, LogicalKeyboardKey.keyS},
     ),
     LayrzDropdownEntry(
       labelText: 'Duplicate',
-      icon: LayrzIcons.solarCopyAlt,
+      icon: MdiIcons.contentCopy,
       onTap: () => _duplicate(),
       shortcut: {LogicalKeyboardKey.control, LogicalKeyboardKey.keyD},
     ),

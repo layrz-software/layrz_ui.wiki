@@ -57,21 +57,19 @@ Group getters return the complete token category objects. They are named to avoi
 |--------|---------|-----------------|
 | `colors` | `LayrzColorTokens` | `tokenizer.colors.primary` |
 | `typography` | `LayrzTextTheme` | `tokenizer.typography.body` |
-| `spacingTokens` | `LayrzSpacingTokens` | `tokenizer.spacingTokens.sp16` |
-| `radiusTokens` | `LayrzRadiusTokens` | `tokenizer.radiusTokens.r12` |
+| `spacingTokens` | `LayrzSpacingTokens` | `tokenizer.spacingTokens.sp3` (16 pixels) |
+| `radiusTokens` | `LayrzRadiusTokens` | `tokenizer.radiusTokens.r3` (16 pixels) |
 | `shadowTokens` | `LayrzShadowTokens` | `tokenizer.shadowTokens.elevation2` |
 | `border` | `LayrzBorderTokens` | `tokenizer.border.normal` |
 | `motion` | `LayrzMotionTokens` | `tokenizer.motion.dTransition` |
 
 ### Why "spacingTokens" and "radiusTokens"?
 
-These group getters are named to avoid collision with flat shortcuts that use the shorter names:
-- `tokenizer.spacingTokens` — the full set
-- `tokenizer.spacing` — the base unit (8.0)
-- `tokenizer.radiusTokens` — the full set
-- `tokenizer.radius` — the base unit (8.0)
+These group getters are named to provide clear semantics:
+- `tokenizer.spacingTokens` — the full set (use for specific levels like `sp1`, `sp2`, etc.)
+- `tokenizer.radiusTokens` — the full set (use for specific levels like `r1`, `r2`, etc.)
 
-This naming pattern prevents shadowing and keeps the API unambiguous.
+Flat shortcuts for base units (`spacing`, `radius`) and convenience methods were removed in the token refactor to enforce the five-level model. Use the group getters directly: `tokenizer.spacingTokens.sp2` for the 8-pixel spacing, `tokenizer.radiusTokens.br2` for 8-pixel rounded corners.
 
 ---
 
@@ -105,26 +103,50 @@ Text(
 
 ## Flat Shortcuts for Spacing Tokens
 
-Quick access to the spacing base unit and common convenience methods.
+Flat shortcuts provide quick, semantically named access to base spacing values and their derived EdgeInsets:
 
 | Shortcut | Returns | Equivalent |
 |----------|---------|------------|
-| `spacing` | `double` | `tokens.spacing.base` (8.0) |
-| `margin` | `EdgeInsets` | `tokens.spacing.margin` (all sides = base) |
-| `reducedMargin` | `EdgeInsets` | `tokens.spacing.reducedMargin` (all sides = base/2) |
-| `padding` | `EdgeInsets` | `tokens.spacing.padding` (all sides = base) |
-| `sizedBox` | `Widget` | `tokens.spacing.sizedBox` (8×8 SizedBox) |
+| `spacing` | `double` | `tokens.spacing.sp2` (8 logical pixels) |
+| `margin` | `EdgeInsets` | `tokens.spacing.mg2` (8px on all sides) |
+| `reducedMargin` | `EdgeInsets` | `tokens.spacing.mg1` (4px on all sides) |
+| `padding` | `EdgeInsets` | `tokens.spacing.pd2` (8px on all sides) |
+| `sizedBox` | `Widget` | `SizedBox.square(dimension: 8.0)` |
+
+For access to all five semantic levels, use the group getter instead:
+
+```dart
+// Five semantic levels, derived accessors for clarity
+context.tokenizer.spacingTokens.sp2    // 8 logical pixels
+context.tokenizer.spacingTokens.sp3    // 16 logical pixels
+context.tokenizer.spacingTokens.pd2    // EdgeInsets.all(8) — for padding clarity
+context.tokenizer.spacingTokens.mg3    // EdgeInsets.all(16) — for margin clarity
+```
 
 **Example**:
 ```dart
+// Use shortcuts for common spacing
 Padding(
   padding: context.tokenizer.padding, // EdgeInsets.all(8)
   child: Text('Padded text'),
 )
 
-SizedBox.fromSize(
-  size: Size.square(context.tokenizer.spacing), // 8×8
+// Or use group getter for specific levels
+Padding(
+  padding: context.tokenizer.spacingTokens.pd3, // EdgeInsets.all(16)
+  child: Text('More spacious'),
+)
+
+SizedBox(
+  width: context.tokenizer.spacing, // 8 logical pixels
+  height: context.tokenizer.spacing,
   child: Loading(),
+)
+
+// Reduced margin for nested layouts
+Padding(
+  padding: context.tokenizer.reducedMargin, // EdgeInsets.all(4)
+  child: Text('Compact'),
 )
 ```
 
@@ -132,36 +154,74 @@ SizedBox.fromSize(
 
 ## Flat Shortcuts for Radius Tokens
 
-Quick access to the radius base unit and the convenience border radius getter.
+Flat shortcuts provide quick, semantically named access to base radius values and their derived BorderRadius:
 
 | Shortcut | Returns | Equivalent |
 |----------|---------|------------|
-| `radius` | `double` | `tokens.radius.base` (8.0) |
-| `borderRadius` | `BorderRadius` | `tokens.radius.borderRadius` (circular(8)) |
-| `innerRadius(...)` | `BorderRadius` | Computed inner radius for nested borders |
+| `radius` | `double` | `tokens.radius.r2` (8 logical pixels) |
+| `borderRadius` | `BorderRadius` | `tokens.radius.br2` (8 logical pixels, all corners) |
+| `innerRadius(outerRadius, spacer)` | `BorderRadius` | Computed inner radius for nested borders |
+
+For access to all five semantic levels and the pill shape, use the group getter instead:
+
+```dart
+// Five semantic levels, derived BorderRadius accessors
+context.tokenizer.radiusTokens.r2     // 8 logical pixels
+context.tokenizer.radiusTokens.r3     // 16 logical pixels
+context.tokenizer.radiusTokens.br2    // BorderRadius.circular(8) — derived, for clarity
+context.tokenizer.radiusTokens.br3    // BorderRadius.circular(16) — derived, for clarity
+context.tokenizer.radiusTokens.full   // 999 (pill shape)
+
+// Nested container math
+context.tokenizer.radiusTokens.innerRadius(
+  outerRadius: 24.0,
+  spacer: 8.0,
+) // BorderRadius.circular(16)
+```
 
 **Example**:
 ```dart
+// Use shortcut for common rounded corners
 Container(
   decoration: BoxDecoration(
-    borderRadius: BorderRadius.circular(context.tokenizer.radius),
+    borderRadius: context.tokenizer.borderRadius,  // 8 pixel radius
     color: Colors.blue,
   ),
 )
 
-// Or use the pre-computed shortcut
+// Use group getter for specific levels
 Container(
   decoration: BoxDecoration(
-    borderRadius: context.tokenizer.borderRadius, // Same as above
+    borderRadius: context.tokenizer.radiusTokens.br3,  // 16 pixel radius
     color: Colors.blue,
   ),
 )
 
-// Nested borders
-final inner = context.tokenizer.innerRadius(
-  outerRadius: 12.0,
-  spacer: 4.0, // Distance between outer and inner arcs
-);
+// Nested borders for accent rings
+Container(
+  decoration: BoxDecoration(
+    borderRadius: context.tokenizer.borderRadius,
+    color: Colors.blue,
+  ),
+  padding: EdgeInsets.all(4.0),
+  child: Container(
+    decoration: BoxDecoration(
+      borderRadius: context.tokenizer.innerRadius(
+        outerRadius: 8.0,
+        spacer: 4.0,
+      ),
+      color: Colors.white,
+    ),
+  ),
+)
+
+// Pill shape for badges
+Container(
+  decoration: BoxDecoration(
+    borderRadius: BorderRadius.circular(context.tokenizer.radiusTokens.full),
+    color: Colors.red,
+  ),
+)
 ```
 
 ---
@@ -224,23 +284,23 @@ Container(
 
 ## Complete Shortcut Reference
 
-**Color Shortcuts**:
+**Color Shortcuts** (7 total):
 - `primary`, `success`, `warning`, `danger`, `info`, `contextual`, `tonalOpacity`
 
-**Spacing Shortcuts**:
-- `spacing` (base unit), `margin`, `reducedMargin`, `padding`, `sizedBox`
+**Spacing Shortcuts** (5 total):
+- `spacing` (base unit: sp2, 8px), `margin` (mg2, 8px), `reducedMargin` (mg1, 4px), `padding` (pd2, 8px), `sizedBox` (8×8 SizedBox)
 
-**Radius Shortcuts**:
-- `radius` (base unit), `borderRadius`, `innerRadius(...)`
+**Radius Shortcuts** (3 total):
+- `radius` (base unit: r2, 8px), `borderRadius` (br2, 8px), `innerRadius(outerRadius, spacer)` (computed)
 
-**Shadow Shortcuts**:
-- `shadow(...)` method
+**Shadow Shortcuts** (1 method):
+- `shadow(...)` — elevation-based shadow decoration
 
-**Border Shortcuts**:
-- `borderWidth` (base width)
+**Border Shortcuts** (1 total):
+- `borderWidth` (base width: 1.5px)
 
-**Group Getters**:
-- `colors`, `typography`, `spacingTokens`, `radiusTokens`, `shadowTokens`, `border`, `motion`
+**Group Getters** (7 total):
+- `colors`, `typography`, `spacingTokens`, `radiusTokens`, `shadowTokens`, `border`, `motion`, `breakpointTokens`
 
 ---
 

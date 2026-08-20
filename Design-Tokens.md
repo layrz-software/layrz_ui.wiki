@@ -69,33 +69,33 @@ layrz_ui defines **five text styles** — one per semantic role. All styles use 
 
 ### Display Style
 
-| Style | Size | Weight | Line Height | Letter Spacing | Usage |
-|-------|------|--------|-------------|-----------------|-------|
-| `display` | 45 | 800 | 1.16 | 0.0 | Hero text, splash screens, major section headers |
+| Style | Size | Weight | Usage |
+|-------|------|--------|-------|
+| `display` | 40 | 700 | Hero text, splash screens, major section headers |
 
 ### Headline Style
 
-| Style | Size | Weight | Line Height | Letter Spacing | Usage |
-|-------|------|--------|-------------|-----------------|-------|
-| `headline` | 28 | 700 | 1.29 | 0.0 | Section headers (h2), subsection headers (h3) |
+| Style | Size | Weight | Usage |
+|-------|------|--------|-------|
+| `headline` | 24 | 600 | Section headers (h2), subsection headers (h3) |
 
 ### Title Style
 
-| Style | Size | Weight | Line Height | Letter Spacing | Usage |
-|-------|------|--------|-------------|-----------------|-------|
-| `title` | 16 | 500 | 1.5 | 0.15 | Card titles, dialog headers, item titles, field labels |
+| Style | Size | Weight | Usage |
+|-------|------|--------|-------|
+| `title` | 20 | 600 | Card titles, dialog headers, item titles, field labels |
 
 ### Body Style
 
-| Style | Size | Weight | Line Height | Letter Spacing | Usage |
-|-------|------|--------|-------------|-----------------|-------|
-| `body` | 14 | 300 | 1.43 | 0.25 | **Default root text style.** Paragraph text, UI copy, secondary text, captions |
+| Style | Size | Weight | Usage |
+|-------|------|--------|-------|
+| `body` | 16 | 400 | **Default root text style.** Paragraph text, UI copy, secondary text, captions |
 
 ### Label Style
 
-| Style | Size | Weight | Line Height | Letter Spacing | Usage |
-|-------|------|--------|-------------|-----------------|-------|
-| `label` | 12 | 100 | 1.33 | 0.5 | Button labels, form labels, tags, badges |
+| Style | Size | Weight | Usage |
+|-------|------|--------|-------|
+| `label` | 14 | 400 | Button labels, form labels, tags, badges |
 
 ---
 
@@ -103,37 +103,35 @@ layrz_ui defines **five text styles** — one per semantic role. All styles use 
 
 Access via `context.theme.tokens.spacing` or `context.tokenizer.spacingTokens`.
 
-All values are in logical pixels. The base unit is 8.0 pixels.
+All values are in logical pixels. Spacing uses five semantic levels with the value scale 4, 8, 16, 24, 32 — mirroring the radius and shadow elevation patterns for design system consistency.
 
 | Token | Value | Usage |
 |-------|-------|-------|
-| `base` | 8.0 | Base spacing unit, used by convenience methods |
-| `sp4` | 4.0 | Extra-small gaps |
-| `sp6` | 6.0 | Small gaps |
-| `sp8` | 8.0 | Small gaps (matches base) |
-| `sp10` | 10.0 | Small-medium gaps |
-| `sp12` | 12.0 | Medium gaps |
-| `sp14` | 14.0 | Medium gaps |
-| `sp16` | 16.0 | Standard padding / margin |
-| `sp20` | 20.0 | Large padding |
-| `sp24` | 24.0 | Large padding |
-| `sp28` | 28.0 | Large padding |
-| `sp32` | 32.0 | Large padding |
-| `sp36` | 36.0 | Extra-large padding |
-| `sp40` | 40.0 | Extra-large padding |
-| `sp44` | 44.0 | Extra-large padding (touch target size) |
-| `sp48` | 48.0 | Extra-large padding |
+| `sp1` | 4.0 | Extra-small gaps, reduced spacing |
+| `sp2` | 8.0 | Small gaps, standard spacing |
+| `sp3` | 16.0 | Standard padding / margin |
+| `sp4` | 24.0 | Large padding |
+| `sp5` | 32.0 | Extra-large padding |
 
 ### Convenience Accessors
 
 ```dart
-// These use the base unit (8.0)
-context.tokens.spacing.margin        // EdgeInsets.all(8)
-context.tokens.spacing.reducedMargin // EdgeInsets.all(4)
-context.tokens.spacing.padding       // EdgeInsets.all(8)
-context.tokens.spacing.sizedBox      // SizedBox(8x8)
-context.tokens.spacing.spacingSize   // Size(8, 8)
+// Padding clarity — both are EdgeInsets.all(spN), identical in value
+context.tokens.spacing.pd1 // EdgeInsets.all(4)
+context.tokens.spacing.pd2 // EdgeInsets.all(8)
+context.tokens.spacing.pd3 // EdgeInsets.all(16)
+context.tokens.spacing.pd4 // EdgeInsets.all(24)
+context.tokens.spacing.pd5 // EdgeInsets.all(32)
+
+// Margin clarity — same values as pd*, different name for intent
+context.tokens.spacing.mg1 // EdgeInsets.all(4)
+context.tokens.spacing.mg2 // EdgeInsets.all(8)
+context.tokens.spacing.mg3 // EdgeInsets.all(16)
+context.tokens.spacing.mg4 // EdgeInsets.all(24)
+context.tokens.spacing.mg5 // EdgeInsets.all(32)
 ```
+
+All other convenience methods (`base`, `margin`, `reducedMargin`, `padding`, `spacingSize`, `sizedBox`) were removed in the refactor to enforce the five-level model.
 
 ---
 
@@ -203,25 +201,26 @@ if (context.breakpoint == LayrzBreakpoint.xs) {
 
 Access via `context.theme.tokens.radius` or `context.tokenizer.radiusTokens`.
 
-All values are in logical pixels. The base unit is 8.0 pixels.
+All values are in logical pixels. Radius uses five semantic levels with the value scale 4, 8, 16, 24, 32 — mirroring the spacing and shadow elevation patterns for design system consistency.
 
 | Token | Value | Usage |
 |-------|-------|-------|
-| `base` | 8.0 | Base radius, used by convenience methods and most containers |
-| `r8` | 8.0 | Standard corner rounding |
-| `r10` | 10.0 | Slightly more rounded |
-| `r12` | 12.0 | Medium rounding |
-| `r14` | 14.0 | Medium-large rounding |
-| `r16` | 16.0 | Large rounding |
-| `r20` | 20.0 | Extra-large rounding |
-| `r24` | 24.0 | Extra-large rounding |
+| `r1` | 4.0 | Subtle rounding |
+| `r2` | 8.0 | Standard corner rounding |
+| `r3` | 16.0 | Medium rounding |
+| `r4` | 24.0 | Large rounding |
+| `r5` | 32.0 | Extra-large rounding |
 | `full` | 999.0 | Pill shape (fully rounded) |
 
 ### Convenience Accessors
 
 ```dart
-// These use the base unit (8.0)
-context.tokens.radius.borderRadius // BorderRadius.circular(8)
+// BorderRadius at semantic levels — computed on-demand, not in copyWith/==/hashCode
+context.tokens.radius.br1 // BorderRadius.circular(4)
+context.tokens.radius.br2 // BorderRadius.circular(8)
+context.tokens.radius.br3 // BorderRadius.circular(16)
+context.tokens.radius.br4 // BorderRadius.circular(24)
+context.tokens.radius.br5 // BorderRadius.circular(32)
 ```
 
 ### Inner Radius Calculation
@@ -229,15 +228,16 @@ context.tokens.radius.borderRadius // BorderRadius.circular(8)
 For nested container borders, compute the inner radius using:
 
 ```dart
-context.tokenizer.innerRadius(
-  outerRadius: 12.0,
-  spacer: 4.0,
+context.tokens.radius.innerRadius(
+  outerRadius: context.tokens.radius.r4,  // Outer: 24 logical pixels
+  spacer: context.tokens.spacing.sp2,      // Spacing: 8 logical pixels
 )
+// Returns BorderRadius.circular(16) because inner = 24 − 8 = 16
 ```
 
-This returns `BorderRadius.circular(8.0)` because `inner = outer − spacer = 12 − 4 = 8`.
-
 **Rule**: The inner corner arc must share the outer arc's centre. The spacer represents the distance between the two arcs' centres; subtracting it from the outer radius gives the inner radius. If the result is negative (e.g., `outerRadius: 4, spacer: 10`), it clamps to 0, producing a pill shape.
+
+All other convenience methods (`base`, `borderRadius` getter) were removed in the refactor to enforce the five-level model. Use `br2` for the common case where you previously used `borderRadius`.
 
 ---
 
@@ -429,7 +429,7 @@ final customTheme = theme.copyWith(
       danger: const Color(0xFFD32F2F),
     ),
     spacing: theme.tokens.spacing.copyWith(
-      sp16: 18.0, // Increase standard padding
+      sp3: 18.0, // Increase standard padding
     ),
   ),
 );

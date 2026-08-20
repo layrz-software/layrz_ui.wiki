@@ -113,8 +113,6 @@ Assuming LayrzCheckboxInput is retained as a single component with three styles:
 - `hideDetails` (`bool`) — whether to suppress error display. Applicable mainly to `.asField` style.
 - `errors` (`List<String>`) — list of error messages.
 
-### Density
-- `dense` (`bool`) — compact rendering. Default: `false`. Meaning varies by style (less padding for checkbox/switch, denser field for `.asField`).
 
 ---
 
@@ -140,7 +138,6 @@ class ThemedCheckboxInput extends StatefulWidget {
   final List<String> errors;        // Default: []
   final bool hideDetails;           // Default: false
   final EdgeInsets padding;         // Default: EdgeInsets.all(10)
-  final bool dense;                 // Default: false
   final ThemedCheckboxInputStyle style; // Default: .asFlutterCheckbox
 }
 ```

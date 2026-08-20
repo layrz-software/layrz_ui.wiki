@@ -130,11 +130,11 @@ Elevation is asserted at construction time to be an integer between 1 and 5 incl
 
 ### Padding
 
-Fixed at `tokens.spacing.sp16` (16 logical pixels) on all sides. This matches the design system's standard spacing and is not configurable.
+Fixed at `tokens.spacing.sp3` (16 logical pixels) on all sides. This matches the design system's standard spacing and is not configurable.
 
 ### Border Radius
 
-Fixed at `tokens.radius.r12` (12 logical pixels). This produces gently rounded corners suitable for card containers.
+Fixed at `tokens.radius.r3` (16 logical pixels). This produces gently rounded corners suitable for card containers.
 
 ---
 

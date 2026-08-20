@@ -120,13 +120,13 @@ const LayrzRow({
 | `children` | List<LayrzCol> | — | **Required.** List of LayrzCol instances defining the grid columns. |
 | `mainAxisAlignment` | MainAxisAlignment | `.start` | Horizontal alignment of columns within the row. Ignored when `crossAxisAlignment` is `.stretch`. |
 | `crossAxisAlignment` | CrossAxisAlignment | `.start` | Vertical alignment of columns. When `.stretch`, children expand to fill the parent's height; requires a bounded height from the parent (asserts in unbounded contexts). |
-| `spacing` | double? | null | Gap between columns in a visual row **and** between wrapped visual rows (logical pixels). Defaults to `context.tokens.spacing.base` (usually 8.0 dp). Pass `0` explicitly for flush layouts. |
+| `spacing` | double? | null | Gap between columns in a visual row **and** between wrapped visual rows (logical pixels). Defaults to `context.tokens.spacing.sp2` (usually 8.0 dp). Pass `0` explicitly for flush layouts. |
 
 #### Key Behaviors
 
 - **Greedy wrapping**: Columns are grouped by span into visual rows. When adding the next column would exceed 12 total spans, a new visual row begins. Example: columns `[7, 7]` produce two rows (7 + 7 = 14 > 12); columns `[4, 4, 4]` stay in one row (4 + 4 + 4 = 12).
 - **Spacing applies both ways**: `spacing` controls the horizontal gap between columns in a visual row and the vertical gap between wrapped rows.
-- **Theme-aware spacing default**: If `spacing` is null, the layout reads `context.tokens.spacing.base` from the theme. This allows design system control over default spacing without hardcoding.
+- **Theme-aware spacing default**: If `spacing` is null, the layout reads `context.tokens.spacing.sp2` from the theme. This allows design system control over default spacing without hardcoding.
 
 ---
 
@@ -149,7 +149,7 @@ const LayrzConstrainedView({
 |---|---|---|---|
 | `key` | Key? | null | Widget key. |
 | `maxWidth` | double | — | **Required.** The maximum width constraint in logical pixels. Must be > 0 (asserted in debug builds). Example: 960 for a traditional 960-grid page layout. |
-| `spacing` | double? | null | Gap between child widgets (logical pixels). Defaults to `context.tokens.spacing.base`. Pass `0` explicitly for flush layouts. |
+| `spacing` | double? | null | Gap between child widgets (logical pixels). Defaults to `context.tokens.spacing.sp2`. Pass `0` explicitly for flush layouts. |
 | `children` | List<Widget> | — | **Required.** Widgets to layout vertically inside the centred, constrained column. |
 
 #### Key Behaviors
@@ -347,7 +347,7 @@ LayrzRow(
 - **`ResponsiveRow.builder` removed**: Use `List.generate` to build the children list inline.
 - **Viewport-driven breakpoints**: Breakpoint selection is always based on viewport width (standard CSS/Bootstrap semantics), not container width. The `useScreenWidth` escape hatch was removed; breakpoints are viewport-only. Pixel widths come from the row's own measured box, preventing overflow in narrow containers.
 - **Breakpoints moved to tokens**: The constants `kExtraSmallGrid`, `kSmallGrid`, `kMediumGrid`, `kLargeGrid` have been deleted. Breakpoint thresholds are now stored in `LayrzBreakpointTokens` (default thresholds: 600, 960, 1264, 1904) and are themeable. Apps can customize them by passing a custom theme to `LayrzApp`.
-- **`spacing` is theme-aware by default**: Null spacing reads `context.tokens.spacing.base` from the theme. Explicit `0` gives flush layouts.
+- **`spacing` is theme-aware by default**: Null spacing reads `context.tokens.spacing.sp2` from the theme. Explicit `0` gives flush layouts.
 - **`LayrzConstrainedView` is new**: Provides page-level constraint and centring (Bootstrap `.container`).
 - **`context.breakpoint` getter is new**: Quickly determine the current breakpoint band from viewport width without manual calculation.
 

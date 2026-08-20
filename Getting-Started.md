@@ -194,7 +194,7 @@ class MyCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(theme.borderRadius),
         boxShadow: theme.tokens.shadow.elevation1,
       ),
-      padding: EdgeInsets.all(theme.tokens.spacing.sp16),
+      padding: EdgeInsets.all(theme.tokens.spacing.sp3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -242,7 +242,7 @@ class HomePage extends StatelessWidget {
       color: theme.backgroundColor,
       child: SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.all(theme.tokens.spacing.sp24),
+          padding: EdgeInsets.all(theme.tokens.spacing.sp4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -257,7 +257,7 @@ class HomePage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(theme.borderRadius),
                   boxShadow: theme.tokens.shadow.elevation2,
                 ),
-                padding: EdgeInsets.all(theme.tokens.spacing.sp20),
+                padding: EdgeInsets.all(theme.tokens.spacing.sp4),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

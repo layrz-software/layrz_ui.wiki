@@ -52,7 +52,7 @@ class LayrzButtonGroup extends StatelessWidget {
   /// - `null` (default): switch automatically at the md breakpoint
   final bool? useDropdown;
 
-  /// Gap between buttons in row mode. Defaults to `tokens.spacing.base`.
+  /// Gap between buttons in row mode. Defaults to `tokens.spacing.sp2` (8 logical pixels).
   ///
   /// Only applies in row mode. Unused in dropdown mode.
   final double? spacing;
@@ -167,7 +167,7 @@ LayrzButtonGroup.builder(
   useDropdown: true,
   builder: (context, controller) => LayrzButton(
     labelText: 'Options',
-    icon: LayrzIcons.solarOutlineSettings,
+    icon: MdiIcons.cogOutline,
     style: LayrzButtonStyle.outlinedFab,
     onTap: controller.isOpen ? controller.close : controller.open,
   ),

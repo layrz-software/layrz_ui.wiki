@@ -87,7 +87,6 @@ class ThemedNumberInput extends StatefulWidget {
   final List<String> errors;
   final bool hideDetails;
   final EdgeInsets? padding;
-  final bool dense;                 // NOT ported
   final bool isRequired;            // Markup only
   final VoidCallback? onSubmitted;
   final List<TextInputFormatter> inputFormatters;

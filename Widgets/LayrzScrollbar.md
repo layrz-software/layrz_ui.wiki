@@ -72,7 +72,7 @@ ScrollConfiguration(
 Scrollbars use theme tokens:
 
 - **Thumb color**: `LayrzTokens.colors.fg2` (secondary foreground)
-- **Thumb radius**: `LayrzTokens.radius.small` (r8)
+- **Thumb radius**: `LayrzTokens.radius.r1` (4 logical pixels)
 - **Thumb minimum height**: 48px
 - **Track color**: Transparent (invisible until hover)
 - **Track hover color**: `LayrzTokens.colors.surface2` (slightly tinted surface)

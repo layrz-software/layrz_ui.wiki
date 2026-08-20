@@ -155,7 +155,6 @@ All of the following are inherited from `LayrzTextInput`:
 | `hideDetails` | `bool` | Hide error/helper text (default: false) |
 | `hideTitle` | `bool` | Hide title in dropdown dialog (default: false) |
 | `isRequired` | `bool` | Mark field as required (default: false) |
-| `dense` | `bool` | Compact styling (default: false) |
 | `padding` | `EdgeInsets?` | Field padding |
 | `filter` | `bool Function(String, ThemedSelectItem<T>)?` | Custom search filter |
 | `dialogConstraints` | `BoxConstraints` | Dropdown dialog size |

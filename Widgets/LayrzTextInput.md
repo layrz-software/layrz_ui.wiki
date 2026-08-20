@@ -48,7 +48,7 @@ The six interaction states of the field, their visual treatment, and border rend
 - **Focus preserves the rest fill** (surface2) and only changes the border to primary
 - **Read-only is the rest state plus a lock icon** in the suffix (transparent border, full-contrast text)
 - **Disabled darkens text to fg4** and uses transparent border to signal modal state
-- **All borders are solid** with constant width (1.5px) and radius (r10); transparency renders invisible borders where needed
+- **All borders are solid** with constant width (1.5px) and radius (`r2`, 8 logical pixels); transparency renders invisible borders where needed
 - **Error state uses danger-coloured fill and border**
 - **Geometry is byte-identical** across all states; content height is fixed via internal token-based calculation
 
@@ -92,12 +92,11 @@ class LayrzTextInput extends StatefulWidget {
 - **hideDetails** (bool, default false) — when true, hides error text (field error state remains)
 - **disabled** (bool, default false) — blocks all input and taps, darkens text to `fg4`, uses transparent border
 - **readOnly** (bool, default false) — blocks editing but fires `onTap`; displays lock icon in suffix
-- **dense** (bool, default false) — when true, reduces vertical padding to `sp6`; content height remains constant
 - **onChanged**, **onSubmit**, **onFocusChanged**, **onTap** — interaction callbacks
 - **controller**, **focusNode** — text and focus management (caller-owned if supplied)
 - **keyboardType**, **textInputAction**, **inputFormatters**, **maxLength**, **autofocus**, **textCapitalization**, **autocorrect**, **enableSuggestions** — standard EditableText passthroughs
 - **shortcut** (Set<LogicalKeyboardKey>?, optional) — keyboard shortcut badge (display-only, hidden on mobile)
-- **padding** (EdgeInsets?, optional) — custom padding; defaults to `sp10` horizontal and `sp10`/`sp6` vertical based on `dense`
+- **padding** (EdgeInsets?, optional) — custom padding; when null, defaults to `pd2` (8 logical pixels on all sides). When provided, overrides this default entirely.
 - **helpTitleText**, **helpContentText** (optional) — help affordance tooltip
 
 ---
@@ -112,9 +111,10 @@ class LayrzTextInput extends StatefulWidget {
 - **Error icon coexists** — the error `!` icon is independent and always appears if `errors` is non-empty
 - **Shortcut is display-only** — keyboard shortcuts badge is rendered but does not bind key events
 - **Single-line only** — `maxLines` is always 1; multiline textarea is separate component (`LayrzTextAreaInput`)
-- **Geometry is byte-identical** — border width (1.5px), content height, and radius (r10) are identical in all six states; only colour and transparency vary (D15)
+- **Geometry is byte-identical** — border width (1.5px), content height, and radius (`r2`, 8 logical pixels) are identical in all six states; only colour and transparency vary (D15)
 - **Fixed content height** — independent of icon or slot presence; icons fit inside the height, caller-supplied widgets are constrained to it
-- **Dense mode affects padding only** — `dense: true` reduces vertical padding but does not change content height
+- **Text and icon sizing are token-based** — text uses `body` typography (16px, w400); icons are sized at `body.fontSize + sp1` (20px), unless an `IconTheme` provides a size
+- **Default padding is uniform** — padding defaults to `pd2` (8 logical pixels on all four sides); custom padding overrides this via the `padding` parameter
 - **Selection overlay is invisible** — caret, selection via keyboard, and Ctrl+A/Ctrl+C work; touch handles and toolbar are DESIGN-74 scope
 
 ---
@@ -171,7 +171,7 @@ LayrzTextInput(
 ```dart
 LayrzTextInput(
   hintText: 'Search...',
-  prefixIcon: LayrzIcons.solarOutlineSearch,
+  prefixIcon: MdiIcons.magnify,
   onChanged: (value) => setState(() => query = value),
 )
 ```

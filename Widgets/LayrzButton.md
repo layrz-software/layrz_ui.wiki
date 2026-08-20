@@ -37,7 +37,7 @@ class LayrzButton extends StatefulWidget {
   /// This is the only label representation; a Widget label parameter is not supported.
   final String labelText;
 
-  /// Icon displayed on the button (from layrz_icons 2.0.0).
+  /// Icon displayed on the button (from flutter_material_design_icons).
   ///
   /// Type is `IconData` (bare constant, not wrapped).
   /// For FAB variants, this icon is the only visible element.
@@ -194,7 +194,7 @@ FAB variants (suffixed with `Fab`):
 
 ## Semantic Factories
 
-Six named constructors provide pre-configured buttons for common actions. Each factory supplies an appropriate icon from `layrz_icons` (2.0.0), applies a semantic color type, and uses the `style:` parameter to choose the button's visual emphasis.
+Six named constructors provide pre-configured buttons for common actions. Each factory supplies an appropriate icon from `flutter_material_design_icons`, applies a semantic color type, and uses the `style:` parameter to choose the button's visual emphasis.
 
 ### Factory Signatures and Behavior
 
@@ -226,12 +226,12 @@ All factories share the same parameter contract:
 
 | Factory | Icon | Type | Default `style` | Semantic Meaning |
 |---|---|---|---|---|
-| `.save()` | `solarOutlineInboxIn` | `success` | `elevated` | Positive action confirming intent |
-| `.cancel()` | `solarOutlineCloseSquare` | `danger` | `elevated` | Secondary action reverting state |
-| `.info()` | `solarOutlineInfoSquare` | `info` | `elevated` | Informational action |
-| `.show()` | `solarOutlineEyeScan` | `info` | `elevated` | Display or reveal action |
-| `.edit()` | `solarOutlinePenNewSquare` | `warning` | `elevated` | Modification action |
-| `.delete()` | `solarOutlineTrashBinMinimalisticN2` | `danger` | `elevated` | Destructive action requiring intent |
+| `.save()` | `contentSaveOutline` | `success` | `elevated` | Positive action confirming intent |
+| `.cancel()` | `closeCircleOutline` | `danger` | `elevated` | Secondary action reverting state |
+| `.info()` | `informationOutline` | `info` | `elevated` | Informational action |
+| `.show()` | `eyeOutline` | `info` | `elevated` | Display or reveal action |
+| `.edit()` | `pencilOutline` | `warning` | `elevated` | Modification action |
+| `.delete()` | `trashCanOutline` | `danger` | `elevated` | Destructive action requiring intent |
 
 #### `style` Default Rationale
 
@@ -392,7 +392,7 @@ The button uses `RawTooltip` to display tooltips. `RawTooltip` requires an `Over
 - **M1 Theme System** (`LayrzTheme`, `LayrzThemeData`, `LayrzTokens`) — colors, text styles, and motion tokens
 - **M1 State resolution** (`WidgetState`, `WidgetStatesController`) — for interaction state handling
 - **Flutter 3.47+** — `RawTooltip` and `@Preview` API
-- **layrz_icons** (^2.0.0) — icon constants (bare `IconData`, not wrapped)
+- **flutter_material_design_icons** (^3.1.0) — icon constants (bare `IconData`, not wrapped)
 
 ---
 
@@ -415,7 +415,7 @@ LayrzButton(
 ```dart
 LayrzButton(
   labelText: 'Add Item',
-  icon: LayrzIcons.solarOutlinePlus,
+  icon: MdiIcons.plus,
   style: LayrzButtonStyle.elevatedFab,
   type: LayrzButtonType.success,
   onTap: () => _addItem(),
@@ -497,7 +497,7 @@ void _send() async {
 ```dart
 LayrzButton(
   labelText: 'Copy',
-  icon: LayrzIcons.solarOutlineCopy,
+  icon: MdiIcons.contentCopy,
   style: LayrzButtonStyle.outlined,
   hintText: 'Copy to clipboard',
   onTap: () => _copy(),

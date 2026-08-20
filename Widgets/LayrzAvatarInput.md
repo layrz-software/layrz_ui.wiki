@@ -242,7 +242,7 @@ When the user taps the delete icon on the thumbnail:
 
 - **Error handling**: What if the image picker fails (permissions denied, file access error)? Should an error message be displayed in the input field, or handled by the caller?
 
-- **Placeholder icon**: What icon should be displayed when no image is selected? (layrz_theme uses `LayrzIcons.solarOutlineUpload`.)
+- **Placeholder icon**: The upload icon is `MdiIcons.upload` (from flutter_material_design_icons).
 
 - **Delete icon placement**: Should it always be visible, or only on hover (desktop) / tap (mobile)?
 

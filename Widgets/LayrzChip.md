@@ -50,7 +50,7 @@ const LayrzChip({
 ```
 
 - **`labelText`** (String, required) — The text label displayed in the chip.
-- **`leadingIcon`** (IconData?, default null) — Optional icon displayed before the label (from layrz_icons).
+- **`leadingIcon`** (IconData?, default null) — Optional icon displayed before the label (from flutter_material_design_icons).
 - **`onDelete`** (VoidCallback?, default null) — Callback invoked when the delete icon is tapped. When null, no delete icon is rendered.
 - **`style`** (LayrzChipStyle, default `filledTonal`) — Visual style of the chip.
 - **`type`** (LayrzChipType, default `custom`) — Semantic type determining the accent color. When `type == custom`, the `color` parameter is honored.
@@ -143,7 +143,7 @@ LayrzChip(
 ```dart
 LayrzChip(
   labelText: 'Success',
-  leadingIcon: LayrzIcons.solarCheckSquare,
+  leadingIcon: MdiIcons.checkboxOutline,
   type: LayrzChipType.success,
 )
 ```

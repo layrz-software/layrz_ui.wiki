@@ -222,7 +222,7 @@ layrz_ui should test on each platform to ensure consistent UX.
 
 - **Filename truncation**: If a filename is very long (> 50 characters), should it be truncated with ellipsis in the display?
 
-- **Icon choice**: Is the paperclip icon correct, or should it be a different icon from layrz_icons? (layrz_theme uses `LayrzIcons.solarOutlinePaperclipN2` and `LayrzIcons.solarOutlineEraserSquare`.)
+- **Icon choice**: The paperclip icon is `MdiIcons.paperclip` and eraser is `MdiIcons.eraser` (from flutter_material_design_icons).
 
 ---
 

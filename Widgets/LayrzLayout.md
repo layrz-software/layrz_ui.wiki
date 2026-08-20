@@ -209,9 +209,9 @@ class LayrzNavigatorLabel extends LayrzNavigatorItem {
 ### Drawer (sm/xs)
 
 - **Top bar**: 56px fixed height, full width, displaying logo on the left and user block on the right
-- **Drawer trigger**: A 40×40 icon button (`LayrzIcons.solarBoldMenuDots`) in the top bar's leading edge, expands/collapses the navigation drawer. The button tints to `surface3` on hover and `surface2` on press, with no geometry changes (decision D15)
+- **Drawer trigger**: A 40×40 icon button (`MdiIcons.menu`) in the top bar's leading edge, expands/collapses the navigation drawer. The button tints to `surface3` on hover and `surface2` on press, with no geometry changes (decision D15)
 - **User block**: Right side of top bar, dropdown menu showing user avatar and name
-- **Navigation drawer**: Off-canvas 260px drawer revealed by a floating-page transition. When the drawer opens, the page scales down to 0.88 (anchored at `Alignment.centerLeft`) and translates right by 260px, revealing the drawer as a flat backdrop behind it. The page gets rounded corners (r16) and an elevation shadow (elevation4) while the drawer behind remains flat. Closes when tapping the visible page sliver, using the back button (via `PopScope`), or selecting a navigator page; also responds to edge drag (20px strip opens when closed, full page sliver drags to close). Fling velocity above 365 px/s settles the drawer; below that threshold, position at ≥50% opens, otherwise closes (see **Drawer Interaction** below)
+- **Navigation drawer**: Off-canvas 260px drawer revealed by a floating-page transition. When the drawer opens, the page scales down to 0.88 (anchored at `Alignment.centerLeft`) and translates right by 260px, revealing the drawer as a flat backdrop behind it. The page gets rounded corners (`r3`, 16 logical pixels) and an elevation shadow (elevation4) while the drawer behind remains flat. Closes when tapping the visible page sliver, using the back button (via `PopScope`), or selecting a navigator page; also responds to edge drag (20px strip opens when closed, full page sliver drags to close). Fling velocity above 365 px/s settles the drawer; below that threshold, position at ≥50% opens, otherwise closes (see **Drawer Interaction** below)
 - **Content area**: Full width below top bar
 - **Notifications**: Bottom row of drawer (if drawer is open)
 
@@ -227,7 +227,7 @@ The navigation drawer closes automatically when a **navigator page is tapped**. 
 
 - **Colors**: Surface, on-surface, primary, and divider colours from `LayrzTokens`
 - **Top bar**: Uses `tokens.colors.background` with no elevation, reading as one continuous surface with the page
-- **Sidebar width**: Fixed at 178px (constant `kLayrzLayoutSidebarWidth`)
+- **Sidebar width**: Fixed at 178px (constant `kLayrzLayoutRailWidth`)
 - **Drawer width**: Fixed at 260px (constant `kLayrzLayoutDrawerWidth`)
 - **Top bar height**: Fixed at 56px (constant `kLayrzLayoutTopBarHeight`)
 - **User block styling**: Avatar (40px), name (14px font), optional label beneath
@@ -250,13 +250,13 @@ Widget build(BuildContext context) {
       LayrzNavigatorLabel(labelText: 'Main'),
       LayrzNavigatorPage(
         labelText: 'Home',
-        icon: solarOutlineHome,
+        icon: MdiIcons.homeOutline,
         isSelected: _currentPage == 'home',
         onTap: () => setState(() => _currentPage = 'home'),
       ),
       LayrzNavigatorPage(
         labelText: 'Settings',
-        icon: solarOutlineSettings,
+        icon: MdiIcons.cogOutline,
         isSelected: _currentPage == 'settings',
         onTap: () => setState(() => _currentPage = 'settings'),
       ),
@@ -335,7 +335,6 @@ Rail presentation constants:
 
 ```dart
 const double kLayrzLayoutRailWidth = 178.0;
-const double kLayrzLayoutLogoWidthFactor = 0.8;
 const double kLayrzLayoutItemRadius = 9.0;
 ```
 
