@@ -224,7 +224,7 @@ Both modes use a **global pointer route** (`GestureBinding.instance.pointerRoute
 
 ## Pass-Through Interaction: Surface vs. Anchor
 
-`LayrzTooltip` is composed on `Overlay` / `OverlayEntry` and employs `ignorePointer: true` for the tooltip surface — meaning the visible hint does not consume pointer events. The wrapper layers (`MouseRegion`, `GestureDetector`) use `HitTestBehavior.translucent`, which allows pointer events to pass through to the child and beyond.
+`LayrzTooltip` is composed on `OverlayPortal` and employs `ignorePointer: true` for the tooltip surface — meaning the visible hint does not consume pointer events. The wrapper layers (`MouseRegion`, `GestureDetector`) use `HitTestBehavior.translucent`, which allows pointer events to pass through to the child and beyond.
 
 - **Tooltip surface**: Does not intercept pointers; `ignorePointer: true` ensures the floating hint is always click-through
 - **Anchor area**: Is transparent (`HitTestBehavior.translucent` on wrapper layers), so pointers pass through to the child and to layers beneath in a `Stack`

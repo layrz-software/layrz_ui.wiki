@@ -6,7 +6,7 @@ A Material-free application shell providing top-level navigation, user chrome, a
 Mirrors: `ThemedLayout` (layrz_theme)  
 Phase: M5 (Layout, navigation, feedback)  
 Domain: Layout  
-Primitive: Hand-rolled (GestureDetector + AnimatedContainer + OverlayPortal + `RawMenuAnchor` for dropdowns)  
+Primitive: Hand-rolled (AnimationController + Transform + GestureDetector + PopScope + OverlayPortal + `RawMenuAnchor` for dropdowns)  
 **Status: Confirmed scope (D37).**
 
 ---
@@ -208,14 +208,14 @@ class LayrzNavigatorLabel extends LayrzNavigatorItem {
 
 ### Drawer (sm/xs)
 
-- **Top bar**: 56px fixed height, full width, displaying logo/title on the left and user block on the right
-- **Drawer trigger**: Icon (`LayrzIcons.solarBoldMenuDots`) in the top bar, expands/collapses the navigation drawer
+- **Top bar**: 56px fixed height, full width, displaying logo on the left and user block on the right
+- **Drawer trigger**: A 40×40 icon button (`LayrzIcons.solarBoldMenuDots`) in the top bar's leading edge, expands/collapses the navigation drawer. The button tints to `surface3` on hover and `surface2` on press, with no geometry changes (decision D15)
 - **User block**: Right side of top bar, dropdown menu showing user avatar and name
-- **Navigation drawer**: Off-canvas 260px drawer, slides in from left when hamburger is tapped; closes when tapping outside, using the back button, or selecting a navigator page (see **Drawer Interaction** below)
+- **Navigation drawer**: Off-canvas 260px drawer revealed by a floating-page transition. When the drawer opens, the page scales down to 0.88 (anchored at `Alignment.centerLeft`) and translates right by 260px, revealing the drawer as a flat backdrop behind it. The page gets rounded corners (r16) and an elevation shadow (elevation4) while the drawer behind remains flat. Closes when tapping the visible page sliver, using the back button (via `PopScope`), or selecting a navigator page; also responds to edge drag (20px strip opens when closed, full page sliver drags to close). Fling velocity above 365 px/s settles the drawer; below that threshold, position at ≥50% opens, otherwise closes (see **Drawer Interaction** below)
 - **Content area**: Full width below top bar
 - **Notifications**: Bottom row of drawer (if drawer is open)
 
-**Safe Area Handling**: The top bar and drawer surfaces paint edge-to-edge under the status bar, notch, and home indicator, so their fill and elevation reach the physical screen edge. The top bar content stays at `kLayrzLayoutTopBarHeight` (56px), inset from the status bar via `SafeArea`. Drawer content is inset via `SafeArea(right: false, ...)` since its right edge meets the body. The body is deliberately NOT inset — the page owns its own insets.
+**Safe Area Handling**: The top bar surface paints edge-to-edge under the status bar, notch, and home indicator. The top bar content stays at `kLayrzLayoutTopBarHeight` (56px), inset from the status bar via `SafeArea`. Drawer content is inset via `SafeArea(right: false, ...)` since its right edge meets the body. The body is deliberately NOT inset — the page owns its own insets. The floating page layer carries the elevation shadow, not the drawer (which is flat).
 
 ### Drawer Interaction
 
@@ -320,12 +320,33 @@ LayrzLayout(
 
 ## Constants
 
+Layout design constants are defined in `lib/src/constants/src/layout.dart`. Key constants for drawer presentation:
+
 ```dart
-const double kLayrzLayoutSidebarWidth = 178.0;
 const double kLayrzLayoutDrawerWidth = 260.0;
 const double kLayrzLayoutTopBarHeight = 56.0;
-const double kLayrzLayoutAvatarSize = 40.0;
-const double kLayrzLayoutUserNameFontSize = 14.0;
+const double kLayrzLayoutTopBarIconButtonSize = 40.0;  // Drawer trigger button hit target
+const double kLayrzLayoutDrawerEdgeDragWidth = 20.0;   // Left edge drag zone when closed
+const double kLayrzLayoutDrawerOpenScale = 0.88;       // Page scale when drawer open (anchored centerLeft)
+const double kLayrzLayoutDrawerDragSettleVelocity = 365.0;  // Fling velocity threshold (px/s)
+```
+
+Rail presentation constants:
+
+```dart
+const double kLayrzLayoutRailWidth = 178.0;
+const double kLayrzLayoutLogoWidthFactor = 0.8;
+const double kLayrzLayoutItemRadius = 9.0;
+```
+
+Top bar constants:
+
+```dart
+const double kLayrzLayoutTopBarPaddingHorizontal = 12.0;
+const double kLayrzLayoutTopBarGap = 12.0;
+const double kLayrzLayoutDrawerTriggerIconSize = 24.0;
+const double kLayrzLayoutTopBarLogoWidth = 200.0;
+const double kLayrzLayoutTopBarLogoHeight = 40.0;
 ```
 
 ---
