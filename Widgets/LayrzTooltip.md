@@ -6,7 +6,7 @@ A Material-free tooltip widget that displays styled text on hover (desktop) or l
 Mirrors: `ThemedTooltip` (layrz_theme)  
 Phase: M2 (Core primitives)  
 Domain: Feedback  
-Primitive: `Overlay` / `OverlayEntry`  
+Primitive: `OverlayPortal`  
 **Status: Confirmed scope.**
 
 ---
@@ -31,7 +31,7 @@ Primitive: `Overlay` / `OverlayEntry`
 ### Core Constructor
 
 ```dart
-class LayrzTooltip extends StatelessWidget {
+class LayrzTooltip extends StatefulWidget {
   /// The widget to be wrapped with the tooltip.
   final Widget child;
 
@@ -54,6 +54,19 @@ class LayrzTooltip extends StatelessWidget {
   /// overlay bounds on the preferred side, it automatically flips to the opposite side.
   final LayrzTooltipPosition position;
 
+  /// Optional title text rendered above the tooltip content.
+  ///
+  /// When non-null, the title is rendered above the content in `tokens.typography.body`
+  /// (heavier than the content's `label` style) with the same color scheme.
+  /// When null, only the content is rendered.
+  final String? titleText;
+
+  /// The trigger mode for showing and dismissing the tooltip.
+  ///
+  /// Defaults to [LayrzTooltipTrigger.pointer]. See [LayrzTooltipTrigger] for details
+  /// on each mode's behavior.
+  final LayrzTooltipTrigger trigger;
+
   /// Creates a new [LayrzTooltip] with the given properties.
   ///
   /// Exactly one of [contentText] or [contentRichText] must be non-null.
@@ -61,13 +74,18 @@ class LayrzTooltip extends StatelessWidget {
   const LayrzTooltip({
     super.key,
     required this.child,
+    this.titleText,
     this.contentText,
     this.contentRichText,
     this.position = LayrzTooltipPosition.bottom,
+    this.trigger = LayrzTooltipTrigger.pointer,
   }) : assert(
          (contentText == null) != (contentRichText == null),
          'Provide exactly one of contentText or contentRichText.',
        );
+
+  @override
+  State<LayrzTooltip> createState() => _LayrzTooltipState();
 }
 ```
 
@@ -153,12 +171,54 @@ LayrzTooltip(
 
 ---
 
-## Trigger and Dismiss Behavior
+## LayrzTooltipTrigger
 
-- **Trigger**: 
-  - **Desktop**: hover over the child widget
-  - **Touch**: long-press on the child widget
-- **Dismiss**: automatic on pointer exit; tap-to-dismiss is enabled by default (SDK behavior)
+Specifies the trigger mode for showing and dismissing the tooltip:
+
+```dart
+enum LayrzTooltipTrigger {
+  /// Tooltip is triggered by pointer hover (desktop) or long-press (touch).
+  pointer,
+
+  /// Tooltip is triggered and dismissed by single taps.
+  tap,
+}
+```
+
+### Trigger Modes
+
+#### `.pointer` Mode (Default)
+
+**Mouse-connected devices (desktop):**
+- **Show**: hover over the anchor (via `MouseRegion`)
+- **Dismiss**: pointer exits the anchor
+- No barrier or full-screen dismiss behavior needed; hover is transient
+
+**Touch-only devices (no mouse):**
+- **Show**: long-press on the anchor
+- **Dismiss**: the next touch anywhere on screen (via global `PointerRouter` on `PointerDownEvent`)
+- Releasing the long-press finger does NOT dismiss — the tooltip remains visible until the next touch elsewhere
+- This behavior satisfies decision **DESIGN-77** (stay open until tapped away)
+
+**Mouse connection detection:**
+- The widget observes `RendererBinding.instance.mouseTracker.mouseIsConnected` at initialization and listens for changes
+- If a mouse is connected mid-session, the widget switches to hover mode; if disconnected, it switches to long-press mode
+
+#### `.tap` Mode
+
+- **Show**: single tap on the anchor toggles the tooltip open/closed
+- **Dismiss**: 
+  - Another tap anywhere on screen (via global `PointerRouter`) dismisses the tooltip
+  - Taps on the anchor itself are excluded from the global route, allowing the anchor's own `GestureDetector(onTap:)` to own the toggle without interference
+- **Hover has no effect** in this mode, even on desktop
+- Works identically regardless of mouse presence
+
+### Dismissal Mechanism
+
+Both modes use a **global pointer route** (`GestureBinding.instance.pointerRouter.addGlobalRoute`) to intercept `PointerDownEvent` **only** (not `PointerUpEvent`). This is critical:
+- Long-press opens via `GestureDetector(onLongPress:)`, which ends with `PointerUpEvent` when the finger lifts
+- If dismissal observed `PointerUpEvent`, the tooltip would close immediately on release, contradicting the desired behavior
+- By observing `PointerDownEvent` only, the tooltip stays open until the next touch, tap, or gesture begins
 
 ---
 
@@ -231,16 +291,20 @@ LayrzTooltip(
 `LayrzTooltip` is composed entirely without Material or Cupertino imports, using only `package:flutter/widgets.dart` primitives. The widget wraps its child in a series of layers:
 
 1. **Semantics** — announces the tooltip content for accessibility
-2. **MouseRegion** (`opaque: false`, `hitTestBehavior: HitTestBehavior.translucent`) — hover detection on desktop
-3. **GestureDetector** (`behavior: HitTestBehavior.translucent`, `onLongPress`) — long-press trigger on touch
+2. **MouseRegion** (`opaque: false`, `hitTestBehavior: HitTestBehavior.translucent`) — hover detection on desktop (pointer mode only)
+3. **GestureDetector** (`behavior: HitTestBehavior.translucent`, `onLongPress` or `onTap`) — trigger detection based on mode
 4. **KeyedSubtree** — measures the anchor bounds via `GlobalKey` for positioning
-5. **Overlay** / **OverlayEntry** — renders the tooltip surface in a portal above the child
+5. **OverlayPortal** — renders the tooltip surface in a portal above the child
+   - **OverlayPortalController** — manages showing/hiding the overlay independently for each trigger mode
    - **IgnorePointer** (`ignoring: true`) — ensures the surface does not intercept pointers
    - **FadeTransition** — animates surface visibility with motion tokens
    - **Container** — surface styling with padding and decoration
    - **Text / Text.rich** — content rendering
 6. **TextPainter** — predicts surface size upfront for position computation
 7. **RenderBox** (`localToGlobal`, `size`) — measures anchor bounds
+
+**Why `OverlayPortal` instead of manual `OverlayEntry`:**  
+`OverlayPortal`'s `overlayChildBuilder` rebuilds whenever the host widget rebuilds. This ensures the tooltip position is recomputed fresh based on the anchor's current location. A manual `OverlayEntry` built once would freeze its position at the scroll offset where it opened, causing the tooltip to detach from its anchor during scrolling.
 
 ---
 

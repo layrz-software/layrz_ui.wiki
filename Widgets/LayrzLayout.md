@@ -215,6 +215,34 @@ class LayrzNavigatorLabel extends LayrzNavigatorItem {
 
 ---
 
+## Recent Changes (M2 Touch Review)
+
+### Safe Area Handling
+
+Rail, drawer, and top-bar surfaces now paint **edge-to-edge** — under the status bar, notch, and home indicator — so their fill and elevation reach the physical screen edge. Their **content** is inset via per-edge `SafeArea`:
+
+- **Rail and drawer**: use `SafeArea(right: false, ...)` since the right edge meets the body
+- **Top bar**: extends up behind the status bar while its content stays at `kLayrzLayoutTopBarHeight` (56px)
+- **Body**: deliberately NOT inset — the page owns its own insets
+
+### Top Bar Color and Elevation
+
+The top bar now uses `tokens.colors.background` with **no elevation**, so it reads as one continuous surface with the page. Previously it had a distinct color/shadow.
+
+### User Avatar Location
+
+The user avatar/profile block now lives in the **drawer only**. In the expanded (sidebar) presentation, the user block sits at the top of the rail; in the drawer presentation, it appears in the drawer. The top bar (drawer presentation) shows only the logo and drawer trigger icon — no user chrome.
+
+### Drawer Trigger Icon
+
+The drawer trigger icon is now `LayrzIcons.solarBoldMenuDots` (previously a different hamburger icon).
+
+### Drawer Auto-Close Behavior
+
+The navigation drawer now closes automatically when a **navigator page is tapped**. Section labels (like "Settings" or "Main") do NOT close the drawer — only tapping a page does. This streamlines mobile navigation: selecting a destination closes the drawer immediately without requiring an extra tap.
+
+---
+
 ## Theming
 
 - **Colors**: Surface, on-surface, primary, and divider colours from `LayrzTokens`

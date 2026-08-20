@@ -252,7 +252,8 @@ This strict 1:1 structure is a deliberate port of `ThemedAlert` — every alert 
 - **Cursor**: Changes to `SystemMouseCursors.click` on hover.
 - **Hover**: Surface lifts by `kLayrzAlertHoverLift` (4.0 logical pixels) and shadow steps up one level (via `AnimatedContainer`). Animation uses `tokens.motion.dHover` and `tokens.motion.easingEnter`.
 - **Focus**: Renders identically to hover — surface lifts and shadow steps up. Reachable via Tab navigation.
-- **Press**: Surface settles back down to its resting position; shadow steps down one level.
+- **Press without prior hover** (touch device): Surface lifts by `kLayrzAlertHoverLift` and shadow steps up to elevation 2 — the same treatment as hover. Touch devices cannot hover, so the alert gives immediate visual feedback on press to indicate the action is recognized.
+- **Press with prior hover** (desktop): Surface settles back down to its resting position; shadow steps down to elevation 1.
 - **Keyboard Activation**: Enter or Space key activates the alert (calls `onTap`). Activation is automatic inside `LayrzApp` via `WidgetStateIntent` / `ActivateIntent` binding; no explicit shortcut configuration is needed.
 - **Accessibility**: Announces as an interactive button with enabled state.
 

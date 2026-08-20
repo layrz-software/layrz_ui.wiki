@@ -341,6 +341,16 @@ The button implements four mutually exclusive interaction states with a shared f
 
 Keyboard focus renders as the hover state (WCAG 2.4.7 Focus Visible, AA).
 
+---
+
+## Text Scaling
+
+Button labels now render at the system text scale factor. Previously, the button was measured at the user's text scale (adjusting its effective size) but painted unscaled (at 1.0x), causing labels to truncate early and leave visible dead space inside the button.
+
+With proper text scaling, labels adapt to accessibility settings and browser zoom levels. The fixed `kLayrzButtonHeight` (45 logical pixels) accommodates the text up to a scale of approximately **3.04x** before vertical clipping occurs — far beyond any reachable through OS settings (Android caps near 1.3x, iOS near 2.0x).
+
+---
+
 ### Fill Ladder Principle
 
 Each style starts on a different rung and climbs the same ladder as interaction increases: **transparent → tonal → solid**. This unified approach ensures visual consistency across all styles and prevents geometry changes during state transitions (per [decision D15](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md)):

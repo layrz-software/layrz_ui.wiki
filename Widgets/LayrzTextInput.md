@@ -107,7 +107,8 @@ class LayrzTextInput extends StatefulWidget {
 - **Label or hint is mandatory** — at least one of `labelText` or `hintText` must be non-null (debug assertion)
 - **Slot exclusivity** — at most one of three forms per slot; assertion enforced in debug mode
 - **Read-only lock icon** — always appears in the suffix when `readOnly: true`, coexisting with caller-supplied suffixes
-- **Error text is single-line** — multiple errors are joined with `", "` (comma-space), not rendered as a bulleted list
+- **Error text is single-line on wide widths** — multiple errors are joined with `", "` (comma-space), not rendered as a bulleted list
+- **Errors move to tooltip on compact widths** — below the `sm` breakpoint (viewport width < 960px), validation errors leave the inline slot and display in a tooltip anchored to the error icon, positioned left, with one error per line
 - **Error icon coexists** — the error `!` icon is independent and always appears if `errors` is non-empty
 - **Shortcut is display-only** — keyboard shortcuts badge is rendered but does not bind key events
 - **Single-line only** — `maxLines` is always 1; multiline textarea is separate component (`LayrzTextAreaInput`)
@@ -115,6 +116,31 @@ class LayrzTextInput extends StatefulWidget {
 - **Fixed content height** — independent of icon or slot presence; icons fit inside the height, caller-supplied widgets are constrained to it
 - **Dense mode affects padding only** — `dense: true` reduces vertical padding but does not change content height
 - **Selection overlay is invisible** — caret, selection via keyboard, and Ctrl+A/Ctrl+C work; touch handles and toolbar are DESIGN-74 scope
+
+---
+
+## Responsive Error Rendering
+
+### Wide Widths (`md` and above, ≥ 960px)
+
+Validation errors are displayed **inline** beneath the field:
+- All error messages joined with `", "` into a single line
+- Character counter (if `maxLength` is set) appears to the right of the error line
+
+### Compact Widths (`sm` and below, < 960px)
+
+Validation errors appear in a **tooltip anchored to the error icon**:
+- The inline error slot beneath the field is hidden, giving the character counter full width (no truncation)
+- Tapping the error icon opens a tooltip positioned to the **left** of the icon
+- Each error appears on its own line within the tooltip (errors joined with newlines, not comma-space)
+- The tooltip uses `LayrzTooltipTrigger.tap`, so tapping the icon toggles the tooltip open/closed
+
+**Threshold:** The swap occurs at the `sm` breakpoint (width < 960px). This includes:
+- Phone-width browser windows
+- Most tablets in portrait orientation
+- Narrow desktop windows
+
+This is a **transparent, internal optimization**. Consumers do not opt in; the field automatically adapts based on available viewport width.
 
 ---
 
