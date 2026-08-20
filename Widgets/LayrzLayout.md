@@ -200,52 +200,33 @@ class LayrzNavigatorLabel extends LayrzNavigatorItem {
 
 - **Sidebar**: 178px fixed width, left side
 - **Content area**: Grows to fill remaining space, centred at xl breakpoint (capped at 1440px)
-- **User block**: Top of sidebar
+- **User block**: Top of sidebar, displaying avatar and user name
 - **Navigation**: Below user block, scrollable if items exceed available height
 - **Notifications**: Footer of sidebar
 
+**Safe Area Handling**: The sidebar surface paints edge-to-edge under the status bar and notch, so its fill and elevation reach the physical screen edge. Content is inset via `SafeArea(right: false, ...)` since the right edge meets the body. The body itself is deliberately NOT inset — the page owns its own insets.
+
 ### Drawer (sm/xs)
 
-- **Top bar**: 56px fixed height, full width
-- **Logo/title**: Left side of top bar, expandable hamburger menu
-- **User block**: Right side of top bar, dropdown menu
-- **Navigation drawer**: Off-canvas 260px drawer, slides in from left, closes via back/tap-outside
+- **Top bar**: 56px fixed height, full width, displaying logo/title on the left and user block on the right
+- **Drawer trigger**: Icon (`LayrzIcons.solarBoldMenuDots`) in the top bar, expands/collapses the navigation drawer
+- **User block**: Right side of top bar, dropdown menu showing user avatar and name
+- **Navigation drawer**: Off-canvas 260px drawer, slides in from left when hamburger is tapped; closes when tapping outside, using the back button, or selecting a navigator page (see **Drawer Interaction** below)
 - **Content area**: Full width below top bar
 - **Notifications**: Bottom row of drawer (if drawer is open)
 
----
+**Safe Area Handling**: The top bar and drawer surfaces paint edge-to-edge under the status bar, notch, and home indicator, so their fill and elevation reach the physical screen edge. The top bar content stays at `kLayrzLayoutTopBarHeight` (56px), inset from the status bar via `SafeArea`. Drawer content is inset via `SafeArea(right: false, ...)` since its right edge meets the body. The body is deliberately NOT inset — the page owns its own insets.
 
-## Recent Changes (M2 Touch Review)
+### Drawer Interaction
 
-### Safe Area Handling
-
-Rail, drawer, and top-bar surfaces now paint **edge-to-edge** — under the status bar, notch, and home indicator — so their fill and elevation reach the physical screen edge. Their **content** is inset via per-edge `SafeArea`:
-
-- **Rail and drawer**: use `SafeArea(right: false, ...)` since the right edge meets the body
-- **Top bar**: extends up behind the status bar while its content stays at `kLayrzLayoutTopBarHeight` (56px)
-- **Body**: deliberately NOT inset — the page owns its own insets
-
-### Top Bar Color and Elevation
-
-The top bar now uses `tokens.colors.background` with **no elevation**, so it reads as one continuous surface with the page. Previously it had a distinct color/shadow.
-
-### User Avatar Location
-
-The user avatar/profile block now lives in the **drawer only**. In the expanded (sidebar) presentation, the user block sits at the top of the rail; in the drawer presentation, it appears in the drawer. The top bar (drawer presentation) shows only the logo and drawer trigger icon — no user chrome.
-
-### Drawer Trigger Icon
-
-The drawer trigger icon is now `LayrzIcons.solarBoldMenuDots` (previously a different hamburger icon).
-
-### Drawer Auto-Close Behavior
-
-The navigation drawer now closes automatically when a **navigator page is tapped**. Section labels (like "Settings" or "Main") do NOT close the drawer — only tapping a page does. This streamlines mobile navigation: selecting a destination closes the drawer immediately without requiring an extra tap.
+The navigation drawer closes automatically when a **navigator page is tapped**. Section labels (like "Settings" or "Main") do NOT close the drawer — only tapping a page does. This streamlines mobile navigation: selecting a destination closes the drawer immediately without requiring an extra tap.
 
 ---
 
 ## Theming
 
 - **Colors**: Surface, on-surface, primary, and divider colours from `LayrzTokens`
+- **Top bar**: Uses `tokens.colors.background` with no elevation, reading as one continuous surface with the page
 - **Sidebar width**: Fixed at 178px (constant `kLayrzLayoutSidebarWidth`)
 - **Drawer width**: Fixed at 260px (constant `kLayrzLayoutDrawerWidth`)
 - **Top bar height**: Fixed at 56px (constant `kLayrzLayoutTopBarHeight`)
