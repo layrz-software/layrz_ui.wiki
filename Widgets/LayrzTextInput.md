@@ -35,12 +35,12 @@ The six interaction states of the field, their visual treatment, and border rend
 
 | State | Fill | Border (always 1.5px) | Text |
 |---|---|---|---|
-| **Rest** | `surface2` | transparent | `fg1`, hint `fg3` |
-| **Hover** | `surface3` | transparent | `fg1` |
-| **Focus** | `surface2` | `colors.primary` | `fg1` |
+| **Rest** | `sf1` | transparent | `fg1`, hint `fg3` |
+| **Hover** | `sf1` | transparent | `fg1` |
+| **Focus** | `sf1` | `colors.primary` | `fg1` |
 | **Error** | `colors.danger.shade50` | `colors.danger` | `fg1` |
-| **Disabled** | `surface2` | transparent | `fg4` |
-| **Read-only** | `surface2` | transparent | `fg1` + lock icon |
+| **Disabled** | `sf1` | transparent | `fg4` |
+| **Read-only** | `sf1` | transparent | `fg1` + lock icon |
 
 **State precedence**: disabled > read-only > error > pressed > hover/focused > default.
 

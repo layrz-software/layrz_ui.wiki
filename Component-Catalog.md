@@ -152,11 +152,23 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 
 ---
 
+## Domain: Selection
+
+| layrz_theme | layrz_ui | M | Built On | Notes |
+|---|---|---|---|---|
+| (no predecessor) | LayrzSelectableAction | M2 | — | Data class representing a text selection toolbar action (copy, cut, paste, select all, or custom). Built-in actions dedupe by kind; custom actions dedupe by identity. Set is intersected with field state to suppress actions not applicable (e.g., copy from obscured field). See [Input Contract](Input-Contract). |
+| (no predecessor) | LayrzTextSelectionControls | M2 | TextSelectionControls + TextSelectionHandleControls | Singleton providing selection handles and toolbar integration for EditableText. Handles are teardrop-shaped, colored primary, rotated to point at selection. Toolbar shows copy, cut, paste, select all, and custom actions. |
+| (no predecessor) | LayrzSelectionToolbar | M2 | CustomSingleChildLayout | Dark overlay toolbar (fg1 background, sf1 content) showing action buttons above/below selection. Horizontal scroll when content exceeds width. |
+| (no predecessor) | LayrzSelectionMagnifier | M2 | RawMagnifier | Touch-only magnifier (1.25× scale default) that tracks finger during long-press+drag text selection. Shows magnified text under finger. |
+| (no predecessor) | LayrzSelectionHandlePainter | M2 | CustomPainter | Renders teardrop-shaped selection handle glyph. Unrotated corner points NW; rotated clockwise for left (NE), right (NW), collapsed (N) handle types. |
+
+---
+
 ## Domain: Display and Text
 
 | layrz_theme | layrz_ui | M | Built On | Notes |
 |---|---|---|---|---|
-| (no predecessor) | LayrzText | M2 | SelectableRegion | Selectable text widget wrapping Text; ships with emptyTextSelectionControls; drag-select and Ctrl+C copy built-in |
+| (no predecessor) | LayrzText | — | SelectableRegion | Removed in 0.0.14. Text selection is now owned by LayrzLayout (SelectableRegion) and LayrzTextInput (EditableText). |
 | ThemedAvatar | LayrzAvatar | M2 | — | User avatar (image or initials) |
 | ThemedImage | LayrzImage | M2 | Image | Optimized image with fallback |
 | (no predecessor) | LayrzCard | M2 | hand-rolled | Elevated surface container with optional interactive behavior; five discrete elevation levels; no outer margin |

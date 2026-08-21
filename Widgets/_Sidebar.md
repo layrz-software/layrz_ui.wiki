@@ -12,7 +12,6 @@
 - [LayrzAvatar](LayrzAvatar)
 - [LayrzCard](LayrzCard)
 - [LayrzImage](LayrzImage)
-- [LayrzText](LayrzText)
 
 ### Data
 - [LayrzChip](LayrzChip)
@@ -36,6 +35,10 @@
 ### Inputs
 - [LayrzTextInput](LayrzTextInput)
 - [LayrzSelectableAction](LayrzSelectableAction)
+- [LayrzSelectionToolbar](LayrzSelectionToolbar)
+- [LayrzTextSelectionControls](LayrzTextSelectionControls)
+- [LayrzSelectionMagnifier](LayrzSelectionMagnifier)
+- [LayrzSelectionHandlePainter](LayrzSelectionHandlePainter)
 - [LayrzTextAreaInput](LayrzTextAreaInput)
 - [LayrzComboBoxInput](LayrzComboBoxInput)
 - [LayrzNumberInput](LayrzNumberInput)

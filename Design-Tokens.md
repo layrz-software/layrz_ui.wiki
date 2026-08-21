@@ -24,10 +24,10 @@ A numbered ramp of four surface steps for layered composition, from lightest (ca
 
 | Token | Value | Hex | Usage |
 |-------|-------|-----|-------|
-| `sf1` | Lightest gray | `#FCFCFC` | Canvas/scaffold background, overlay fills |
-| `sf2` | Light gray 2 | `#F7F7F7` | Cards, dialogs, raised containers, panels |
-| `sf3` | Light gray 3 | `#F0F0F0` | Nested containers, secondary elevations, popovers |
-| `sf4` | Darkest gray | `#E8E8E8` | Deepest nesting surface color, maximum contrast |
+| `sf1` | Lightest gray | `#FCFCFC` | Canvas/scaffold background, cards, dialogs, panels, overlays (elevation shadow provides separation) |
+| `sf2` | Light gray 2 | `#F7F7F7` | Nested containers, secondary elevations, popovers |
+| `sf3` | Light gray 3 | `#F0F0F0` | Deeper nesting, tertiary elevations |
+| `sf4` | Darkest gray | `#E8E8E8` | Deepest nesting surface color, maximum contrast (currently unused) |
 
 ### Foreground / Text Colors
 
@@ -374,7 +374,6 @@ The following constants are exported from `package:layrz_ui/layrz_ui.dart` as de
 | Constant | Value | Hex | Description |
 |----------|-------|-----|-------------|
 | `kPrimaryColor` | Deep navy blue | `#001E60` | Layrz primary brand color (default `tokens.colors.primary`) |
-| `kLightBackgroundColor` | Light gray | `#FCFCFC` | Light theme scaffold background (default `tokens.colors.background`) |
 | `kHoverDuration` | — | — | Micro-interaction animation duration (`100ms`, default `tokens.motion.dHover`) |
 | `kPageTransitionDuration` | — | — | Page transition animation duration (`250ms`, default `tokens.motion.dPageTransition`) |
 
