@@ -25,6 +25,7 @@
 - [LayrzScrollbar](LayrzScrollbar)
 
 ### Navigation
+- [LayrzAnchoredPanel](LayrzAnchoredPanel)
 - [LayrzDropdownMenu](LayrzDropdownMenu)
 
 ### Feedback
