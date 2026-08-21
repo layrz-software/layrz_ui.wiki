@@ -41,7 +41,7 @@ class LayrzCard extends StatefulWidget {
 
   /// The background fill color of the card.
   ///
-  /// When null, defaults to the surface token color (white in light mode).
+  /// When null, defaults to the `sf1` token color (page canvas background).
   /// When provided, overrides the token color entirely.
   final Color? backgroundColor;
 
@@ -125,7 +125,7 @@ Elevation is asserted at construction time to be an integer between 1 and 5 incl
 
 | Condition | Color |
 |---|---|
-| `backgroundColor == null` | `tokens.colors.surface` (white in light mode) |
+| `backgroundColor == null` | `tokens.colors.sf1` (page canvas background) |
 | `backgroundColor != null` | The provided color (overrides the token entirely) |
 
 ### Padding
@@ -185,7 +185,7 @@ LayrzCard(
 ```dart
 LayrzCard(
   elevation: 2,
-  backgroundColor: context.tokens.colors.surface2,
+  backgroundColor: context.tokens.colors.sf2,  // Nested surface (optional custom background)
   onTap: () => Navigator.push(...),
   child: Column(
     children: [
@@ -236,7 +236,7 @@ LayrzRow(
 ```dart
 LayrzCard(
   elevation: 4,  // Higher elevation in a modal context
-  backgroundColor: context.tokens.colors.surface,
+  backgroundColor: context.tokens.colors.sf1,  // Default canvas background (or omit for default)
   onTap: () => _selectItem(),
   child: ListTile(
     title: Text('Item'),

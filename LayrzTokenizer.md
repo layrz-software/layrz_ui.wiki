@@ -333,7 +333,7 @@ class MyCard extends StatelessWidget {
       
       // Use group getter for multiple values
       decoration: BoxDecoration(
-        color: context.tokenizer.colors.surface,
+        color: context.tokenizer.colors.sf1,
         borderRadius: context.tokenizer.borderRadius,
         boxShadow: context.tokenizer.shadowTokens.elevation2,
       ),

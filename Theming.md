@@ -68,9 +68,10 @@ class LayrzThemeData {
   /// Icon theme (color, size) applied at the root.
   final IconThemeData iconTheme;
 
-  // Delegating getters for backwards compatibility:
+  // Delegating getters:
   Color get primaryColor => tokens.colors.primary;
-  Color get backgroundColor => tokens.colors.background;
+  Color get backgroundColor => tokens.colors.sf1;
+  Color get surfaceColor => tokens.colors.sf1;
   TextStyle get textStyle => tokens.typography.body;
   // ... and more
 }
@@ -199,8 +200,8 @@ See [`LayrzTokenizer`](LayrzTokenizer) for all available shortcuts.
 | Getter | Returns | Equivalent |
 |--------|---------|------------|
 | `primaryColor` | `Color` | `tokens.colors.primary` |
-| `backgroundColor` | `Color` | `tokens.colors.background` |
-| `surfaceColor` | `Color` | `tokens.colors.surface` |
+| `backgroundColor` | `Color` | `tokens.colors.sf1` |
+| `surfaceColor` | `Color` | `tokens.colors.sf1` |
 | `textColor` | `Color` | `tokens.colors.fg1` |
 | `hintColor` | `Color` | `tokens.colors.fg3` |
 | `borderColor` | `Color` | `tokens.colors.divider` |

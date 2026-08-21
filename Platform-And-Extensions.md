@@ -160,8 +160,8 @@ Composite a translucent color onto a background and return an opaque result that
 final accent = Color(0xFFFF8200);
 final tonal = accent.withOpacityValue(0.2); // 20% opacity
 
-// Flatten onto the surface token to create an opaque equivalent
-final opaque = tonal.flattenOn(tokens.colors.surface);
+// Flatten onto the surface token (sf1 — canvas background) to create an opaque equivalent
+final opaque = tonal.flattenOn(tokens.colors.sf1);
 
 // opaque is now fully opaque and renders identically to tonal when painted on surface
 ```

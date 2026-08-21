@@ -226,7 +226,7 @@ The navigation drawer closes automatically when a **navigator page is tapped**. 
 ## Theming
 
 - **Colors**: Surface, on-surface, primary, and divider colours from `LayrzTokens`
-- **Top bar**: Uses `tokens.colors.background` with no elevation, reading as one continuous surface with the page
+- **Top bar**: Uses `tokens.colors.sf1` with no elevation, reading as one continuous surface with the page
 - **Sidebar width**: Fixed at 178px (constant `kLayrzLayoutRailWidth`)
 - **Drawer width**: Fixed at 260px (constant `kLayrzLayoutDrawerWidth`)
 - **Top bar height**: Fixed at 56px (constant `kLayrzLayoutTopBarHeight`)

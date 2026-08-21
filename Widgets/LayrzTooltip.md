@@ -38,13 +38,13 @@ class LayrzTooltip extends StatefulWidget {
   /// Plain-text content for the tooltip.
   ///
   /// Mutually exclusive with [contentRichText]. Exactly one of the two must be non-null.
-  /// The text is rendered in [tokens.typography.label] with color [tokens.colors.background].
+  /// The text is rendered in [tokens.typography.label] with color [tokens.colors.sf1] (light text on dark background).
   final String? contentText;
 
   /// Rich-text content for the tooltip with optional per-span styling.
   ///
   /// Mutually exclusive with [contentText]. Exactly one of the two must be non-null.
-  /// The base style is [tokens.typography.label] with color [tokens.colors.background].
+  /// The base style is [tokens.typography.label] with color [tokens.colors.sf1] (light text on dark background).
   /// Per-span overrides in this [TextSpan] tree take precedence.
   final TextSpan? contentRichText;
 
@@ -98,7 +98,7 @@ The tooltip surface is standardized with the following fixed properties:
 | Property | Value |
 |---|---|
 | **Background color** | `tokens.colors.fg1` |
-| **Text color** | `tokens.colors.background` |
+| **Text color** | `tokens.colors.sf1` |
 | **Text style** | `tokens.typography.label` |
 | **Horizontal padding** | `tokens.spacing.sp3` (16 logical pixels) |
 | **Vertical padding** | `tokens.spacing.sp2` (8 logical pixels) |
@@ -141,7 +141,7 @@ Exactly one of these must be provided; both or neither trigger an assertion erro
 
 ### `contentText`
 
-Plain-text content. Renders in `tokens.typography.label` with `tokens.colors.background` color.
+Plain-text content. Renders in `tokens.typography.label` with `tokens.colors.sf1` color (light text on dark background).
 
 ```dart
 LayrzTooltip(
