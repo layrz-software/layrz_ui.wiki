@@ -35,6 +35,7 @@
 
 ### Inputs
 - [LayrzTextInput](LayrzTextInput)
+- [LayrzSelectableAction](LayrzSelectableAction)
 - [LayrzTextAreaInput](LayrzTextAreaInput)
 - [LayrzComboBoxInput](LayrzComboBoxInput)
 - [LayrzNumberInput](LayrzNumberInput)

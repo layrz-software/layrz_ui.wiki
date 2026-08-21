@@ -96,6 +96,7 @@ class LayrzTextInput extends StatefulWidget {
 - **controller**, **focusNode** — text and focus management (caller-owned if supplied)
 - **keyboardType**, **textInputAction**, **inputFormatters**, **maxLength**, **autofocus**, **textCapitalization**, **autocorrect**, **enableSuggestions** — standard EditableText passthroughs
 - **shortcut** (Set<LogicalKeyboardKey>?, optional) — keyboard shortcut badge (display-only, hidden on mobile)
+- **actions** (Set<LayrzSelectableAction>?, optional) — text selection toolbar actions (copy, cut, paste, select all). When null, all four built-in actions are offered. Pass `const {}` to suppress the toolbar entirely. The set is further intersected with field state: an obscured field never offers copy or cut; a read-only field never offers cut or paste. Custom actions dedupe only by identity (so `const` sets are impossible, see [LayrzSelectableAction](LayrzSelectableAction)).
 - **padding** (EdgeInsets?, optional) — custom padding; when null, defaults to `pd2` (8 logical pixels on all sides). When provided, overrides this default entirely.
 - **helpTitleText**, **helpContentText** (optional) — help affordance tooltip
 
@@ -116,6 +117,21 @@ class LayrzTextInput extends StatefulWidget {
 - **Text and icon sizing are token-based** — text uses `body` typography (16px, w400); icons are sized at `body.fontSize + sp1` (20px), unless an `IconTheme` provides a size
 - **Default padding is uniform** — padding defaults to `pd2` (8 logical pixels on all four sides); custom padding overrides this via the `padding` parameter
 - **Selection overlay is invisible** — caret, selection via keyboard, and Ctrl+A/Ctrl+C work; touch handles and toolbar are DESIGN-74 scope
+
+---
+
+## Text Selection and Gestures
+
+The field supports touch and keyboard text selection via the following gestures:
+
+- **Single tap** — places the caret at the tapped position
+- **Double tap** — selects the word under the pointer
+- **Triple tap** — selects the entire field content
+- **Long press** — selects the word under the pointer; on touch, displays a magnifier above the pointer; dragging after long-press extends the selection
+- **Drag during long-press** — extends the selection from the initial long-press position to the drag endpoint
+- **Keyboard selection** — Shift+arrow keys extend the caret, Ctrl+A selects all, Ctrl+C/Ctrl+X/Ctrl+V perform copy/cut/paste
+
+On platforms with a selection toolbar (iOS, macOS, Android), tapping a selected text area opens the toolbar with the available actions (see `actions` parameter above). The toolbar is dismissed by tapping outside the selection, or by deselecting via keyboard or tap.
 
 ---
 
