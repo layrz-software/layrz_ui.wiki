@@ -20,12 +20,14 @@ Default: customizable via `LayrzThemeData.light(primaryColor: ...)`.
 
 ### Surface Colors
 
+A numbered ramp of four surface steps for layered composition, from lightest (canvas) to darkest (deepest nesting).
+
 | Token | Value | Hex | Usage |
 |-------|-------|-----|-------|
-| `background` | Light gray | `#FCFCFC` | Canvas/scaffold background |
-| `surface` | White | `#FFFFFF` | Cards, dialogs, elevated containers |
-| `surface2` | Light gray 2 | `#F7F7F7` | Nested containers, popovers |
-| `surface3` | Light gray 3 | `#F0F0F0` | Deepest nesting surface color |
+| `sf1` | Lightest gray | `#FCFCFC` | Canvas/scaffold background, overlay fills |
+| `sf2` | Light gray 2 | `#F7F7F7` | Cards, dialogs, raised containers, panels |
+| `sf3` | Light gray 3 | `#F0F0F0` | Nested containers, secondary elevations, popovers |
+| `sf4` | Darkest gray | `#E8E8E8` | Deepest nesting surface color, maximum contrast |
 
 ### Foreground / Text Colors
 
