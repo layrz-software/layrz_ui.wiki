@@ -99,6 +99,18 @@ layrz_ui defines **five text styles** — one per semantic role. All styles use 
 |-------|------|--------|-------|
 | `label` | 14 | 400 | Button labels, form labels, tags, badges |
 
+### Text Wrapping and Overflow
+
+By default, text in layrz_ui **wraps freely** when space is available. Truncation (the three-dot `…` ellipsis) is an explicit choice made by individual components when their geometry is fixed.
+
+**What this means for you**:
+- Text in unlimited space wraps naturally — no special handling required
+- Fixed-height containers (badges, button labels, input fields) may truncate at the component level
+- If you want to force truncation, wrap the component or pass a `maxLines` parameter if the component exposes one
+- Page layout may change if text previously truncated silently — verify your layouts still fit after upgrade
+
+See [decision D51](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) for the full design rationale.
+
 ---
 
 ## Spacing Tokens
