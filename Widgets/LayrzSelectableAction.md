@@ -5,7 +5,7 @@ A text selection toolbar action for use in [LayrzTextInput](LayrzTextInput) and 
 **Metadata**  
 Domain: Selection  
 Phase: M2 (Selection framework)  
-**Status: Shipped in 0.0.14.**
+**Status: Shipped in 0.0.12.**
 
 ---
 

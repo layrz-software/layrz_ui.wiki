@@ -6,7 +6,7 @@ A Material-free magnifier widget that displays magnified text during long-press+
 Domain: Selection  
 Phase: M2 (Selection framework)  
 Primitive: `RawMagnifier`, `MagnifierInfo`  
-**Status: Shipped in 0.0.14.**  
+**Status: Shipped in 0.0.12.**  
 **Platforms**: Touch (iOS, Android, web mobile) only. Desktop platforms do not show the magnifier.
 
 ---

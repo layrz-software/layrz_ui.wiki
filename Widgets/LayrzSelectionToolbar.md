@@ -6,7 +6,7 @@ A Material-free text selection toolbar displaying action buttons for copy, cut, 
 Domain: Selection  
 Phase: M2 (Selection framework)  
 Primitive: `TextSelectionToolbar`, `CustomSingleChildLayout`  
-**Status: Shipped in 0.0.14.**
+**Status: Shipped in 0.0.12.**
 
 ---
 

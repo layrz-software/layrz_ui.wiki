@@ -168,7 +168,7 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 
 | layrz_theme | layrz_ui | M | Built On | Notes |
 |---|---|---|---|---|
-| (no predecessor) | LayrzText | — | SelectableRegion | Removed in 0.0.14. Text selection is now owned by LayrzLayout (SelectableRegion) and LayrzTextInput (EditableText). |
+| (no predecessor) | LayrzText | — | SelectableRegion | Removed in 0.0.12. Text selection is now owned by LayrzLayout (SelectableRegion) and LayrzTextInput (EditableText). |
 | ThemedAvatar | LayrzAvatar | M2 | — | User avatar (image or initials) |
 | ThemedImage | LayrzImage | M2 | Image | Optimized image with fallback |
 | (no predecessor) | LayrzCard | M2 | hand-rolled | Elevated surface container with optional interactive behavior; five discrete elevation levels; no outer margin |

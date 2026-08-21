@@ -6,7 +6,7 @@ A Material-free text selection controls implementation providing selection handl
 Domain: Selection  
 Phase: M2 (Selection framework)  
 Primitive: `TextSelectionControls`, `TextSelectionHandleControls`  
-**Status: Shipped in 0.0.14.**
+**Status: Shipped in 0.0.12.**
 
 ---
 

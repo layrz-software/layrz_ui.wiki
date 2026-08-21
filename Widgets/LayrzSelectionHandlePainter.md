@@ -6,7 +6,7 @@ A custom painter that renders text selection handles as teardrop-shaped glyphs.
 Domain: Selection  
 Phase: M2 (Selection framework)  
 Primitive: `CustomPainter`  
-**Status: Shipped in 0.0.14.**
+**Status: Shipped in 0.0.12.**
 
 ---
 
