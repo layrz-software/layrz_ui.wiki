@@ -224,9 +224,12 @@ class LayrzScaffoldValueTile extends LayrzScaffoldTile {
 
 ### Narrow (sm/xs)
 
-- **Single pane**: Either list or detail, toggled via UI affordance
-- **Back button / affordance**: In the detail pane header, returns to list pane
-- **Mobile state**: Single-pane layout does not automatically preserve detail state across app suspension; consumer owns restoration
+- **List pane always visible**: The list is never hidden or replaced
+- **Detail in modal sheet**: Opening an item presents the detail in a full-height `LayrzBottomSheet` layered over the still-visible list
+- **Sheet defaults**: 50% initialSize, snaps to 50% and 95%, maxSize 95%, drag handle on
+- **Dismissing the sheet**: Drag-down, barrier tap, Escape, or system back call `controller.close()`, de-highlighting the list row
+- **Selection persistence**: Selection survives a breakpoint crossing (narrow → wide pops the sheet but keeps the detail; wide → narrow auto-opens the sheet for the already-selected item)
+- **Navigator requirement**: The narrow band now pushes a route, so the shell requires a `Navigator` ancestor (e.g. inside `LayrzApp`). A debug assert fires if missing; no release crash
 
 ---
 
@@ -330,8 +333,9 @@ Widget build(BuildContext context) {
 - **No automatic grouping**: Consumer provides a flat list; grouping is done externally
 - **No built-in sorting**: Consumers sort before passing [items]
 - **No detail-pane tabs, docked inspector, or breadcrumbs**: Consumer owns the entire detail area
-- **Mobile bottom sheet deferred**: Narrow presentation is single-pane + back; no bottom-sheet modal (future work)
-- **No automatic state restoration**: Mobile app backgrounding does not preserve detail state; consumer owns restoration via `StateNotifier` or equivalent
+- **Navigator requirement**: Narrow band (sm/xs) requires a `Navigator` ancestor; missing one fires a debug assert and renders only the list without detail capability
+- **No automatic state restoration**: App backgrounding does not preserve sheet scroll or selection; consumer owns restoration via `StateNotifier` or equivalent
+- **Sheet is not customizable**: Narrow band always uses `LayrzBottomSheet` defaults; no public parameters control sheet size, snaps, or drag handle
 
 ---
 
@@ -345,5 +349,5 @@ Widget build(BuildContext context) {
 
 ---
 
-**Last updated**: 2026-08-19  
+**Last updated**: 2026-08-23  
 **Status**: Implementation underway (M5)
