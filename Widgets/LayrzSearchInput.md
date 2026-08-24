@@ -114,6 +114,34 @@ Should layrz_ui redesign it to:
 - `left`: Overlay appears to the left
 - `right`: Overlay appears to the right
 
+## layrz_ui Additions Beyond the Mirror
+
+DESIGN-142 moved `LayrzSearchInput` off wrapping `LayrzTextInput` and onto composing
+`LayrzInputChrome` directly (see [decision D63](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d63-no-input-wraps-another-input--every-field-composes-layrzinputchrome-directly)).
+Going through the chrome directly gave the field five parameters `ThemedSearchInput` never had —
+before this, `LayrzSearchInput` could not display a validation error at all:
+
+| Parameter | Type | Notes |
+|---|---|---|
+| `errors` | `List<String>` | Error messages shown below the field. Non-empty renders a danger-colored border, a trailing error icon, and the messages themselves. Defaults to `const []`. |
+| `isRequired` | `bool` | Renders a required marker (`*`) next to `labelText` in field mode. No visible effect in icon mode, where the panel field renders no label. Defaults to `false`. |
+| `helpTitleText` | `String?` | Title text for the help affordance tooltip. Ignored unless `helpContentText` is also set. |
+| `helpContentText` | `String?` | Content text for the help affordance tooltip. When set (and non-empty), a help icon appears in the trailing icon cluster. |
+| `readOnly` | `bool` | Field is not editable but still fires tap callbacks, and renders a lock affordance in the trailing icon cluster. Does not affect the clear button. Defaults to `false`. |
+
+All five are additive and non-breaking — they were not part of the `ThemedSearchInput` mirror table above.
+
+### Behavioral fix — clear icon now appears while typing
+
+Before DESIGN-142, the clear affordance in field mode only appeared when the field was **seeded**
+with an initial `value` — typing into an initially-empty field never made it show up, because the
+widget read the controller's text once but never listened for changes on it. The controller now
+carries a listener that triggers a rebuild on the empty/non-empty transition (not on every
+keystroke), so the clear icon correctly appears as soon as the user types a character and
+disappears again once the field is cleared. The listener is removed in `dispose` before the
+widget's own conditional controller disposal, so a caller-supplied `controller` is still never
+disposed by this widget.
+
 ## Dependencies and Blockers
 
 - **LayrzTextInput** — only if redesigned to always compose it (see open questions)
