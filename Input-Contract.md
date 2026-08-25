@@ -123,6 +123,35 @@ class LayrzTextInput extends StatefulWidget {
 - **Error icons coexist**: The error icon is independent and always appears in the suffix when `errors` is non-empty
 - **Read-only lock icon coexists**: In read-only mode, a lock icon also appears in the suffix alongside caller-supplied suffix widgets
 
+#### Semantics
+
+A prefix or suffix slot always renders — the accessibility gap is in what it announces, and the rules
+differ by form:
+
+- **A non-tappable icon slot with no name is decorative** and is deliberately hidden from screen readers
+  (`ExcludeSemantics`). There is nothing for it to announce, so it is removed from the tree rather than
+  left as noise.
+- **Text slots merge into the field's accessible name.** `prefixText: '$'` on a field labelled `'Amount'`
+  announces as one name, not two. This is intended: `'$'`, `'kg'`, `'@'` and similar unit/currency markers
+  belong in the field's name, not in a separate node.
+- **`onPrefixTap:`/`onSuffixTap:` currently create a pointer-only affordance.** The icon or text is
+  rendered and fully tappable, but it is not announced to a screen reader and it is never a keyboard focus
+  stop. This is deliberate, not an oversight: the chrome constructs the icon or text itself, has no name
+  for what tapping it does, and will not invent or infer one from the icon you chose — an anonymous action
+  announced on the *field's* own node would be worse than no announcement at all, because it would
+  misdirect the person using it.
+- **What to do instead, as a contract rather than an omission**: pass a real, focusable, labelled widget
+  through `prefix:`/`suffix:` **instead of** the `prefixIcon:`/`prefixText:` + `onPrefixTap:` callback
+  forms. A widget you supply is passed through untouched — the chrome does not exclude or reinterpret it —
+  so any `Semantics` you attach to it survives exactly as you built it. The icon/text + callback forms have
+  no such seam: there is nothing in them for you to attach a label to.
+- **The gap is known and scheduled, not overlooked.** Public `prefixSemanticLabel:`/`suffixSemanticLabel:`
+  parameters are planned for the chrome-composing inputs, deferred so the M4 Pickers milestone can inform
+  their final shape. Until they ship, a tappable icon/text slot built through the callback forms has no way
+  to be named from outside this package. See
+  [decisions.md, D64](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md)
+  for the full mechanism and rationale.
+
 ### Help Affordance
 
 An informational tooltip can be paired with the label, accessed via hover on desktop or long-press on mobile.
