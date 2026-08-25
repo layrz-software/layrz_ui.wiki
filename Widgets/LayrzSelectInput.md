@@ -5,7 +5,8 @@ Single-value selection field with searchable dropdown list surface.
 > **Specification Status**: `LayrzSelectInput` has **shipped** and is implemented at
 > `lib/src/inputs/src/select/select_input.dart` (+ `select_input_surface.dart`). The sections
 > below marked **Shipped behavior** describe the actual, current implementation and were
-> corrected as part of DESIGN-40 (dropdown height rule) and DESIGN-144 (focus node wiring).
+> corrected as part of DESIGN-40 (dropdown height rule), DESIGN-144 (focus node wiring), and the
+> **BREAKING** field-as-searcher redesign below.
 >
 > Everything below that, starting at "Deltas from the Input Contract", is the **original
 > pre-implementation design sketch** carried over from the `layrz_theme` migration plan. It
@@ -49,6 +50,59 @@ is attached to the focus tree on both platforms:
 A caller-supplied `FocusNode` is therefore genuinely usable — calling `.requestFocus()` on it
 results in `.hasFocus == true` — on both platforms.
 
+## Shipped behavior: the field is the searcher (BREAKING spec change)
+
+**This is a deliberate, maintainer-directed change to the contract, not a bug fix.**
+`LayrzSelectInput` was behaving correctly as specified before this change: it was a strictly
+*controlled* component whose field rendered `value` directly, and a caller that did not feed an
+updated `value` back after `onChanged` saw no visible update — the contract working as designed,
+not a defect. The maintainer chose to change that contract anyway. See the CHANGELOG for the full
+migration note.
+
+**What changed:**
+
+- **The field is now editable and is the searcher**, when `enableSearch` is `true` (the default).
+  There is no longer a separate search box inside the opened surface — typing directly into the
+  field filters the list live. The panel's own search field and its controllers are gone.
+- **The field self-displays from internal state**, on both `enableSearch` values. A pick updates
+  the field's own display immediately, whether or not the caller feeds an updated `value` back on
+  the next build. A caller-supplied `value` change is still honored — it reconciles the internal
+  state — but is no longer required for the pick to be visible.
+- **`enableSearch: false` is still a pure picker** — not editable — but it now also self-displays
+  from internal state rather than rendering `value` directly. It needs no mode logic of its own
+  (not editable ⇒ no query ⇒ no idle/typing distinction), only the same self-display as the
+  searchable path.
+- **The dropdown chevron moved out of `suffixSlot` to an external sibling**, following
+  `LayrzNumberInput`'s step-button composition (chrome with `showBorder: false` /
+  `borderRadius: BorderRadius.zero`, plus an outer container drawing the unified border). Before
+  this, a caller-supplied `suffixIcon`/`suffix`/`suffixText` silently displaced the chevron (and
+  vice versa) — both slots are now always free for the caller, and the chevron always renders
+  alongside whatever the caller supplies.
+- **`LayrzInputChrome.readOnly` is now always `false`.** It was already inert before this change —
+  its only consequence anywhere was the lock icon, itself suppressed via
+  `suppressReadOnlyLock: true` — so this is a documentation correction as much as a behavior
+  change. Non-editability (for `enableSearch: false`) now comes from the field's own `readOnly`
+  configuration, not the chrome's.
+
+**The field's display has four modes** (idle, typing, blur-revert, external-reconcile) when
+`enableSearch` is `true`:
+
+1. **Idle** — shows the selected item's label.
+2. **Typing** — shows the user's query, and filters the opened list by it.
+3. **Blur with nothing picked** — reverts to the selected item's label. This is the mode people
+   forget: a query the user abandons without picking anything does not linger in the field.
+4. **A caller-supplied `value` arriving mid-query** — reconciles the internal selection silently,
+   without overwriting what the user is actively typing. The new value's label appears once the
+   query resolves (a pick, or a blur-revert).
+
+**Known interaction note**: tapping the bare chrome region (e.g. its floating label, when one is
+present) does not open the surface — only a tap that lands on the field's own text content does.
+This follows the same, already-documented limitation on `LayrzComboBoxInput` (which shares the same
+underlying editable-field primitive), but is a **behavior change for `LayrzSelectInput`
+specifically** — its previous `Text`-based content had no gesture handling of its own, so a tap
+anywhere in the chrome opened the surface. Whether the full chrome should be tappable again is an
+open follow-up, not resolved by this change.
+
 ## Metadata
 
 | Property | Value |
@@ -56,17 +110,22 @@ results in `.hasFocus == true` — on both platforms.
 | **Mirror** | `ThemedSelectInput<T>` |
 | **Phase** | M3 Inputs |
 | **Domain** | Inputs |
-| **SDK Primitive** | Composes `LayrzTextInput` (read-only) + `RawDialog` for dropdown surface |
+| **SDK Primitive** | Composes `LayrzInputChrome` + `LayrzEditableField` directly, with `LayrzAnchoredPanel` (desktop) / `LayrzBottomSheet` (mobile) for the selection surface |
 
 ## Conformance
 
-`LayrzSelectInput` conforms to the [Input Contract](Input-Contract). Like all picker-style inputs, it composes `LayrzTextInput` internally in read-only mode and opens a selection surface on tap. The entire contract applies: labels, prefix/suffix, help affordance, focus management, padding, and validation error display.
+`LayrzSelectInput` conforms to the [Input Contract](Input-Contract). It composes `LayrzInputChrome`
+and the shared `LayrzEditableField` primitive directly (the same primitive `LayrzComboBoxInput` and
+`LayrzNumberInput` use) — editable when `enableSearch` is `true`, read-only when `false` — and opens
+a selection surface on tap. The entire contract applies: labels, prefix/suffix, help affordance,
+focus management, padding, and validation error display.
 
 ## Value Type and Selection Surface
 
 - **Value type**: Generic `T` — any comparable type
-- **Selection surface**: Searchable dropdown dialog with a single-selection list
-- **Summary display**: The field displays the label of the selected item; unselected state shows placeholder or empty
+- **Selection surface**: A list, filterable by the field's own query when `enableSearch` is true
+- **Summary display**: The field self-displays the label of the selected item from its own
+  internal state (see the field-as-searcher section above); unselected state shows empty
 - **Item support type**: `LayrzSelectItem<T>` (derived from layrz_theme's `ThemedSelectItem<T>`)
 
 ## Deltas from the Input Contract
@@ -172,7 +231,8 @@ All of the following are inherited from `LayrzTextInput`:
 - **prefixIcon**, **prefixWidget**, **onPrefixTap** (mutually exclusive icon and widget)
 - **suffixIcon**, **suffixWidget**, **onSuffixTap** (mutually exclusive icon and widget)
 - **helpTitleText**, **helpContentText** (two-part help tooltip)
-- **readOnly** (always true for select input)
+- **readOnly** — no longer accurate as "always true": see the field-as-searcher section above.
+  The field is editable when `enableSearch` is true (the default) and read-only when false.
 - **onTap** (opens the dropdown; can be overridden by caller if needed)
 - **focusNode**, **controller** (focus and value management)
 - **padding** (defaults to spacing tokens)
@@ -247,7 +307,9 @@ All of the following are inherited from `LayrzTextInput`:
 
 ---
 
-**Last updated**: 2026-08-25 (DESIGN-40 / DESIGN-144 — selection surface height rule and focus node
-wiring corrected to match the shipped implementation; the remaining pre-implementation sections
-are unchanged and still need a full documentation pass)  
+**Last updated**: 2026-08-25 (field-as-searcher redesign, BREAKING — the field is now the searcher,
+self-displays from internal state on both `enableSearch` values, the dropdown chevron moved to an
+external sibling, and `LayrzInputChrome.readOnly` is now always `false`; DESIGN-40 / DESIGN-144's
+selection surface height rule and focus node wiring remain as previously corrected; the remaining
+pre-implementation sections are unchanged and still need a full documentation pass)  
 **Related documents**: [`Input Contract`](Input-Contract), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md)
