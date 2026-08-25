@@ -44,18 +44,20 @@ class LayrzComboBoxInput extends StatefulWidget {
   /// The current text content (user-typed or selected).
   final String? value;
 
-  /// Callback invoked when the text changes.
+  /// Callback invoked when the field's text actually changes — typing, selecting
+  /// an option that differs from the current text, or an external value update.
+  /// Does NOT re-fire when a commit does not change the text (e.g. re-selecting
+  /// the option already shown). See "Selection callbacks" below.
   final void Function(String)? onChanged;
 
-  /// Callback invoked when the user submits (selects an option or presses Enter).
+  /// Callback invoked on every commit — selecting an option or pressing Enter —
+  /// unconditionally, including a same-value re-selection. See "Selection
+  /// callbacks" below.
   final void Function(String)? onSubmit;
 
   /// List of autocomplete options.
   /// These strings are matched against the user's input for filtering.
   final List<String> options;
-
-  /// Maximum number of options to display in the dropdown.
-  final int maxOptionsToDisplay;
 
   /// Whether to enable autocomplete filtering.
   /// If false, all options are always displayed.
@@ -81,7 +83,6 @@ class LayrzComboBoxInput extends StatefulWidget {
     this.value,
     this.onChanged,
     this.onSubmit,
-    this.maxOptionsToDisplay = 5,
     this.enableAutocomplete = true,
     this.emptyOptionsText = 'No options',
     this.position = .below,
@@ -100,6 +101,30 @@ enum LComboboxPosition {
   above,
 }
 ```
+
+### Dropdown height: fixed, not caller-configurable
+
+There is no `maxOptionsToDisplay` (or any other height-related) parameter. The
+desktop overlay's option list is capped at a fixed 300 logical pixels and scrolls
+past that — the same rule applied to `LayrzSelectInput`'s and `LayrzDurationInput`'s
+overlays. A caller that needs the panel taller or shorter than 300px cannot ask for
+it; this is a deliberate capability trade against a parameter that previously
+produced an incorrect panel height for any value other than its own default.
+
+### Selection callbacks: `onChanged` tracks text, `onSubmit` tracks commits
+
+`onChanged` and `onSubmit` answer two different questions and can disagree on a
+single selection:
+
+- **`onChanged`** — "did the field's text change?" Fires once when it does
+  (typing, selecting a *different* option, an external value push). Stays silent
+  when a commit does not change the text, including re-selecting the option
+  already shown.
+- **`onSubmit`** — "did the user just commit a value?" Fires on every commit,
+  unconditionally, same value or not.
+
+A caller that needs to react to "the user made a selection" — even a repeated one
+— should use `onSubmit`, not `onChanged`.
 
 ### Input Chrome
 
