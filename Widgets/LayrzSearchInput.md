@@ -131,6 +131,22 @@ before this, `LayrzSearchInput` could not display a validation error at all:
 
 All five are additive and non-breaking — they were not part of the `ThemedSearchInput` mirror table above.
 
+### `preferredSide` — DESIGN-143
+
+`LayrzSearchInput` gained a sixth addition, `preferredSide`, when the tooltip's four-value side
+vocabulary (`LayrzPreferredSide`) was extracted into its own module and taught to
+[`LayrzAnchoredPanel`](LayrzAnchoredPanel), the overlay icon mode opens:
+
+| Parameter | Type | Notes |
+|---|---|---|
+| `preferredSide` | `LayrzPreferredSide` | The preferred side on which the search panel opens relative to the trigger button. Flips to the opposite side when it does not fit, and is clamped into the overlay if neither fits. Only applies in icon mode (including `auto` on a compact viewport) — ignored in field mode, where there is no panel. Defaults to `LayrzPreferredSide.right`. |
+
+**This default deliberately differs from `LayrzAnchoredPanel`'s own default of `bottom`.** A global
+`right` default on the panel would put every picker-style dropdown (`LayrzSelectInput`, etc.) on top
+of its own field; `right` was chosen for `LayrzSearchInput` specifically, because its trigger is a
+compact icon button rather than an inline field. `alignment` is not forwarded — the panel keeps its
+own default there.
+
 ### Behavioral fix — clear icon now appears while typing
 
 Before DESIGN-142, the clear affordance in field mode only appeared when the field was **seeded**
