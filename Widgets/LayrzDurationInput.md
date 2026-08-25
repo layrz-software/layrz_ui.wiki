@@ -2,7 +2,51 @@
 
 Time span selection field with day, hour, minute, and second components.
 
-> **Specification Status**: Derived from `layrz_theme.ThemedDurationInput`. This documentation reflects the current layrz_theme API and is **NOT YET CONFIRMED** as the design for layrz_ui. Team review and design sign-off are required before implementation.
+> **Specification Status**: `LayrzDurationInput` has **shipped** and is implemented at
+> `lib/src/inputs/src/duration/duration_input.dart` (+ `duration_picker_panel.dart`). The
+> section below marked **Shipped behavior** describes the actual, current implementation.
+>
+> Everything below that, starting at "Metadata", is the **original pre-implementation design
+> sketch** carried over from the `layrz_theme` migration plan. It predates the actual
+> implementation and **does not match the shipped API** in several places (for example: the
+> shipped surface is `LayrzAnchoredPanel` on desktop / `LayrzBottomSheet` on mobile, not a
+> `RawDialog`; `visibleUnits` is a `Set<LayrzDurationUnit>`, not `List<LDurationUnit>`; the
+> summary format is controlled by the `LayrzDurationFormat` enum (`long`/`short`), not a fixed
+> "and"-joined humanization; there is no `label` widget parameter, `suffixIcon`, or
+> `prefixIcon` — the field exposes no prefix/suffix parameters at all). Reconciling the rest of
+> this legacy sketch with the shipped widget is out of scope for this unit and is left for a
+> dedicated documentation pass.
+
+## Shipped behavior: external clock affordance
+
+`LayrzDurationInput` renders a clock-style icon (`MdiIcons.clockOutline`) that identifies the
+field as a duration picker. Added because the field previously had **no visual affordance at
+all** distinguishing it from a plain read-only text field.
+
+- **External sibling, not a slot.** The icon is *not* placed in the chrome's `prefixSlot` or
+  `suffixSlot` — both remain completely empty (`LayrzInputPrefixSlot()` /
+  `LayrzInputSuffixSlot()`, no icon/widget/text) and free for a caller to use, the same way
+  every other slot-bearing input in this package keeps its slots free of its own chrome. The
+  icon instead sits beside the chrome, inside one outer bordered container — the same
+  composition `LayrzNumberInput` uses for its increment/decrement step controls: a `Row` of
+  `[chrome, icon]`, with the inner `LayrzInputChrome` given `showBorder: false` and
+  `borderRadius: BorderRadius.zero` so its own box never paints a competing border, and the
+  outer `Container` drawing the single unified border and radius. `LayrzInputChrome` needed no
+  change to support this — `showBorder` and `borderRadius` already existed on it for exactly
+  this purpose.
+- **Present on both bands.** The icon renders identically whether the field opens the desktop
+  anchored panel or the mobile bottom sheet — it is part of the shared anchor composition both
+  bands render, not duplicated per band.
+- **State-matched color, no separate tracking.** The icon's color is read from the same
+  `LayrzInputStyleSpec` the chrome itself resolves for its text color — `fg1` at rest, `fg4`
+  when `disabled`, and the danger color when `errors` is non-empty — so it always agrees with
+  the field's current state without the icon tracking hover/focus/disabled on its own. A left
+  divider (the same error-aware color logic as `NumberFieldControl`'s cap divider) separates it
+  visually from the chrome.
+- **Decorative — excluded from semantics.** The icon carries no accessible name and is wrapped
+  in `ExcludeSemantics`; the field's own `Semantics` node (label, `button: true`, enabled
+  state) already describes the control, so the icon is never announced as a second, unlabeled
+  element.
 
 ## Metadata
 
@@ -170,5 +214,7 @@ const kThemedDurationSupported = [
 
 ---
 
-**Last updated**: 2026-08-13  
+**Last updated**: 2026-08-25 (duration-external-affordance — documented the external clock
+affordance icon added to match the shipped implementation; the remaining pre-implementation
+sections are unchanged and still need a full documentation pass)  
 **Related documents**: [`Input Contract`](Input-Contract), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md)
