@@ -1,6 +1,6 @@
 # LayrzAnchoredPanel
 
-A Material-free anchored overlay panel that positions a floating panel below an anchor widget, automatically flipping above if there is insufficient space. Designed as the desktop presentation layer for picker inputs.
+A Material-free anchored overlay panel that positions a floating panel on any of the four sides of an anchor widget, automatically flipping to the opposite side if there is insufficient space. Designed as the desktop presentation layer for picker inputs.
 
 **Metadata**  
 Mirrors: None (new component for layrz_ui)  
@@ -13,20 +13,21 @@ Primitive: RawMenuAnchor + CustomSingleChildLayout + SingleChildScrollView
 
 ## Overview
 
-`LayrzAnchoredPanel` displays a floating panel anchored to a trigger widget, with the panel automatically positioning below the anchor or flipping above if there is insufficient vertical space. This component is similar to a web combobox dropdown and provides the desktop presentation layer for picker inputs.
+`LayrzAnchoredPanel` displays a floating panel anchored to a trigger widget, with the panel positioning itself on `preferredSide` of the anchor and flipping unconditionally to the opposite side if there is insufficient space. This component is similar to a web combobox dropdown and provides the desktop presentation layer for picker inputs.
 
 The trigger is built with access to the panel controller, allowing callers to wire their own tap or other event handlers directly to `controller.open()`, `controller.close()`, or toggle logic based on `controller.isOpen`.
 
 ### Key Principles
 
-- **Flexible positioning**: Panel positions below the anchor by default, but automatically flips above if there is insufficient space below. If neither direction fits, prefers below.
+- **Flexible positioning**: Panel positions on `preferredSide` of the anchor (default `LayrzPreferredSide.bottom` — existing call sites do not move), but flips unconditionally to the opposite side if there is insufficient space on the preferred side. There is no second fit test: when neither side fits, the panel lands on the opposite side and is clamped into the overlay.
 - **Configurable width policy**: 
   - `matchAnchor`: Panel width equals the anchor's width (default, suitable for input fields).
   - `contentSized`: Panel width is sized to content and clamped to min/max bounds (suitable for icon buttons or narrow anchors).
+  - In both cases, the resulting width is additionally clamped to the space actually available in the overlay, so the panel shrinks instead of overflowing on a narrow viewport.
 - **Content scrolling**: Panel supports an optional maximum height; content taller than this value scrolls inside the panel.
 - **Full keyboard and accessibility support**: Escape key dismisses, tap-outside closes, keyboard traversal into panel content is supported.
 - **Minimal animation**: Enter animation is a simple fade transition. Exit is synchronous.
-- **Flexible alignment**: Panel alignment relative to the anchor (start, center, end) with automatic clamping if space is insufficient.
+- **Cross-axis alignment**: Panel alignment along the cross axis of its resolved side (start, center, end) with automatic clamping if space is insufficient. The cross axis is horizontal when the panel is placed above or below the anchor, and vertical when it is placed to the left or right — the same axis-relative convention Flutter uses for `CrossAxisAlignment`.
 
 ---
 
@@ -82,12 +83,19 @@ class LayrzAnchoredPanel extends StatefulWidget {
   /// (vertical when panel is below/above anchor).
   final double gap;
 
-  /// Horizontal alignment of the panel relative to the anchor.
+  /// Alignment of the panel along the cross axis of its resolved side.
   ///
   /// Default: [LayrzAnchoredPanelAlignment.start]
   /// The panel is positioned according to this alignment and then clamped
   /// into the overlay bounds.
   final LayrzAnchoredPanelAlignment alignment;
+
+  /// The preferred side on which the panel is placed relative to the anchor.
+  ///
+  /// Default: [LayrzPreferredSide.bottom] — existing call sites do not move.
+  /// If the panel does not fit on this side, it flips unconditionally to
+  /// the opposite side; there is no second fit test.
+  final LayrzPreferredSide preferredSide;
 
   /// Optional controller for programmatic control of the panel's open/close state.
   ///
@@ -115,12 +123,15 @@ class LayrzAnchoredPanel extends StatefulWidget {
   /// this node outlives the panel widget.
   final FocusNode? childFocusNode;
 
-  /// Optional callback reporting the panel's flip direction.
+  /// Optional callback reporting whether the panel flipped to the side opposite
+  /// [preferredSide].
   ///
-  /// Called with `true` if the panel is positioned above the anchor,
-  /// `false` if positioned below. Useful for adapting corner radius on the side
-  /// adjacent to the anchor (e.g., rounding the bottom-left corner differently
-  /// when the panel is above).
+  /// Called with `true` when the panel was placed on the side opposite to
+  /// [preferredSide], `false` when it landed on [preferredSide] itself. For the
+  /// default [LayrzPreferredSide.bottom], this is bit-identical to "above" vs
+  /// "below". Useful for adapting corner radius on the side adjacent to the
+  /// anchor (e.g., rounding the bottom-left corner differently when the panel
+  /// is above).
   final void Function(bool flippedUp)? onFlipped;
 
   /// Creates a new [LayrzAnchoredPanel].
@@ -132,6 +143,7 @@ class LayrzAnchoredPanel extends StatefulWidget {
     this.maxHeight,
     this.gap = 4.0,
     this.alignment = LayrzAnchoredPanelAlignment.start,
+    this.preferredSide = LayrzPreferredSide.bottom,
     this.controller,
     this.onOpen,
     this.onClose,
@@ -168,15 +180,28 @@ class LayrzAnchoredPanelWidthBounds {
   });
 }
 
-/// Specifies the horizontal alignment of an anchored panel relative to its anchor.
+/// Specifies the alignment of an anchored panel along the cross axis of its resolved side.
+///
+/// The cross axis is horizontal when the panel is placed above or below the anchor,
+/// and vertical when it is placed to the left or right — the same axis-relative
+/// convention Flutter uses for `CrossAxisAlignment`.
 enum LayrzAnchoredPanelAlignment {
-  /// Panel's left edge aligns with the anchor's left edge.
+  /// Panel's leading cross-axis edge aligns with the anchor's leading edge:
+  /// the left edges on a vertical side, the top edges on a horizontal side.
+  ///
+  /// `start` is the leading edge in left-to-right layouts. `Directionality` is
+  /// not yet honoured; in right-to-left layouts this still means the left edge.
   start,
 
-  /// Panel's center aligns with the anchor's center.
+  /// Panel's cross-axis center aligns with the anchor's cross-axis center:
+  /// horizontal centers on a vertical side, vertical centers on a horizontal side.
   center,
 
-  /// Panel's right edge aligns with the anchor's right edge.
+  /// Panel's trailing cross-axis edge aligns with the anchor's trailing edge:
+  /// the right edges on a vertical side, the bottom edges on a horizontal side.
+  ///
+  /// `end` is the trailing edge in left-to-right layouts. `Directionality` is
+  /// not yet honoured; in right-to-left layouts this still means the right edge.
   end,
 }
 ```
@@ -258,15 +283,21 @@ panelController.close();
 
 ### Positioning
 
-1. **Default (Below)**: Panel is positioned below the anchor with a 4.0pt gap.
-2. **Flip Above**: If the panel extends beyond the overlay bottom, it flips above the anchor.
-3. **Fallback**: If neither direction fits, the panel prefers below.
-4. **Horizontal Clamping**: Panel position is adjusted to stay within overlay bounds on the X axis.
+`LayrzAnchoredPanel` places itself on one of the four sides of its anchor — `top`, `bottom`, `left`, or `right` — via `preferredSide`, a `LayrzPreferredSide` value shared with `LayrzTooltip`. See [LayrzTooltip](LayrzTooltip.md) for the type itself.
+
+1. **Preferred side (default: bottom)**: Panel is positioned on `preferredSide` of the anchor, separated by the `gap` (default 4.0pt). Existing call sites, which do not pass `preferredSide`, keep today's below-by-default placement unchanged.
+2. **Unconditional flip**: If the panel does not fit on `preferredSide`, it flips to the opposite side. There is no second fit test against the opposite side, and no third fallback.
+3. **Neither side fits**: The panel lands on the opposite side regardless, and is clamped into the overlay. For the default `bottom`, this means an over-tall panel now clamps to the overlay's **top** edge rather than its bottom edge — a behaviour change from earlier releases, reachable today via `LayrzDurationInput`'s desktop panel on a short viewport.
+4. **Clamping**: Panel position is adjusted to stay within overlay bounds on both axes. Panel width is additionally clamped to the space actually available in the overlay, so a `contentSized` panel shrinks instead of overflowing on a narrow viewport.
+
+**`matchAnchor` combined with a horizontal `preferredSide` is not a recommended combination.** `matchAnchor` fixes the panel's width to the anchor's own width, but a horizontal side needs a full extra anchor-width of clear space *beside* the anchor to avoid being squeezed — space that is rarely available. The width is still clamped safely (it will never overflow), but the panel will usually render narrower than the anchor. Prefer `contentSized` when using a horizontal `preferredSide`.
+
+**RTL gap**: `alignment`'s `start`/`end` values are not yet `Directionality`-aware — `start` always means the left edge (or top edge, on a horizontal side) regardless of text direction. This is a known gap, not addressed by this side-vocabulary change.
 
 ### Width Sizing
 
-- **matchAnchor** (default): Panel width = anchor width. Suitable for input fields.
-- **contentSized**: Panel width is sized to natural content size, then clamped to `[minWidth, maxWidth]`. Suitable for icon buttons or compact anchors.
+- **matchAnchor** (default): Panel width = anchor width. Suitable for input fields. Not recommended with a horizontal `preferredSide` — see above.
+- **contentSized**: Panel width is sized to natural content size, then clamped to `[minWidth, maxWidth]`, further clamped to the overlay's available width. Suitable for icon buttons or compact anchors.
 
 ### Height Constraints
 
