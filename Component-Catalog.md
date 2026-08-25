@@ -145,7 +145,7 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 | ThemedAlertStyle | LayrzAlertStyle | M2 | — | Enum: layrz, filledIcon (all split-panel); D27 style trim from 5 to 2 |
 | ThemedAlertType | LayrzAlertType | M2 | — | Enum: info, success, warning, danger, context, custom |
 | ThemedTooltip | LayrzTooltip | M2 | RawTooltip | Hover hint text |
-| ThemedTooltipPosition | LayrzTooltipPosition | M2 | — | Enum: top, bottom, left, right |
+| ThemedTooltipPosition | LayrzPreferredSide | M2 | — | Enum: top, bottom, left, right — shared across tooltips and anchored panels |
 | ThemedSnackbar | LayrzSnackbar | M5 | OverlayEntry | Transient feedback message |
 | ThemedSnackbarMessenger | LayrzSnackbarMessenger | M5 | — | Root widget for snackbar system |
 | ThemedSnackbarType | LayrzSnackbarType | M5 | — | Enum: info, success, warning, danger |

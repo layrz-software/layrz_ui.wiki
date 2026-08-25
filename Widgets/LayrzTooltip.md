@@ -50,9 +50,9 @@ class LayrzTooltip extends StatefulWidget {
 
   /// The preferred position of the tooltip relative to its anchor.
   ///
-  /// Defaults to [LayrzTooltipPosition.bottom]. If the tooltip would overflow the
+  /// Defaults to [LayrzPreferredSide.bottom]. If the tooltip would overflow the
   /// overlay bounds on the preferred side, it automatically flips to the opposite side.
-  final LayrzTooltipPosition position;
+  final LayrzPreferredSide position;
 
   /// Optional title text rendered above the tooltip content.
   ///
@@ -77,7 +77,7 @@ class LayrzTooltip extends StatefulWidget {
     this.titleText,
     this.contentText,
     this.contentRichText,
-    this.position = LayrzTooltipPosition.bottom,
+    this.position = LayrzPreferredSide.bottom,
     this.trigger = LayrzTooltipTrigger.pointer,
   }) : assert(
          (contentText == null) != (contentRichText == null),
@@ -109,12 +109,13 @@ The tooltip surface is standardized with the following fixed properties:
 
 ---
 
-## LayrzTooltipPosition
+## LayrzPreferredSide
 
-Specifies the preferred position of the tooltip relative to its anchor:
+Specifies the preferred position of the tooltip relative to its anchor. This type is shared —
+`LayrzAnchoredPanel` uses the same enum for its own `preferredSide` parameter.
 
 ```dart
-enum LayrzTooltipPosition {
+enum LayrzPreferredSide {
   /// Position the tooltip above the anchor.
   top,
 
@@ -348,7 +349,7 @@ LayrzTooltip(
 
 ```dart
 LayrzTooltip(
-  position: LayrzTooltipPosition.top,
+  position: LayrzPreferredSide.top,
   contentText: 'More information',
   child: Icon(MdiIcons.informationBoxOutline),
 )
@@ -358,7 +359,7 @@ LayrzTooltip(
 
 ```dart
 LayrzTooltip(
-  position: LayrzTooltipPosition.right,
+  position: LayrzPreferredSide.right,
   contentText: 'Tooltip on the right',
   child: Container(
     width: 80,
