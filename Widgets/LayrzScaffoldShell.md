@@ -225,9 +225,9 @@ class LayrzScaffoldValueTile extends LayrzScaffoldTile {
 ### Narrow (sm/xs)
 
 - **List pane always visible**: The list is never hidden or replaced
-- **Detail in modal sheet**: Opening an item presents the detail in a full-height `LayrzBottomSheet` layered over the still-visible list
+- **Detail in modal sheet**: Opening an item presents the detail in a `LayrzBottomSheet` layered over the still-visible list, initially occupying half the screen
 - **Sheet defaults**: 50% initialSize, snaps to 50% and 95%, maxSize 95%, drag handle on
-- **Dismissing the sheet**: Drag-down, barrier tap, Escape, or system back call `controller.close()`, de-highlighting the list row
+- **Dismissing the sheet**: Dragging the handle down past the 50% snap point, a barrier tap, Escape, or system back all call `controller.close()`, de-highlighting the list row
 - **Selection persistence**: Selection survives a breakpoint crossing (narrow → wide pops the sheet but keeps the detail; wide → narrow auto-opens the sheet for the already-selected item)
 - **Navigator requirement**: The narrow band now pushes a route, so the shell requires a `Navigator` ancestor (e.g. inside `LayrzApp`). A debug assert fires if missing; no release crash
 
