@@ -95,13 +95,15 @@ migration note.
    without overwriting what the user is actively typing. The new value's label appears once the
    query resolves (a pick, or a blur-revert).
 
-**Known interaction note**: tapping the bare chrome region (e.g. its floating label, when one is
-present) does not open the surface — only a tap that lands on the field's own text content does.
-This follows the same, already-documented limitation on `LayrzComboBoxInput` (which shares the same
-underlying editable-field primitive), but is a **behavior change for `LayrzSelectInput`
-specifically** — its previous `Text`-based content had no gesture handling of its own, so a tap
-anywhere in the chrome opened the surface. Whether the full chrome should be tappable again is an
-open follow-up, not resolved by this change.
+**The whole chrome stays tappable, matching pre-redesign behavior.** `LayrzEditableField`'s own tap
+handling only claims the text content's own hit region (the same limitation documented on
+`LayrzComboBoxInput`, which shares the underlying editable-field primitive) — left alone, that would
+have narrowed the field's clickable area to the text strip, so tapping the floating label or any
+other chrome padding would silently do nothing. A `LayrzTappable` fallback wraps the chrome region
+(fully transparent, so it adds no visual tint on top of the chrome's own state-driven styling) and
+opens the surface for a tap anywhere else in the chrome, while a tap on the text itself still places
+the cursor, a drag across it still selects a range, and a long-press still shows touch selection
+handles.
 
 ## Metadata
 
