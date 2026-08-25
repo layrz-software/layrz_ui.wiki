@@ -145,6 +145,32 @@ differ by form:
   forms. A widget you supply is passed through untouched — the chrome does not exclude or reinterpret it —
   so any `Semantics` you attach to it survives exactly as you built it. The icon/text + callback forms have
   no such seam: there is nothing in them for you to attach a label to.
+- **Any `Semantics` you attach inside that widget must set `container: true`.** Semantics fragments from
+  the chrome's descendants merge into the field's own single node by default, so a `Semantics` without
+  `container: true` does not get a node of its own — its role, label, and tap action merge onto the *text
+  field's* node instead. The field then announces as your control and fires your callback when activated,
+  which is the exact defect `container: true` exists to prevent (see the chrome's own named-slot boundary
+  in `input_chrome.dart`):
+
+  ```dart
+  // Wrong — merges onto the field's own semantics node
+  prefix: Semantics(
+    button: true,
+    label: 'Copy',
+    onTap: _copy,
+    child: const Icon(LayrzIcons.solarOutlineCopy),
+  ),
+
+  // Right — container: true keeps it a node of its own
+  prefix: Semantics(
+    container: true,
+    button: true,
+    label: 'Copy',
+    onTap: _copy,
+    child: const Icon(LayrzIcons.solarOutlineCopy),
+  ),
+  ```
+
 - **The gap is known and scheduled, not overlooked.** Public `prefixSemanticLabel:`/`suffixSemanticLabel:`
   parameters are planned for the chrome-composing inputs, deferred so the M4 Pickers milestone can inform
   their final shape. Until they ship, a tappable icon/text slot built through the callback forms has no way
