@@ -2,7 +2,52 @@
 
 Single-value selection field with searchable dropdown list surface.
 
-> **Specification Status**: Derived from `layrz_theme.ThemedSelectInput`. This documentation reflects the current layrz_theme API and is **NOT YET CONFIRMED** as the design for layrz_ui. Team review and design sign-off are required before implementation.
+> **Specification Status**: `LayrzSelectInput` has **shipped** and is implemented at
+> `lib/src/inputs/src/select/select_input.dart` (+ `select_input_surface.dart`). The sections
+> below marked **Shipped behavior** describe the actual, current implementation and were
+> corrected as part of DESIGN-40 (dropdown height rule) and DESIGN-144 (focus node wiring).
+>
+> Everything below that, starting at "Deltas from the Input Contract", is the **original
+> pre-implementation design sketch** carried over from the `layrz_theme` migration plan. It
+> predates the actual implementation and **does not match the shipped API** in several places
+> (for example: the shipped surface is `LayrzAnchoredPanel` on desktop / `LayrzBottomSheet` on
+> mobile, not `RawDialog`; there is no `dialogConstraints`, `itemExtent`, `overrideHeightDialog`,
+> `autoclose`, `autoSelectFirst`, or `returnNullOnClose`; `LayrzSelectItem<T>` has `labelText`,
+> `value`, `child`, and `searchableAttributes` — no `icon`, `leading`, `onTap`, or `isRemoved`).
+> Reconciling the rest of this legacy sketch with the shipped widget is out of scope for
+> DESIGN-40/144 and is left for a dedicated documentation pass.
+
+## Shipped behavior: selection surface height (DESIGN-40)
+
+The desktop selection surface follows one rule: **`height = min(content, 300.0)`, scroll past
+300**. This is enforced exactly once, via `maxHeight: 300.0` passed to the `LayrzAnchoredPanel`
+that anchors the surface below (or above) the field:
+
+- If the filtered item list plus the search field fit in fewer than 300 logical pixels, the
+  panel **shrinks to content** — it is never padded out to a fixed height.
+- If content exceeds 300 logical pixels, the panel **clamps to exactly 300 and scrolls**.
+
+The surface itself (`LayrzSelectInputSurface`) applies **no height cap of its own** — a second,
+disagreeing cap inside the surface was the original defect (a fixed `SizedBox(height: 300)`
+around a list separately limited to `LimitedBox(maxHeight: 300)`, which together overflowed by
+the search field's height once enough items were present). The rule is applied exactly once, by
+the caller.
+
+On mobile (compact viewports), the surface has no height cap of its own either — it renders
+inside `LayrzBottomSheet`, whose own scrollable is the single scroll owner for that path.
+
+## Shipped behavior: focus node wiring (DESIGN-144)
+
+`LayrzSelectInput.focusNode` (optional; an internal node is created and disposed when omitted)
+is attached to the focus tree on both platforms:
+
+- **Desktop**: the field's anchor content is wrapped in `Focus(focusNode: ...)`, and the same
+  node is passed as `LayrzAnchoredPanel.childFocusNode` so focus returns to the field when the
+  panel closes.
+- **Mobile (compact)**: the field's anchor content is likewise wrapped in `Focus(focusNode: ...)`.
+
+A caller-supplied `FocusNode` is therefore genuinely usable — calling `.requestFocus()` on it
+results in `.hasFocus == true` — on both platforms.
 
 ## Metadata
 
@@ -202,5 +247,7 @@ All of the following are inherited from `LayrzTextInput`:
 
 ---
 
-**Last updated**: 2026-08-13  
+**Last updated**: 2026-08-25 (DESIGN-40 / DESIGN-144 — selection surface height rule and focus node
+wiring corrected to match the shipped implementation; the remaining pre-implementation sections
+are unchanged and still need a full documentation pass)  
 **Related documents**: [`Input Contract`](Input-Contract), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md)
