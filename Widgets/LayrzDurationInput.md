@@ -48,6 +48,35 @@ all** distinguishing it from a plain read-only text field.
   state) already describes the control, so the icon is never announced as a second, unlabeled
   element.
 
+## Shipped behavior: panel width, dismissal, and field values
+
+**The panel matches the anchor's width (BREAKING).** `LayrzDurationInput`'s desktop panel uses
+`LayrzAnchoredPanelWidthPolicy.matchAnchor`, the same "elevated field" illusion (DESIGN-145)
+`LayrzSelectInput` uses — the panel covers the field itself, at the field's own width, rather than
+sizing to its content within a fixed 280–480 logical-pixel band as an earlier version did. The
+unit fields inside the panel no longer depend on that band either: `LayrzDurationPickerPanel` reads
+its own measured width via a `LayoutBuilder` and packs as many fields as fit per row without any
+field dropping below a minimum usable width, wrapping the rest to additional rows instead of
+shrinking further.
+
+**Editing a field no longer closes the panel — only Reset does.** Tapping a unit field's `+`/`−`
+control, or typing a value directly into one, keeps the panel open, so a duration can be composed
+across multiple fields (day, then hour, then minute) in one session. `LayrzDurationPickerPanel`
+exposes `onChanged` (fired on every field edit) and a separate `onReset` (fired once, after Reset
+zeroes every field) — only `onReset` closes the panel. Previously both were the same callback,
+which the field treated as "close", so the panel closed on every keystroke or step-button tap.
+
+**Unit fields are integers, not decimals.** Day/hour/minute/second values render as whole numbers
+(e.g. `2`, not `2.0`) and reject a typed decimal separator at the formatter level.
+
+**The field now styles itself as errored.** With one or more `errors`, the field renders the
+danger border and fill, matching every other input in the package. It previously could not: the
+field passed `readOnly: true` into its own style resolution, and the resolver's precedence ranks
+`readOnly` above `error`, so the danger styling was silently suppressed regardless of how many
+errors were supplied. `LayrzDurationInput` exposes no `readOnly` parameter of its own — the flag
+described an internal fact about the field (it never accepts typed input, see the read-only anchor
+note above), not a caller-supplied state, and fixing this did not add one.
+
 ## Metadata
 
 | Property | Value |
@@ -214,7 +243,9 @@ const kThemedDurationSupported = [
 
 ---
 
-**Last updated**: 2026-08-25 (duration-external-affordance — documented the external clock
-affordance icon added to match the shipped implementation; the remaining pre-implementation
+**Last updated**: 2026-08-26 (v0.0.13 — documented the panel's `matchAnchor` width, the
+`onChanged`/`onReset` split that keeps the panel open across field edits and closes it only on
+Reset, integer-only unit fields, and the field's error styling fix; duration-external-affordance's
+external clock affordance icon note from 2026-08-25 remains; the remaining pre-implementation
 sections are unchanged and still need a full documentation pass)  
 **Related documents**: [`Input Contract`](Input-Contract), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md)

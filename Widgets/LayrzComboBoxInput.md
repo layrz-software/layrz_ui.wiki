@@ -2,7 +2,51 @@
 
 Autocomplete text field with searchable dropdown options.
 
-> **Specification Status**: Derived from combobox mode of `layrz_theme.ThemedTextInput`. This documentation reflects the current layrz_theme API and is **NOT YET CONFIRMED** as the design for layrz_ui. Team review and design sign-off are required before implementation.
+> **Specification Status**: `LayrzComboBoxInput` has **shipped** and is implemented at
+> `lib/src/inputs/src/combobox/combobox_input.dart` (+ `combobox_surface.dart`). The section
+> below marked **Shipped behavior** describes the actual, current implementation.
+>
+> Everything below that, starting at "Metadata", is the **original pre-implementation design
+> sketch** carried over from the `layrz_theme` migration plan. It predates the actual
+> implementation and **does not match the shipped API** in several places (for example: the
+> shipped overlay mechanism is `LayrzAnchoredPanel`, not `RawAutocomplete`; there is no
+> `position`/`LComboboxPosition` parameter — desktop always covers the field via
+> `coverAnchor: true`; `maxOptionsToDisplay`/`maxChoicesToDisplay` do not exist — see the
+> "Dropdown height" section below). Reconciling the rest of this legacy sketch with the shipped
+> widget is out of scope for this unit and is left for a dedicated documentation pass.
+
+## Shipped behavior: one field, reparented into the panel
+
+**`LayrzComboBoxInput` is rebuilt on `LayrzAnchoredPanel`** (desktop, `>= 960px`) and covers its
+anchor exactly the way `LayrzSelectInput` does (`coverAnchor: true`, `widthPolicy: matchAnchor`) —
+the "elevated field" illusion (DESIGN-145): the opened panel appears exactly on top of the closed
+field, same position and width, rather than beside it. Below `960px` it opens a bottom sheet
+instead. The former hand-rolled `RawMenuAnchor` overlay, its own layout delegate, and its own
+background/shadow painting are gone.
+
+**The panel's first row IS the live text input — not a second search field.** The closed field and
+the panel's first row share the exact same `TextEditingController` and `FocusNode` instances; when
+the panel opens, that one live `LayrzEditableField` element is reparented from the closed anchor's
+slot into the panel's first row within the same frame, rather than being unmounted and rebuilt.
+Typing continues into the panel with no character loss and no caret jump. The panel row draws no
+border of its own — the border that reads as the field's own comes from `LayrzAnchoredPanel`'s
+`border` parameter (`LayrzAnchoredPanelBorder`), painted around the panel's outer decorated box,
+colored `primary` (or `danger` when `errors` is non-empty), matching `LayrzSelectInput`.
+
+**There is no "Use `"…"`" confirmation row (BREAKING).** An earlier version of the open panel
+rendered a confirmation row above the suggestions that had to be tapped (or reached via
+arrow-down) to commit typed text as the value. It is gone: the typed text is already the value,
+reported live through `onChanged` as the user types, and the options below are suggestions, not a
+required choice. `allowFreeForm` keeps its existing meaning otherwise. Keyboard navigation shifted
+accordingly — arrow-down now lands on the first suggestion instead of on the removed confirmation
+row.
+
+**Label and error text render outside the anchor.** Both used to render inside the widget handed to
+`LayrzAnchoredPanel` as its anchor, which grew the anchor's rect upward by the label's own height —
+so the panel opened covering the label instead of the field beneath it. They now compose around the
+anchor instead (mirroring `LayrzSelectInput._appendExtras`), so the panel aligns to the field. The
+error footer is not gated on `labelText` being non-null: a field with errors and no label still
+renders its error text.
 
 ## Metadata
 
@@ -285,5 +329,10 @@ class LayrzComboBoxInput {
 
 ---
 
-**Last updated**: 2026-08-13  
+**Last updated**: 2026-08-26 (v0.0.13 — documented the shipped implementation: `LayrzAnchoredPanel`
+with `coverAnchor: true`, the panel's first row as the same live field reparented from the closed
+anchor, removal of the `Use "…"` confirmation row (BREAKING), and label/error text hoisted outside
+the anchor; ff72bec on 2026-08-25 previously documented the removal of `maxOptionsToDisplay` and
+the fixed 300px overlay height, which stands unchanged; the remaining pre-implementation sections
+are unchanged and still need a full documentation pass)  
 **Related documents**: [`Input Contract`](Input-Contract), [`Flutter 347 Audit`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/flutter-347-audit.md), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md)

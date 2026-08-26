@@ -50,6 +50,13 @@ is attached to the focus tree on both platforms:
 A caller-supplied `FocusNode` is therefore genuinely usable — calling `.requestFocus()` on it
 results in `.hasFocus == true` — on both platforms.
 
+## Shipped behavior: the error footer is never gated on the label
+
+`errors` renders its footer independent of whether `labelText` is set. An earlier version rendered
+the label and the error/counter footer together, conditionally, so a field with `errors` set but no
+`labelText` showed no error text at all. The label row alone is now conditional on `labelText`; the
+footer always renders when it has something to show.
+
 ## Shipped behavior: the field is the searcher (BREAKING spec change)
 
 **This is a deliberate, maintainer-directed change to the contract, not a bug fix.**
@@ -374,5 +381,6 @@ accessibility migration note. Field-as-searcher redesign (the field is now the s
 self-displays from internal state on both `enableSearch` values, the dropdown chevron moved to an
 external sibling, and `LayrzInputChrome.readOnly` is now always `false`) and DESIGN-40 / DESIGN-144's
 selection surface height rule and focus node wiring remain as previously corrected; the remaining
-pre-implementation sections are unchanged and still need a full documentation pass)  
+pre-implementation sections are unchanged and still need a full documentation pass). **2026-08-26
+(v0.0.13)**: documented that the error footer is never gated on `labelText` being non-null.  
 **Related documents**: [`Input Contract`](Input-Contract), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md)
