@@ -86,12 +86,7 @@ enum LSearchPosition {
 
 ### Inherits from Input Contract?
 
-**Open question**: LayrzSearchInput does not currently follow the input contract pattern. It does not use `LayrzTextInput` internally, nor does it expose the contract's standard API (label, prefix, suffix, help affordances, focus management). 
-
-Should layrz_ui redesign it to:
-- Always compose a text field (whether overlay or inline)?
-- Inherit standard input contract API (help affordance, padding, etc.)?
-- Or keep the current minimal surface and treat it as a specialized component?
+**Shipped**: `LayrzSearchInput` composes `LayrzInputChrome` directly and exposes `helpTitleText`/`helpContentText`, `controller`, `focusNode`, and a `bool dense` (default `false`) that selects the chrome's density ramp, same as every other chrome-owning input. Default padding is `pd3`/14px compact, `pd2`/10px wide; `dense: true` gives `pd2`/10px compact, `pd1`/6px wide. There is no public `padding` override — density is expressed only through `dense` (D66). This section previously described an open design question; the constructor sketch above predates the shipped API and should not be relied on for the full parameter list.
 
 ## Reference: Current layrz_theme API
 

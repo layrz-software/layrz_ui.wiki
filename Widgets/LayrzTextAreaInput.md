@@ -121,8 +121,11 @@ class LayrzTextAreaInput {
   /// Help content for tooltip.
   final String? helpContentText;
 
-  /// Padding inside the field.
-  final EdgeInsets? padding;
+  /// Selects the comfortable padding ramp (see [Input-Contract](Input-Contract)).
+  ///
+  /// Default: `pd3`/14px compact, `pd2`/10px wide. `dense: true`: `pd2`/10px
+  /// compact, `pd1`/6px wide. No public `padding` override exists (D66).
+  final bool dense;
 
   /// Error messages to display below the field.
   final List<String> errors;
@@ -178,7 +181,7 @@ Same disposal contract as `LayrzTextInput`:
 | `onSuffixTap` | `VoidCallback?` | Suffix tap handler |
 | `errors` | `List<String>` | Error messages |
 | `hideDetails` | `bool` | Hide errors/help text |
-| `padding` | `EdgeInsets?` | Field padding |
+| `dense` | `bool` | Denser padding ramp (default: false) — `pd3`/14px compact, `pd2`/10px wide by default; `pd2`/10px compact, `pd1`/6px wide when true. No `padding` override (D66) |
 | `disabled` | `bool` | Disable the field |
 | `readonly` | `bool` | Read-only (no editing) |
 | `focusNode` | `FocusNode?` | Focus node |

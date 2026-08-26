@@ -24,7 +24,7 @@ Numeric input field with configurable bounds, step controls, and decimal formatt
 
 ## Conformance
 
-LayrzNumberInput conforms to the [shared input contract](Input-Contract) and **composes LayrzTextInput internally** to achieve consistent chrome and keyboard handling. Only input-specific deltas are documented here. For the baseline API (labelText, placeholder, prefix, suffix, help affordances, onChanged, onTap, readOnly, focusNode, controller, padding), refer to the contract.
+LayrzNumberInput conforms to the [shared input contract](Input-Contract) and **composes LayrzTextInput internally** to achieve consistent chrome and keyboard handling. Only input-specific deltas are documented here. For the baseline API (labelText, placeholder, prefix, suffix, help affordances, onChanged, onTap, readOnly, focusNode, controller, dense), refer to the contract.
 
 ---
 

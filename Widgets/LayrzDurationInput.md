@@ -170,7 +170,7 @@ All of the following are inherited from `LayrzTextInput`:
 - **readOnly** (always true for duration input)
 - **onTap** (opens the duration picker dialog)
 - **focusNode**, **controller** (focus and value management)
-- **padding** (defaults to spacing tokens)
+- **dense** (bool, default false) — `pd3`/14px compact, `pd2`/10px wide by default; `pd2`/10px compact, `pd1`/6px wide when true. No `padding` override (D66)
 - **disabled** and error display
 
 ## Reference: Current layrz_theme API
