@@ -13,10 +13,10 @@ Single-value selection field with searchable dropdown list surface.
 > predates the actual implementation and **does not match the shipped API** in several places
 > (for example: the shipped surface is `LayrzAnchoredPanel` on desktop / `LayrzBottomSheet` on
 > mobile, not `RawDialog`; there is no `dialogConstraints`, `itemExtent`, `overrideHeightDialog`,
-> `autoclose`, `autoSelectFirst`, or `returnNullOnClose`; `LayrzSelectItem<T>` has `labelText`,
-> `value`, `child`, and `searchableAttributes` — no `icon`, `leading`, `onTap`, or `isRemoved`).
-> Reconciling the rest of this legacy sketch with the shipped widget is out of scope for
-> DESIGN-40/144 and is left for a dedicated documentation pass.
+> `autoclose`, `autoSelectFirst`, or `returnNullOnClose`; `LayrzSelectItem<T>` now has only
+> `value`, `child`, and `searchableStrings` — see the item-reduction section below — no `label`,
+> `icon`, `leading`, `onTap`, or `isRemoved`). Reconciling the rest of this legacy sketch with the
+> shipped widget is out of scope for DESIGN-40/144 and is left for a dedicated documentation pass.
 
 ## Shipped behavior: selection surface height (DESIGN-40)
 
@@ -87,13 +87,69 @@ migration note.
 **The field's display has four modes** (idle, typing, blur-revert, external-reconcile) when
 `enableSearch` is `true`:
 
-1. **Idle** — shows the selected item's label.
-2. **Typing** — shows the user's query, and filters the opened list by it.
-3. **Blur with nothing picked** — reverts to the selected item's label. This is the mode people
-   forget: a query the user abandons without picking anything does not linger in the field.
+1. **Idle** — renders the selected item's own [`LayrzSelectItem.child`](#shipped-behavior-layrzselectitem-reduced-to-three-fields-breaking)
+   widget — icon, formatting, and all. Not a degraded plain-text label: whatever the item renders
+   in the list, it renders identically in the field.
+2. **Typing** — shows the user's query as live `EditableText`, and filters the opened list by it.
+3. **Blur with nothing picked** — reverts to rendering the selected item's `child`. This is the
+   mode people forget: a query the user abandons without picking anything does not linger in
+   the field.
 4. **A caller-supplied `value` arriving mid-query** — reconciles the internal selection silently,
-   without overwriting what the user is actively typing. The new value's label appears once the
+   without overwriting what the user is actively typing. The new value's `child` renders once the
    query resolves (a pick, or a blur-revert).
+
+## Shipped behavior: `LayrzSelectItem` reduced to three fields (BREAKING)
+
+**DESIGN-142.** `LayrzSelectItem<T>` is reduced to exactly three fields:
+
+```dart
+class LayrzSelectItem<T> {
+  final T? value;
+  final Widget child;
+  final Set<String> searchableStrings;
+}
+```
+
+- **`labelText` is gone entirely.** There is no string anywhere on this type anymore.
+- **`child` is now required**, not optional — it is the item's **only** presentation, in every
+  surface that renders it (the dropdown list, a bottom sheet, and the field itself while idle —
+  see mode 1 above). A caller migrating from `labelText` supplies `child: Text('...')` instead.
+- **`searchableAttributes` is renamed `searchableStrings`**, same shape and semantics, and now the
+  **only** thing search matches against — there is no `labelText` fallback to match on anymore.
+  A caller that wants the visible text to also be searchable must put it in `searchableStrings`
+  explicitly (it is no longer implied by what `child` happens to render).
+
+This is the same principle already established for the surface's presentation, taken to its
+conclusion: the item defines its own look, in the list and in the field alike, and search is a
+fully separate concern driven only by explicit strings — which means an item can be found by text
+that never appears on screen at all (an internal code, an alternate spelling, a category tag).
+
+**The item's `child` renders under the theme's body text style, forced explicitly** (via
+`DefaultTextStyle(style: tokens.typography.body, ...)`) at every render site — both the surface's
+list row and the field's idle display. This matters because `child` is now the *only* way an item
+presents itself, so it must render correctly regardless of what ambient `DefaultTextStyle` happens
+to be in scope at that exact point in the tree (a real risk in test harnesses, embedded previews,
+or any future context that isn't a full `LayrzApp`).
+
+**A trap this reduction creates — read this before building a `child`:** the forced
+`DefaultTextStyle` only reaches widgets that actually *inherit* it. `Text` and `Text.rich` do;
+the raw `RichText` widget does not — it paints its `TextSpan`'s own style only, and a `TextSpan`
+with no explicit color renders with no color, which the rendering engine then paints solid white
+regardless of theme. **Use `Text.rich`, never `RichText` directly**, whenever a `child` needs
+multiple styled runs (e.g. an icon glyph plus a name) — same `TextSpan` API, but it applies the
+ambient style the way a plain `Text` does. The showroom's select demo (`Custom Item Child` section)
+demonstrates the correct pattern.
+
+**Accessibility migration note:** `LayrzRadioInput`'s options previously announced
+`LayrzSelectItem.labelText` as an explicit `Semantics(label: ...)`, with the presentation `Text`
+excluded from semantics to avoid double-announcing. With `labelText` gone, the explicit label and
+the exclusion are both removed — `child`'s own semantics (a plain `Text`, in the common case) now
+merge upward into the option's semantics node instead, producing the identical single
+announcement. **A `child` with no inherent text semantics (icon-only, a color swatch, etc.) now
+announces with no name at all**, unless the caller wraps that `child` in its own
+`Semantics(label: '...')`. This is a real reduction in default accessibility coverage for that
+case — it does not affect any shipped demo or test today, but any new icon-only item needs an
+explicit label from its own `child` to stay announced.
 
 **The whole chrome stays tappable, matching pre-redesign behavior.** `LayrzEditableField`'s own tap
 handling only claims the text content's own hit region (the same limitation documented on
@@ -126,9 +182,10 @@ focus management, padding, and validation error display.
 
 - **Value type**: Generic `T` — any comparable type
 - **Selection surface**: A list, filterable by the field's own query when `enableSearch` is true
-- **Summary display**: The field self-displays the label of the selected item from its own
-  internal state (see the field-as-searcher section above); unselected state shows empty
-- **Item support type**: `LayrzSelectItem<T>` (derived from layrz_theme's `ThemedSelectItem<T>`)
+- **Summary display**: The field self-displays the selected item's `child` widget from its own
+  internal state (see the field-as-searcher section above); unselected state shows the hint
+- **Item support type**: `LayrzSelectItem<T>` — `value`, `child`, `searchableStrings` (see the
+  item-reduction section above; no relation to layrz_theme's `ThemedSelectItem<T>` shape anymore)
 
 ## Deltas from the Input Contract
 
@@ -309,9 +366,13 @@ All of the following are inherited from `LayrzTextInput`:
 
 ---
 
-**Last updated**: 2026-08-25 (field-as-searcher redesign, BREAKING — the field is now the searcher,
+**Last updated**: 2026-08-25 (DESIGN-142, BREAKING — `LayrzSelectItem<T>` reduced to `value`,
+`child`, `searchableStrings`; `labelText` is gone and `child` is now required as the item's only
+presentation, rendered in the field itself while idle as well as in the surface's list; search now
+matches only `searchableStrings`; also documents the `RichText`-vs-`Text.rich` trap and the radio
+accessibility migration note. Field-as-searcher redesign (the field is now the searcher,
 self-displays from internal state on both `enableSearch` values, the dropdown chevron moved to an
-external sibling, and `LayrzInputChrome.readOnly` is now always `false`; DESIGN-40 / DESIGN-144's
+external sibling, and `LayrzInputChrome.readOnly` is now always `false`) and DESIGN-40 / DESIGN-144's
 selection surface height rule and focus node wiring remain as previously corrected; the remaining
 pre-implementation sections are unchanged and still need a full documentation pass)  
 **Related documents**: [`Input Contract`](Input-Contract), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md)
