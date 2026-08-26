@@ -119,7 +119,7 @@ before this, `LayrzSearchInput` could not display a validation error at all:
 | Parameter | Type | Notes |
 |---|---|---|
 | `errors` | `List<String>` | Error messages shown below the field. Non-empty renders a danger-colored border, a trailing error icon, and the messages themselves. Defaults to `const []`. |
-| `isRequired` | `bool` | Renders a required marker (`*`) next to `labelText` in field mode. No visible effect in icon mode, where the panel field renders no label. Defaults to `false`. |
+| `isRequired` | `bool` | Renders a required marker (`*`) next to `hintText` in field mode. No visible effect in icon mode, where the panel field renders no label. Defaults to `false`. |
 | `helpTitleText` | `String?` | Title text for the help affordance tooltip. Ignored unless `helpContentText` is also set. |
 | `helpContentText` | `String?` | Content text for the help affordance tooltip. When set (and non-empty), a help icon appears in the trailing icon cluster. |
 | `readOnly` | `bool` | Field is not editable but still fires tap callbacks, and renders a lock affordance in the trailing icon cluster. Does not affect the clear button. Defaults to `false`. |
