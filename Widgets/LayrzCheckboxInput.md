@@ -109,7 +109,7 @@ Assuming LayrzCheckboxInput is retained as a single component with three styles:
 ### Layout and Labels
 - `labelText` (`String?`) — label text. Applicable to all styles. For `.asCheckbox` and `.asSwitch`, may render beside or below the control.
 - `label` (`Widget?`) — label widget. NOT supported in layrz_ui (labelText only).
-- `padding` (`EdgeInsets`) — padding around the control. Default: `EdgeInsets.all(10)`.
+- **No `padding` parameter.** Padding around the control is fixed internally at `tokens.spacing.pd2` (`EdgeInsets.all(10)`) and is not configurable. `LayrzCheckboxInput` has no input chrome for a density flag to act on, so it did not gain `dense` either — unlike the 7 chrome-owning inputs (`LayrzTextInput` and friends), it has no padding knob of any kind. This is a deliberate API-uniformity decision, not an oversight: see [D66](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md).
 - `hideDetails` (`bool`) — whether to suppress error display. Applicable mainly to `.asField` style.
 - `errors` (`List<String>`) — list of error messages.
 

@@ -52,8 +52,8 @@ LayrzRadioInput is a **bare radio group**, not a decorated text field. It does n
 However, the component maintains the input contract's spirit:
 - **labelText** for group label
 - **errors** and **hideDetails** for error display
-- **padding** for consistent spacing
 - **disabled** for disabling the whole group
+- padding is fixed internally at `EdgeInsets.all(10)` and is not a configurable parameter (D66)
 
 ---
 
@@ -115,7 +115,7 @@ These values correspond to a 12-column responsive grid. `Sizes.col12` = 1 item p
 ### Layout and Labels
 - `labelText` (`String?`) — label text for the radio group. Rendered above the buttons.
 - `label` (`Widget?`) — label widget. NOT supported in layrz_ui (labelText only).
-- `padding` (`EdgeInsets`) — padding around the entire group. Default: `EdgeInsets.all(10)`.
+- **No `padding` parameter.** Padding around the entire group is fixed internally at `tokens.spacing.pd2` (`EdgeInsets.all(10)`) and is not configurable. `LayrzRadioInput` has no input chrome for a density flag to act on, so it did not gain `dense` either — unlike the 7 chrome-owning inputs (`LayrzTextInput` and friends), it has no padding knob of any kind. This is a deliberate API-uniformity decision, not an oversight: see [D66](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md).
 - `hideDetails` (`bool`) — whether to suppress error display. Default: `false`.
 - `errors` (`List<String>`) — list of error messages displayed below the group.
 
