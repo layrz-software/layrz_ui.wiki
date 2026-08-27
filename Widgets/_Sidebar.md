@@ -27,7 +27,9 @@
 ### Navigation
 - [LayrzAnchoredPanel](LayrzAnchoredPanel)
 - [LayrzBottomSheet](LayrzBottomSheet)
+- [LayrzDialog](LayrzDialog)
 - [LayrzDropdownMenu](LayrzDropdownMenu)
+- [LayrzResponsiveModal](LayrzResponsiveModal)
 
 ### Feedback
 - [LayrzAlert](LayrzAlert)
@@ -52,6 +54,7 @@
 - [LayrzSearchInput](LayrzSearchInput)
 - [LayrzDualListInput](LayrzDualListInput)
 - [LayrzDurationInput](LayrzDurationInput)
+- [LayrzSlider](LayrzSlider)
 
 ### Pickers
 - [LayrzDateInput](LayrzDateInput)
