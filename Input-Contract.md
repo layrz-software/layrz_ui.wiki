@@ -4,17 +4,21 @@ This document defines the shared contract that every `Layrz*Input` component in 
 
 ---
 
-## Central Architectural Fact: Composition Over Reimplementation
+## Central Architectural Fact: No Input Wraps Another Input
 
-**`LayrzTextInput` is the base of the entire input family.** Every other `Layrz*Input` composes `LayrzTextInput` internally rather than reimplementing the field chrome. This is the same architectural pattern used in layrz_theme.
+**Every `Layrz*Input` composes its own (editing primitive + `LayrzInputChrome`) pair directly. No input obtains its chrome by wrapping a sibling input.** This is decided in [D63: No Input Wraps Another Input — Every Field Composes `LayrzInputChrome` Directly](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) (2026-08-23), which reverses an earlier "`LayrzTextInput` as base of the family" pattern this document used to describe here.
 
-The picker-style inputs (date, time, color, emoji, etc.) render as a read-only `LayrzTextInput` that opens their selection surface on tap.
+D63 was decided *because* the wrapping pattern had already produced three shipped defects: `LayrzNumberInput` accepted `errors` and never forwarded them on its `hideStepButtons=true` path; `LayrzSearchInput` could not show an error at all; and `LayrzNumberInput` duplicated the chrome's border in an outer `Container` because wrapping left it no way to place its step buttons at the sides. All three followed from the same root cause — wrapping creates coupling that nothing in the codebase declares, so a change to the wrapped input's chrome has an undeclared blast radius, and properties get dropped silently rather than failing a build. `LayrzSearchInput`, `LayrzComboBoxInput`, and `LayrzNumberInput`'s `hideStepButtons=true` path were the three inputs that wrapped, and all three have since migrated to compose `LayrzInputChrome` directly.
+
+The picker-style inputs (date, time, color, emoji, etc.) render a read-only editing primitive through their own `LayrzInputChrome` and open their selection surface on tap — not a wrapped `LayrzTextInput`.
+
+**Exclusion — controls, not fields.** `LayrzCheckboxInput`, `LayrzSwitchInput`, `LayrzRadioInput`, and `LayrzSlider` (in progress) are excluded from this rule entirely: they are controls with a label, not bordered fields, and own their visual state deliberately rather than going through `LayrzInputChrome`. D63 records this exclusion explicitly, "to be found by whoever later reads 'no input wraps another input' as universal." Do not read the rule above as applying to these four.
 
 ### Consequences
 
-- **Shipping order**: `LayrzTextInput` must ship first in M2 (shipped in 0.0.9). Every other input depends on it.
-- **Visual decisions are global**: The chrome of `LayrzTextInput` — label, prefix/suffix, help affordance, padding, error display, focus state, border decoration — is the chrome of every input in the system. Design decisions made for `LayrzTextInput` propagate to all inputs.
-- **No separate input-container**: `LayrzTextInput` itself plays the role of the input container. There is no separate wrapper component; all input chrome is part of `LayrzTextInput`.
+- **Every input owns its own chrome composition.** Each `Layrz*Input` pairs its editing primitive with `LayrzInputChrome` itself; none inherits chrome by wrapping another `Layrz*Input`.
+- **Visual decisions still propagate through the shared chrome, not through inheritance.** The chrome — label, prefix/suffix, help affordance, padding, error display, focus state, border decoration — is `LayrzInputChrome` (`lib/src/inputs/src/shared/input_chrome.dart`), a single shared component every chrome-owning input composes independently. Design decisions made for the chrome still propagate to every input that uses it, but no input is a de facto base class for another.
+- **No separate input-container beyond the chrome itself.** There is no wrapper component; `LayrzInputChrome` plays that role for every input that composes it directly.
 
 ---
 
@@ -44,7 +48,7 @@ The `*Picker` suffix suggests a distinct interaction pattern from form fields. I
 
 ## The Shared Contract
 
-Every `Layrz*Input` exposes the following API, inherited from `LayrzTextInput`.
+Every `Layrz*Input` exposes the following API, drawn from the shared `LayrzInputChrome` each input composes directly (per D63, above). The sketches below use `LayrzTextInput` as the illustrative example — it is one consumer of the shared chrome, not the source every other input wraps.
 
 ### Field Identification and Labels
 
@@ -330,7 +334,7 @@ When laying out inputs side-by-side in a `Row`, use `CrossAxisAlignment.start` o
 
 ### Value Display and Formatting
 
-Concrete inputs compose `LayrzTextInput` and supply display text through the controller. Any visual affordance (color swatch, avatar thumbnail, icon preview) is rendered through the existing prefix widget parameter.
+Concrete picker-style inputs compose their own editing primitive and `LayrzInputChrome` directly (per D63, above) and supply display text through the controller. Any visual affordance (color swatch, avatar thumbnail, icon preview) is rendered through the existing prefix widget parameter.
 
 Each concrete input specifies:
 - The value type it holds (`Color`, `DateTime`, `List<String>`, etc.).
@@ -425,5 +429,5 @@ Documentation files record **specification** and **architecture**; milestone tab
 
 ---
 
-**Last updated**: 2026-08-18  
+**Last updated**: 2026-08-27  
 **Related documents**: [Component Catalog](Component-Catalog), [design-tokens](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [architecture](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [roadmap](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/roadmap.md), [decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md), [flutter-347-audit](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/flutter-347-audit.md)
