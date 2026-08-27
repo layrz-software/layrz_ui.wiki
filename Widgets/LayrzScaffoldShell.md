@@ -225,7 +225,7 @@ class LayrzScaffoldValueTile extends LayrzScaffoldTile {
 ### Narrow (sm/xs)
 
 - **List pane always visible**: The list is never hidden or replaced
-- **Detail in modal sheet**: Opening an item presents the detail in a `LayrzBottomSheet` layered over the still-visible list, initially occupying half the screen
+- **Detail in modal sheet**: Opening an item presents the detail in a [LayrzBottomSheet](LayrzBottomSheet) layered over the still-visible list, initially occupying half the screen
 - **Sheet defaults**: 50% initialSize, snaps to 50% and 95%, maxSize 95%, drag handle on
 - **Dismissing the sheet**: Dragging the handle down past the 50% snap point, a barrier tap, Escape, or system back all call `controller.close()`, de-highlighting the list row
 - **Selection persistence**: Selection survives a breakpoint crossing (narrow → wide pops the sheet but keeps the detail; wide → narrow auto-opens the sheet for the already-selected item)
@@ -337,7 +337,7 @@ Widget build(BuildContext context) {
 - **No detail-pane tabs, docked inspector, or breadcrumbs**: Consumer owns the entire detail area
 - **Navigator requirement**: Narrow band (sm/xs) requires a `Navigator` ancestor; missing one fires a debug assert and renders only the list without detail capability
 - **No automatic state restoration**: App backgrounding does not preserve sheet scroll or selection; consumer owns restoration via `StateNotifier` or equivalent
-- **Sheet is not customizable**: Narrow band always uses `LayrzBottomSheet` defaults; no public parameters control sheet size, snaps, or drag handle
+- **Sheet is not customizable**: Narrow band always uses [LayrzBottomSheet](LayrzBottomSheet) defaults; no public parameters control sheet size, snaps, or drag handle
 
 ---
 
@@ -346,6 +346,7 @@ Widget build(BuildContext context) {
 - [Component Catalog](Component-Catalog) (Maps Layrz scaffolds across all components)
 - [Input Contract](Input-Contract) (Search field styling)
 - [Theming](Theming) (Token system and customization)
+- [LayrzBottomSheet](LayrzBottomSheet) (The narrow-band detail sheet's underlying surface)
 - **Repo**: [D37 — LayrzLayout and LayrzScaffoldShell Scope](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d37)
 - **Repo**: [D8 — LayrzLayout Ships Exactly One Layout Design](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d8)
 

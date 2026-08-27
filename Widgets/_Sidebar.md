@@ -26,6 +26,7 @@
 
 ### Navigation
 - [LayrzAnchoredPanel](LayrzAnchoredPanel)
+- [LayrzBottomSheet](LayrzBottomSheet)
 - [LayrzDropdownMenu](LayrzDropdownMenu)
 
 ### Feedback
