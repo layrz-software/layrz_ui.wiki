@@ -238,11 +238,11 @@ The theme provides five core text styles via `tokens.typography`. Each style ser
 
 | Style | Size | Weight | Use Case |
 |-------|------|--------|----------|
-| `display` | 40px | w700 | Hero text and splash screens |
+| `display` | 30px | w700 | Hero text and splash screens |
 | `headline` | 24px | w600 | Page-level headings |
-| `title` | 20px | w600 | Dialog and card titles |
-| `body` | 16px | w400 | Body text and reading passages |
-| `label` | 14px | w400 | Labels, buttons, tooltips, badges |
+| `title` | 18px | w600 | Dialog and card titles |
+| `body` | 14px | w400 | Body text and reading passages |
+| `label` | 12px | w400 | Labels, buttons, tooltips, badges |
 
 ```dart
 Text(

@@ -97,7 +97,7 @@ class LayrzTextInput extends StatefulWidget {
 - **keyboardType**, **textInputAction**, **inputFormatters**, **maxLength**, **autofocus**, **textCapitalization**, **autocorrect**, **enableSuggestions** — standard EditableText passthroughs
 - **shortcut** (Set<LogicalKeyboardKey>?, optional) — keyboard shortcut badge (display-only, hidden on mobile)
 - **actions** (Set<LayrzSelectableAction>?, optional) — text selection toolbar actions (copy, cut, paste, select all). When null, all four built-in actions are offered. Pass `const {}` to suppress the toolbar entirely. The set is further intersected with field state: an obscured field never offers copy or cut; a read-only field never offers cut or paste. Custom actions dedupe only by identity (so `const` sets are impossible, see [LayrzSelectableAction](LayrzSelectableAction)).
-- **dense** (bool, default false) — selects the comfortable padding ramp: `pd3`/14px compact, `pd2`/10px wide by default; `pd2`/10px compact, `pd1`/6px wide when `dense: true`. Padding-only — no other geometry changes. There is no public `padding` override; the chrome is the sole owner of this value (D66).
+- **dense** (bool, default false) — selects the padding ramp: `pd2`/10px by default, `pd1`/6px when `dense: true`, identically on every viewport (`isCompact` no longer varies this). Padding-only — no other geometry changes. There is no public `padding` override; the chrome is the sole owner of this value (D66).
 - **helpTitleText**, **helpContentText** (optional) — help affordance tooltip
 
 ---
@@ -114,13 +114,15 @@ class LayrzTextInput extends StatefulWidget {
 - **Single-line only** — `maxLines` is always 1; multiline textarea is separate component (`LayrzTextAreaInput`)
 - **Geometry is byte-identical** — border width (1.5px), content height, and radius (`r2`, 8 logical pixels) are identical in all six states; only colour and transparency vary (D15)
 - **Fixed content height** — independent of icon or slot presence; icons fit inside the height, caller-supplied widgets are constrained to it
-- **Text and icon sizing are token-based** — text uses `body` typography (16px, w400); icons are sized at `body.fontSize + sp1` (20px), unless an `IconTheme` provides a size
-- **Default padding is density-based, not overridable** — `pd3` (14px) compact / `pd2` (10px) wide by default, `pd2` (10px) compact / `pd1` (6px) wide with `dense: true`. Padding is entirely internal to `LayrzInputChrome`; there is no `padding` parameter to override it (D66)
+- **Text is token-based, icon size is fixed** — text uses `body` typography (14px, w400); icons are a fixed 20px, unless an `IconTheme` provides a size. Icon size no longer tracks `body.fontSize` — a future change to the `body` type-scale size will not propagate to input icons.
+- **Default padding is density-based, not overridable, and no longer varies by viewport** — `pd2` (10px) by default, `pd1` (6px) with `dense: true`, identically on compact and wide. Padding is entirely internal to `LayrzInputChrome`; there is no `padding` parameter to override it (D66)
 
-  | | compact (< 960px) | wide (≥ 960px) |
+  | | padding | measured field height |
   |---|---|---|
-  | default | `pd3` — 14px | `pd2` — 10px |
-  | dense | `pd2` — 10px | `pd1` — 6px |
+  | default | `pd2` — 10px | 43px |
+  | dense | `pd1` — 6px | 35px |
+
+  **Every input now renders below the 44–48px range commonly recommended for touch targets, on mobile as well as desktop.** Accepted deliberately per D66; a caller needing larger targets must size around the field.
 - **Selection overlay is invisible** — caret, selection via keyboard, and Ctrl+A/Ctrl+C work; touch handles and toolbar are DESIGN-74 scope
 
 ---

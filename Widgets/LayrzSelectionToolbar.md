@@ -19,7 +19,7 @@ Primitive: `TextSelectionToolbar`, `CustomSingleChildLayout`
 The toolbar uses a **dark overlay surface treatment** (matching [LayrzTooltip](LayrzTooltip)):
 - **Background fill**: `tokens.colors.fg1` (dark foreground color)
 - **Content color**: `tokens.colors.sf1` (light surface text)
-- **Text style**: `tokens.typography.label` (14px, w400)
+- **Text style**: `tokens.typography.label` (12px, w400)
 - **Border radius**: `tokens.radius.r2` (8 logical pixels)
 - **Elevation**: `elevation2` shadow for visual separation
 

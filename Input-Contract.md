@@ -313,12 +313,14 @@ class LayrzTextInput extends StatefulWidget {
 }
 ```
 
-- **padding** uses spacing tokens from the design-tokens document, resolved entirely inside `LayrzInputChrome`:
+- **padding** uses spacing tokens from the design-tokens document, resolved entirely inside `LayrzInputChrome`. **`isCompact` no longer varies padding** — the same value applies on every viewport, compact or wide:
 
-  | | compact (< 960px) | wide (≥ 960px) |
-  |---|---|---|
-  | default | `pd3` — 14px | `pd2` — 10px |
-  | dense | `pd2` — 10px | `pd1` — 6px |
+  | | padding |
+  |---|---|
+  | default | `pd2` — 10px |
+  | dense | `pd1` — 6px |
+
+  Measured field heights follow directly: **43px default, 35px dense**, flat across compact and wide (previously 55px/47px compact, 47px/39px wide). **Every input now renders below the 44–48px range commonly recommended for touch targets, on mobile as well as desktop.** This was accepted deliberately — see D66 for the full trade-off, including why gating `dense` off compact was considered and rejected.
 
 - **Not customizable with a raw value.** The 7 chrome-owning inputs (`LayrzTextInput`, `LayrzTextAreaInput`, `LayrzSearchInput`, `LayrzNumberInput`, `LayrzSelectInput`, `LayrzDurationInput`, `LayrzComboBoxInput`) expose only `bool dense` — there is no `padding` parameter, and a non-density override has no replacement. `LayrzCheckboxInput`, `LayrzSwitchInput`, and `LayrzRadioInput` have no chrome, so they have neither `padding` nor `dense`; their padding is fixed internally at `pd2` (10px). See [D66](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) for the full rationale.
 
@@ -411,7 +413,7 @@ See the [flutter-347-audit document](https://github.com/goldenm-software/layrz_u
 - **Transparency creates invisible borders** — states without a border color use transparent Color(0x00000000) to maintain constant geometry
 - **Error state** has danger colours on both fill and border
 - **Light mode only** — dark theme variants are out of scope (decision D7)
-- **Fixed content height** — padding is separate from content height; every chrome-owning input defaults to `pd3`/14px (compact, < 960px) or `pd2`/10px (wide, ≥ 960px), dropping to `pd2`/10px compact / `pd1`/6px wide with `dense: true` (D66)
+- **Fixed content height** — padding is separate from content height; every chrome-owning input defaults to `pd2`/10px, dropping to `pd1`/6px with `dense: true`, identically on every viewport (D66)
 
 ---
 

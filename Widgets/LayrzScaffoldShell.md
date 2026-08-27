@@ -230,6 +230,8 @@ class LayrzScaffoldValueTile extends LayrzScaffoldTile {
 - **Dismissing the sheet**: Dragging the handle down past the 50% snap point, a barrier tap, Escape, or system back all call `controller.close()`, de-highlighting the list row
 - **Selection persistence**: Selection survives a breakpoint crossing (narrow → wide pops the sheet but keeps the detail; wide → narrow auto-opens the sheet for the already-selected item)
 - **Navigator requirement**: The narrow band now pushes a route, so the shell requires a `Navigator` ancestor (e.g. inside `LayrzApp`). A debug assert fires if missing; no release crash
+- **Detail sheet is presented on the root navigator (`useRootNavigator: true`), not the nearest one.** This matters under a `go_router` `ShellRoute`, which builds its own nested `Navigator` for the routes it hosts. Presenting on that nested Navigator instead put the sheet's `Overlay` entry inside the page's own `LayrzLayout` `SelectableRegion` and bounded by `LayrzLayout`'s body rather than the full screen — with two consequences: a gesture on the sheet's own text could resolve against a list row on the page behind it instead of the sheet, and the sheet's barrier could not cover `LayrzLayout`'s own chrome (e.g. the narrow-mode top bar), so a tap there reached the chrome's controls instead of being blocked. Pushing to the root navigator puts the sheet genuinely above the app's chrome and outside the page's selection scope, fixing both.
+- **Detail pane content is independently selectable.** `DetailPane` wraps its content in its own `SelectableRegion`, scoped so a selection there cannot reach the page behind it — in both the side-by-side (expanded) layout and the narrow sheet presentation alike.
 
 ---
 
@@ -349,5 +351,5 @@ Widget build(BuildContext context) {
 
 ---
 
-**Last updated**: 2026-08-23  
+**Last updated**: 2026-08-26  
 **Status**: Implementation underway (M5)

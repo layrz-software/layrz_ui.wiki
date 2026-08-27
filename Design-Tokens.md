@@ -73,7 +73,7 @@ layrz_ui defines **five text styles** — one per semantic role. All styles use 
 
 | Style | Size | Weight | Usage |
 |-------|------|--------|-------|
-| `display` | 40 | 700 | Hero text, splash screens, major section headers |
+| `display` | 30 | 700 | Hero text, splash screens, major section headers |
 
 ### Headline Style
 
@@ -85,19 +85,19 @@ layrz_ui defines **five text styles** — one per semantic role. All styles use 
 
 | Style | Size | Weight | Usage |
 |-------|------|--------|-------|
-| `title` | 20 | 600 | Card titles, dialog headers, item titles, field labels |
+| `title` | 18 | 600 | Card titles, dialog headers, item titles, field labels |
 
 ### Body Style
 
 | Style | Size | Weight | Usage |
 |-------|------|--------|-------|
-| `body` | 16 | 400 | **Default root text style.** Paragraph text, UI copy, secondary text, captions |
+| `body` | 14 | 400 | **Default root text style.** Paragraph text, UI copy, secondary text, captions |
 
 ### Label Style
 
 | Style | Size | Weight | Usage |
 |-------|------|--------|-------|
-| `label` | 14 | 400 | Button labels, form labels, tags, badges |
+| `label` | 12 | 400 | Button labels, form labels, tags, badges |
 
 ### Text Wrapping and Overflow
 

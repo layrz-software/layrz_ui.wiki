@@ -210,11 +210,11 @@ class LayrzComboBoxInput {
   /// Help content for tooltip.
   final String? helpContentText;
 
-  /// Selects the comfortable padding ramp (see [Input-Contract](Input-Contract)).
+  /// Selects the padding ramp (see [Input-Contract](Input-Contract)).
   ///
-  /// Default: `pd3`/14px compact, `pd2`/10px wide. `dense: true`: `pd2`/10px
-  /// compact, `pd1`/6px wide. Both the closed field and the open panel row
-  /// read the same chrome-owned inset. No public `padding` override (D66).
+  /// Default: `pd2`/10px. `dense: true`: `pd1`/6px. Identical on every
+  /// viewport. Both the closed field and the open panel row read the same
+  /// chrome-owned inset. No public `padding` override (D66).
   final bool dense;
 
   /// Error messages to display below the field.

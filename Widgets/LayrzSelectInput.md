@@ -301,7 +301,7 @@ All of the following are inherited from `LayrzTextInput`:
   The field is editable when `enableSearch` is true (the default) and read-only when false.
 - **onTap** (opens the dropdown; can be overridden by caller if needed)
 - **focusNode**, **controller** (focus and value management)
-- **dense** (bool, default false) — `pd3`/14px compact, `pd2`/10px wide by default; `pd2`/10px compact, `pd1`/6px wide when true. No `padding` override (D66)
+- **dense** (bool, default false) — `pd2`/10px by default, `pd1`/6px when true, identically on every viewport (`isCompact` no longer varies this). No `padding` override (D66)
 - **disabled** and error display
 
 ## Reference: Current layrz_theme API

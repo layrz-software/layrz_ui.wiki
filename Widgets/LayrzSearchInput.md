@@ -86,7 +86,7 @@ enum LSearchPosition {
 
 ### Inherits from Input Contract?
 
-**Shipped**: `LayrzSearchInput` composes `LayrzInputChrome` directly and exposes `helpTitleText`/`helpContentText`, `controller`, `focusNode`, and a `bool dense` (default `false`) that selects the chrome's density ramp, same as every other chrome-owning input. Default padding is `pd3`/14px compact, `pd2`/10px wide; `dense: true` gives `pd2`/10px compact, `pd1`/6px wide. There is no public `padding` override — density is expressed only through `dense` (D66). This section previously described an open design question; the constructor sketch above predates the shipped API and should not be relied on for the full parameter list.
+**Shipped**: `LayrzSearchInput` composes `LayrzInputChrome` directly and exposes `helpTitleText`/`helpContentText`, `controller`, `focusNode`, and a `bool dense` (default `false`) that selects the chrome's density ramp, same as every other chrome-owning input. Default padding is `pd2`/10px; `dense: true` gives `pd1`/6px — identically on every viewport (`isCompact` no longer varies this). There is no public `padding` override — density is expressed only through `dense` (D66). This section previously described an open design question; the constructor sketch above predates the shipped API and should not be relied on for the full parameter list.
 
 ## Reference: Current layrz_theme API
 
@@ -113,18 +113,17 @@ enum LSearchPosition {
 
 DESIGN-142 moved `LayrzSearchInput` off wrapping `LayrzTextInput` and onto composing
 `LayrzInputChrome` directly (see [decision D63](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d63-no-input-wraps-another-input--every-field-composes-layrzinputchrome-directly)).
-Going through the chrome directly gave the field five parameters `ThemedSearchInput` never had —
+Going through the chrome directly gave the field four parameters `ThemedSearchInput` never had —
 before this, `LayrzSearchInput` could not display a validation error at all:
 
 | Parameter | Type | Notes |
 |---|---|---|
 | `errors` | `List<String>` | Error messages shown below the field. Non-empty renders a danger-colored border, a trailing error icon, and the messages themselves. Defaults to `const []`. |
-| `isRequired` | `bool` | Renders a required marker (`*`) next to `hintText` in field mode. No visible effect in icon mode, where the panel field renders no label. Defaults to `false`. |
 | `helpTitleText` | `String?` | Title text for the help affordance tooltip. Ignored unless `helpContentText` is also set. |
 | `helpContentText` | `String?` | Content text for the help affordance tooltip. When set (and non-empty), a help icon appears in the trailing icon cluster. |
 | `readOnly` | `bool` | Field is not editable but still fires tap callbacks, and renders a lock affordance in the trailing icon cluster. Does not affect the clear button. Defaults to `false`. |
 
-All five are additive and non-breaking — they were not part of the `ThemedSearchInput` mirror table above.
+All four are additive and non-breaking — they were not part of the `ThemedSearchInput` mirror table above. `isRequired` was also added here at one point but has since been removed: `LayrzSearchInput` never had a `labelText` parameter, so `isRequired` (which only ever rendered a required marker next to a label) had nothing to mark and was already a no-op before it was deleted.
 
 ### `preferredSide` — DESIGN-143
 

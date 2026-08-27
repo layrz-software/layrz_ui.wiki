@@ -221,6 +221,16 @@ class LayrzNavigatorLabel extends LayrzNavigatorItem {
 
 The navigation drawer closes automatically when a **navigator page is tapped**. Section labels (like "Settings" or "Main") do NOT close the drawer — only tapping a page does. This streamlines mobile navigation: selecting a destination closes the drawer immediately without requiring an extra tap.
 
+### Keyboard Handling
+
+`LayrzLayout` resizes its body for the on-screen keyboard, Scaffold-style (decision D65). Previously the body was anchored to a viewport that never shrank, so an open keyboard covered page content with nothing to scroll to.
+
+- **The body's available height is reduced by `MediaQuery.viewInsetsOf(context).bottom`**, and the inset is zeroed for the body's own subtree via `MediaQuery.removeViewInsets(removeBottom: true, ...)` — mirroring Material's `Scaffold`. The zeroing matters: without it, a nested widget that itself reads `viewInsets` would double-count the same inset the layout already consumed.
+- **The navigator panel shrinks the same way** when visible with the keyboard up — the rail panel in the expanded presentation, the open drawer panel in the compact one. Its existing scroll view then lets the user still reach lower nav items.
+- **Both presentation paths are covered, by different mechanisms** since they use different layout primitives: the rail/expanded path adjusts its `Positioned`/`PositionedDirectional` bottom offset; the drawer/compact path wraps the body and the drawer panel in `Padding(bottom: viewInsets.bottom)`.
+- **This is unconditional** — there is no public flag to opt out. It is treated as a correctness fix to the layout's default behaviour, not an opt-in feature.
+- **The page body is not made scrollable by default.** Content squeezes into the reduced space; whether it scrolls remains the consumer's own responsibility, matching `LayrzLayout`'s existing behaviour for every other constrained dimension.
+
 ---
 
 ## Theming
@@ -230,7 +240,7 @@ The navigation drawer closes automatically when a **navigator page is tapped**. 
 - **Sidebar width**: Fixed at 178px (constant `kLayrzLayoutRailWidth`)
 - **Drawer width**: Fixed at 260px (constant `kLayrzLayoutDrawerWidth`)
 - **Top bar height**: Fixed at 56px (constant `kLayrzLayoutTopBarHeight`)
-- **User block styling**: Avatar (40px), name (14px font), optional label beneath
+- **User block styling**: Avatar (40px), name (`label` style, 12px, or `body`, 14px, on compact viewports), optional label beneath
 - **Label tint**: Optional colour at `LayrzTokens.tonalOpacity` (default 0.12)
 
 ---
@@ -356,8 +366,9 @@ const double kLayrzLayoutTopBarLogoHeight = 40.0;
 - [Input Contract](Input-Contract) (Shared form field patterns)
 - [Theming](Theming) (Token system and theme customization)
 - **Repo**: [D37 — LayrzLayout and LayrzScaffoldShell Scope](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d37)
+- **Repo**: [D65 — LayrzLayout Resizes Its Body for the Keyboard, Scaffold-Style](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d65-layrzlayout-resizes-its-body-for-the-keyboard-scaffold-style)
 
 ---
 
-**Last updated**: 2026-08-19  
+**Last updated**: 2026-08-26  
 **Status**: Implementation underway (M5)
