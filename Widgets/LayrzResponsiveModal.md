@@ -40,18 +40,16 @@ class LayrzResponsiveModal {
     /// `false` to force the dialog.
     bool? isCompact,
 
-    /// Whether tapping the barrier dismisses the modal. Only meaningful for
-    /// the dialog branch — LayrzBottomSheet's barrier is always dismissible,
-    /// so this is ignored entirely when the sheet branch is chosen.
-    bool? barrierDismissible,
+    /// Whether the modal can be dismissed by any route other than an
+    /// explicit action (barrier tap, Escape, the X icon, and the system/
+    /// Android back gesture). Only meaningful for the dialog branch — the
+    /// sheet branch has no equivalent parameter, so this is ignored entirely
+    /// when the sheet branch is chosen.
+    bool? canDismiss,
 
     /// Semantic label for screen readers, forwarded to whichever branch is
     /// chosen. Must be equivalent regardless of surface — see Accessibility.
     String? semanticLabel,
-
-    /// Whether to use the root navigator instead of the nearest one.
-    /// Forwarded to whichever branch is chosen. Defaults to `false`.
-    bool useRootNavigator = false,
 
     /// Dialog-branch-only configuration (max width/height). Ignored when the
     /// sheet branch is chosen. Defaults to `const LayrzDialogConfig()`.
@@ -71,7 +69,7 @@ Branch-specific parameters are grouped into `LayrzDialogConfig` (`maxWidth`, `ma
 
 This is deliberate, not incidental grouping: `snapSizes` is meaningless for a dialog (a dialog has no drag-to-resize), and `maxWidth`/`maxHeight` are meaningless for a sheet (a sheet is sized by viewport height fractions, not a fixed pixel box). A flattened superset would show every caller both branches' parameters regardless of which one applies to them, which is worse than two small config objects — a caller configuring the dialog branch is simply never shown `LayrzBottomSheetConfig.snapSizes` in the first place. Builder callbacks were also considered and rejected: a callback shape cannot carry a `///` doc comment per argument the way named fields on a config object can, which the codebase requires for every public parameter.
 
-Truly shared parameters — `builder`, `barrierDismissible`, `semanticLabel`, `useRootNavigator` — sit directly on `show<T>()` rather than being duplicated into both config objects.
+Truly shared parameters — `builder`, `semanticLabel` — sit directly on `show<T>()` rather than being duplicated into both config objects. `canDismiss` also sits directly on `show<T>()`, but it is not truly shared: it only forwards to the dialog branch (see **The `canDismiss` Asymmetry** below).
 
 ---
 
@@ -135,6 +133,12 @@ There is a shipped precedent for the exact failure mode this avoids: version 0.0
 ### The `isCompact` Per-Call Override
 
 `isCompact` defaults to `context.isCompact` but can be overridden explicitly in either direction — pass `true` to force the sheet branch even on a wide viewport (a picker with a long option list may prefer the sheet's full-height scroll over a cramped dialog), or `false` to force the dialog branch even on a narrow one. The override is read once, at the same call-time moment as the default — it does not change the decide-once rule above.
+
+### The `canDismiss` Asymmetry
+
+`canDismiss` is forwarded to the dialog branch only — it passes straight through to `LayrzDialog.show`'s own `canDismiss`, which gates four routes together (barrier tap, Escape, the X close icon, and the system/Android back gesture; see [LayrzDialog](LayrzDialog) for the full contract).
+
+**The sheet branch has no equivalent parameter, so `canDismiss` is silently ignored whenever the sheet branch is chosen.** `LayrzBottomSheet.show` always presents a dismissible barrier — there is no caller-facing switch on the sheet side to turn that off. A caller that sets `canDismiss: false` expecting a non-dismissible modal on every viewport will get that behaviour on the dialog branch and **not** on the sheet branch below `isCompact`. This asymmetry is a consequence of forwarding to two components with genuinely different capabilities, not a bug — but it is easy to miss, since nothing in `show<T>()`'s signature signals that the parameter only half-applies.
 
 ### The Builder-vs-Slots Limitation
 

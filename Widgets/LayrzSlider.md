@@ -198,11 +198,21 @@ Per [decision D15](https://github.com/goldenm-software/layrz_ui/blob/main/engine
 
 **This value label is placed above the track, deliberately** — not overlapping or below it — so that a dragging finger on a touch device does not cover the very feedback it is meant to read.
 
+### Drag Value Bubble
+
+While a drag is active, a small `LayrzSliderValueBubble` additionally appears directly above the thumb — a filled, rounded-rectangle body holding the formatted value, with a downward-pointing tail connecting it visually to the thumb it tracks horizontally as the drag moves.
+
+**It supplements the static label above; it does not replace it.** The static label (see above) stays visible at all times, deliberately, so a touch user whose fingertip is covering the thumb — and therefore the bubble — never loses the one reliable place to read the current value. The bubble is an additional affordance aimed at desktop/mouse users who are looking at the thumb itself while dragging, anchored to the thing they are actually moving.
+
+The bubble is laid out as a `Positioned` child of a `Stack` with `clipBehavior: Clip.none`, so it paints outside the track's normal layout box rather than being counted in it — its appearance and disappearance across a drag never changes the slider's laid-out height, the same reflow D15 exists to prevent. It is wrapped in `ExcludeSemantics`, since the value it shows is already announced through the control's own `Semantics.value`.
+
+**Known limitation near the track's extremes**: because the tail is centred under the bubble's body rather than under the thumb, and the bubble body can extend slightly past the track's edge when the thumb sits close to `min` or `max`, the tail may not point exactly at the thumb in those positions. This is an accepted trade-off, not a bug to chase — it only shows up in a couple of pixels at the very ends of the track.
+
 ### Hit-Slop
 
-The invisible gesture-detection region is **44px tall**, while the painted track and thumb occupy roughly **20px** (an 8px thumb radius doubled, on a 4px track). A touch slightly above or below the thin painted line still registers, because hit-testing is not limited to the drawn pixels.
+The invisible gesture-detection region is **44px tall**, while the painted track and thumb occupy **36px** (a 28px thumb square, on an 8px track). A touch slightly above or below the painted geometry still registers, because hit-testing is not limited to the drawn pixels — though the gap between painted and hit area is now much smaller than it was on the earlier, thinner geometry.
 
-This is compatible with D15: D15 forbids *visual* geometry changes tied to interaction state (e.g., a thumb that visibly grows on hover), not an invisible hit target that is simply larger than what is drawn. The painted geometry — track thickness, thumb radius, border width — stays constant across every interaction state; only the surrounding hit region is oversized relative to it, and that oversizing itself never changes with state.
+This is compatible with D15: D15 forbids *visual* geometry changes tied to interaction state (e.g., a thumb that visibly grows on hover), not an invisible hit target that is simply larger than what is drawn. The painted geometry — track thickness, thumb size, border width — stays constant across every interaction state; only the surrounding hit region is oversized relative to it, and that oversizing itself never changes with state.
 
 ### Accessibility
 
@@ -224,15 +234,16 @@ The following are explicit non-goals for this v1, not omissions:
 
 - **Single value only.** There is no range/dual-thumb variant. A future `LayrzRangeSlider` is the intended home for a two-thumb range control, following the same precedent as the `LayrzDatePicker` / `LayrzDateRangePicker` split (one component for a single value, a separate component for a range).
 - **No tick marks.** The track paints only the filled/unfilled segments and the thumb — no discrete tick glyphs along the track, even when `divisions` is set.
-- **No draggable value bubble.** The current value is shown as a static label above the track (see Live Value Feedback above), not as a bubble that tracks the thumb's horizontal position during a drag.
 
 ---
 
 ## Design Notes
 
-- **Interaction states never change geometry (D15).** Hover, press, focus, and disabled states vary colour, border colour, and shadow only. Track thickness, thumb radius, and thumb border width are identical across every state.
+- **The thumb is a rounded square, not a circle.** It paints as a 28px square with rounded corners (`LayrzSliderPainter`), not a circular disc. Track thickness is 8px.
+- **Interaction states never change geometry (D15).** Hover, press, focus, and disabled states vary colour, border colour, and shadow only. Track thickness, thumb size, and thumb border width are identical across every state.
+- **State-varying elevation.** The thumb carries a shadow whose level (`LayrzSliderColors.thumbElevation`, fed to `LayrzShadowTokens.elevation`) varies with interaction state, following the same precedence as colour: **disabled** sits flush with no shadow (elevation 0); **error** rests at the base elevation (1), matching default, since an error is a colour concern rather than a lift concern; **pressed/dragging** or **hovered/focus-visible** lifts one level higher (2) than resting (1), giving a slightly stronger shadow while the pointer is actively engaging the thumb.
 - **Light mode only (D7).** Like the rest of layrz_ui, `LayrzSlider` targets a single light palette; there is no dark-mode variant of its colours.
-- **State precedence.** Colours resolve in the same order as `LayrzCheckboxInput` / `LayrzSwitchInput`: disabled > error > pressed (including an active drag) > hover/focused > default.
+- **State precedence.** Colours (and elevation) resolve in the same order as `LayrzCheckboxInput` / `LayrzSwitchInput`: disabled > error > pressed (including an active drag) > hover/focused > default.
 
 ---
 

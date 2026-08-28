@@ -35,7 +35,9 @@ class LayrzDialog {
 
     /// Optional widget rendered in the dialog's body slot, below [title] and
     /// above [actions]. Wrapped in a scrollbar over a scroll view so content
-    /// taller than the dialog's max height scrolls internally.
+    /// taller than the dialog's max height scrolls internally. **Receives
+    /// unbounded height** from that scroll view — see "The `content` Slot's
+    /// Unbounded Height" below.
     Widget? content,
 
     /// Optional list of widgets (typically LayrzButtons) rendered in a row at
@@ -47,17 +49,15 @@ class LayrzDialog {
     /// not supported — an assertion enforces the choice at the call site.
     Widget? child,
 
-    /// Whether tapping the barrier outside the dialog dismisses it. Defaults
-    /// to `true` when actions is null, `false` when actions is non-null.
-    bool? barrierDismissible,
+    /// Whether the dialog can be dismissed by any route other than one of its
+    /// own actions — barrier tap, Escape, the X close icon, and the system/
+    /// Android back gesture. Defaults to `null`, which infers `true` when
+    /// actions is null and `false` when actions is non-null.
+    bool? canDismiss,
 
     /// Optional semantic label describing the dialog's purpose for screen
     /// readers, announced alongside the barrier label.
     String? semanticLabel,
-
-    /// Whether to use the root navigator instead of the nearest one.
-    /// Defaults to `false`.
-    bool useRootNavigator = false,
 
     /// The maximum width the dialog's panel may occupy, in logical pixels.
     /// Defaults to `480`.
@@ -106,7 +106,7 @@ final confirmed = await LayrzDialog.show<bool>(
 );
 ```
 
-### Informational (no actions, barrier-dismissible by default)
+### Informational (no actions, dismissible by default)
 
 ```dart
 await LayrzDialog.show<void>(
@@ -125,25 +125,13 @@ await LayrzDialog.show<void>(
 );
 ```
 
-### Root Navigator Under a Nested Shell
-
-```dart
-// Inside a page hosted by a go_router ShellRoute, where the nearest
-// Navigator is the shell's own nested one:
-await LayrzDialog.show<void>(
-  context,
-  useRootNavigator: true,
-  content: const Text('...'),
-);
-```
-
 ---
 
 ## Behavior
 
 ### Dismissal and the Double-Pop Guard
 
-A modal dialog is dismissed by a barrier tap (when `barrierDismissible` is `true`) or Escape, both of which call `Navigator.pop()` — but never directly. **Both dismiss sites call `LayrzModalRoute.popIfCurrent(context)`**, the single guard implementation shared with `LayrzBottomSheet`, defined once at `lib/src/sheets/src/modal_route.dart:55`:
+A modal dialog is dismissed by a barrier tap, Escape, the X close icon, or the system/Android back gesture — all gated together by `canDismiss` (see below) — each of which calls `Navigator.pop()`, but never directly. **Every dismiss site calls `LayrzModalRoute.popIfCurrent(context)`**, the single guard implementation shared with `LayrzBottomSheet`, defined once at `lib/src/sheets/src/modal_route.dart:55`:
 
 ```dart
 static void popIfCurrent(BuildContext context) {
@@ -157,14 +145,36 @@ This exists because of a release-only data-loss bug fixed in 0.0.14: the barrier
 
 Because `LayrzDialog` and `LayrzBottomSheet` both extend `LayrzModalRoute`, there is exactly **one** implementation of this guard in the codebase — not one per surface that could drift or be forgotten in a future one. Any future modal-surface addition that extends `LayrzModalRoute` gets the same guard automatically, by construction, rather than by remembering to copy it.
 
-### `barrierDismissible`
+### `canDismiss`
 
-Defaults to `actions == null` — **not** to a fixed `true` or `false`. The reasoning:
+`canDismiss` governs whether the dialog can be dismissed by any route **other** than one of its own `actions`. It is a single flag gating **four** routes together, not just the barrier:
 
-- A dialog with **no actions** is informational — there is no decision or unsaved input a stray click could discard, so it dismisses freely, matching a sheet's default barrier behaviour.
-- A dialog **with actions** is decision-bearing. A stray tap outside it must not silently discard whatever the user was choosing between (or any input already entered), so it defaults to non-dismissible.
+1. tapping the barrier outside the panel,
+2. the Escape key,
+3. the X close icon, and
+4. the system/Android back gesture.
 
-Either default can be overridden explicitly in either direction — a non-destructive confirm/cancel pair can still pass `barrierDismissible: true` if the caller judges the stakes low enough.
+Defaults to `null`, which infers `actions == null` — **not** to a fixed `true` or `false`. The reasoning:
+
+- A dialog with **no actions** is informational — there is no decision or unsaved input a stray click could discard, so all four routes dismiss freely, matching a sheet's default barrier behaviour.
+- A dialog **with actions** is decision-bearing: **a dialog carrying actions is answered, not escaped.** A stray tap outside it, a reflexive Escape, an incidental X tap, or a back-gesture swipe must not silently stand in for actually choosing, so all four default to blocked.
+
+Either default can be overridden explicitly in either direction — a non-destructive confirm/cancel pair can still pass `canDismiss: true` if the caller judges the stakes low enough, which deliberately re-opens all four routes at once.
+
+**When `actions` is non-null and `canDismiss` stays `false`, the X close icon is not rendered at all** — not rendered-but-inert. A visible-but-disabled dismiss icon sitting next to buttons that are the only real way out would be misleading UI, so the icon is simply absent; the only way out of such a dialog is one of its own `actions`. See **The X Close Affordance** below.
+
+This parameter used to be named `barrierDismissible` and governed only the barrier; it was renamed and broadened to a single switch governing every non-action exit at once, specifically so a decision-bearing dialog cannot be half-escaped through whichever route someone forgot to gate.
+
+### The X Close Affordance
+
+When the dialog is dismissible (per `canDismiss` above), it renders a plain tappable close icon — built from `LayrzTappable` directly, deliberately **not** a `LayrzButton`, since it is a bare dismiss affordance rather than a labeled action. Dismissal goes through the same `LayrzModalRoute.popIfCurrent` guard as the barrier tap and Escape.
+
+- When `title` is supplied, the icon sits at the trailing edge of the title row, vertically centered with the title text.
+- When no `title` is supplied (including the `child` escape hatch), the icon instead floats over the panel's top-right corner, inset from the edge, so every dismissible dialog keeps a visible close affordance regardless of which slots are used.
+
+**Caveat for `child` users**: because the floating icon paints on top of the body via a `Stack`, a caller using the `child` escape hatch owns that area and should leave a little top-right clearance of its own — the icon necessarily sits above whatever is placed there.
+
+When the dialog is **not** dismissible, the icon is not rendered at all — see `canDismiss` above.
 
 ### Stacking Is Not Permitted in v1
 
@@ -186,13 +196,23 @@ assert(() {
 
 A caller needing a second decision after the first must dismiss the current dialog before opening the next.
 
-### `useRootNavigator`
+### Always the Root Navigator
 
-Defaults to `false` (nearest Navigator). Set to `true` when the nearest Navigator is nested inside an app shell that owns its own Navigator — the canonical case is a `go_router` `ShellRoute`, which builds a `Navigator` for the routes it hosts, nested inside the page body. Without it, the dialog can land inside that page's own layout instead of covering the whole screen, and its barrier may not cover chrome (such as a top bar) that lives outside the nested navigator. This is the same trap `LayrzBottomSheet` documents for the same flag — see [LayrzBottomSheet](LayrzBottomSheet).
+`LayrzDialog.show` always pushes on the root navigator (`Navigator.of(context, rootNavigator: true)`) — this is intrinsic, not caller-configurable. There used to be a `useRootNavigator` parameter mirroring `LayrzBottomSheet`'s own, but it was removed entirely: only one value was ever correct for a dialog. A dialog shown from a context whose nearest navigator is nested inside the page body — the canonical case being a `go_router` `ShellRoute`, which builds its `Navigator` inside the page body rather than at the app root — would otherwise land inside that page's own subtree instead of covering the whole screen, with the barrier failing to cover chrome (such as a top bar) that lives outside the nested navigator. Every real call site needed the root navigator, so there was no configuration left to get wrong.
 
 ### Sizing
 
 The panel is bounded by `maxWidth` (default `480`) and `maxHeight` (default `640`), in logical pixels, and also respects the viewport — a narrow window clamps below `maxWidth` regardless of the value passed. Content in the `content` slot taller than `maxHeight` scrolls internally via a `LayrzScrollbar`-wrapped scroll view rather than growing the panel or overflowing.
+
+### The `content` Slot's Unbounded Height
+
+`content` sits inside a `SingleChildScrollView` — that is what lets `content: Text(...)` (or any content sized to itself) scroll past `maxHeight` instead of overflowing. The trade-off is that `content` receives **unbounded height** from that scroll view: anything inside it that tries to fill the space it is given — `Expanded`, `Flexible`, a bare `ListView`/`GridView` with no bound of its own — throws, because there is no bound to fill.
+
+Workarounds, in order of preference:
+
+- Give the fill-seeking child an explicit height, e.g. `SizedBox(height: 300, child: ListView(...))`.
+- Set `shrinkWrap: true` on the list/grid so it sizes to its own content instead of trying to fill.
+- For a layout that genuinely needs to occupy the dialog's whole available height, use the `child` escape hatch instead — it hands the caller the whole panel body directly, already bounded by `maxWidth`/`maxHeight`, with no intermediate scroll view imposing an unbounded constraint. The trade-off there is that `child` gets no title row or action row for free.
 
 ### Accessibility
 
