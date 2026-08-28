@@ -43,20 +43,29 @@ class LayrzBottomSheet {
     /// sheet's own context as an argument.
     required WidgetBuilder builder,
 
+    /// Optional list of widgets (typically `LayrzButton`s), rendered in a row
+    /// at the bottom of the sheet, right-aligned with spacing between them —
+    /// matching `LayrzDialog.show`'s own `actions` slot. `null` (the default)
+    /// renders nothing and changes no layout. See **`actions`** below for the
+    /// full contract, including how it stays pinned above scrollable content
+    /// and the keyboard.
+    List<Widget>? actions,
+
     /// Whether the sheet is persistent (no barrier, page stays interactive)
     /// or modal (barrier present, page not interactive). Defaults to `false`
     /// (modal).
     bool isPersistent = false,
 
     /// Whether the sheet can be dismissed by any route other than an
-    /// explicit caller action (e.g. a button inside `builder` that pops the
-    /// sheet itself). Gates three routes together — the barrier tap
-    /// (meaningless when `isPersistent` is `true`, since a persistent sheet
-    /// paints no barrier at all), the Escape key, and the system/Android
-    /// back gesture — and additionally gates drag-to-dismiss (see
-    /// **`canDismiss`** below for how that composes with `isPersistent`).
-    /// Defaults to `true`, preserving this method's original behaviour
-    /// exactly.
+    /// explicit caller action (e.g. a tap on one of `actions`, or a button
+    /// inside `builder` that pops the sheet itself). Gates three routes
+    /// together — the barrier tap (meaningless when `isPersistent` is
+    /// `true`, since a persistent sheet paints no barrier at all), the
+    /// Escape key, and the system/Android back gesture — and additionally
+    /// gates drag-to-dismiss (see **`canDismiss`** below for how that
+    /// composes with `isPersistent`, and for why it does not infer its
+    /// default from `actions` the way the dialog does). Defaults to `true`,
+    /// preserving this method's original behaviour exactly.
     bool canDismiss = true,
 
     /// Optional semantic label for screen readers announcing the sheet.
@@ -132,19 +141,41 @@ LayrzBottomSheet.show<void>(
 );
 ```
 
-### Non-Dismissible (Answered Through Its Own Content Only)
+### An Actions Row
+
+```dart
+final confirmed = await LayrzBottomSheet.show<bool>(
+  context,
+  semanticLabel: 'Delete item? Press Escape to cancel.',
+  builder: (context) => const Text('This cannot be undone.'),
+  actions: [
+    LayrzButton.cancel(labelText: 'Cancel', onTap: () => Navigator.of(context).pop(false)),
+    LayrzButton.delete(labelText: 'Delete', onTap: () => Navigator.of(context).pop(true)),
+  ],
+);
+// actions renders as a right-aligned row pinned below builder's content --
+// it stays reachable even if builder scrolls, and does not on its own
+// change canDismiss: this sheet is still dismissible by barrier/Escape/
+// drag/back gesture unless canDismiss: false is also passed.
+```
+
+### Non-Dismissible (Answered Only Through `actions`)
 
 ```dart
 // Barrier tap, Escape, drag-to-dismiss, and the back gesture are all
 // blocked; the drag handle still renders and still resizes the sheet.
-// The only way out is a button inside builder that pops the sheet itself.
+// The only way out is a tap on one of actions (or a button inside builder).
 final confirmed = await LayrzBottomSheet.show<bool>(
   context,
   canDismiss: false,
   semanticLabel: 'Confirm the action.',
-  builder: (context) => _buildConfirmForm(
-    onConfirm: () => Navigator.of(context).pop(true),
-  ),
+  builder: (context) => const Text('This action cannot be undone.'),
+  actions: [
+    LayrzButton.confirm(
+      labelText: 'Confirm',
+      onTap: () => Navigator.of(context).pop(true),
+    ),
+  ],
 );
 ```
 
@@ -193,11 +224,27 @@ A modal, dismissible sheet is dismissed by dragging the handle down past the low
 
 **Does not apply to persistent sheets** — there is no barrier, so there is nothing for a second tap to race against.
 
+### `actions`
+
+An optional `List<Widget>?` (typically `LayrzButton`s), rendered as a right-aligned row at the bottom of the sheet with spacing between them — matching `LayrzDialog.show`'s own `actions` slot's spacing, alignment, and position so the two components' action rows read as siblings rather than cousins. `null` (the default) renders nothing and changes no layout: the sheet's `Column` simply has no third child, identical to every existing caller before this parameter existed. An empty list (`actions: []`) behaves identically to `null`.
+
+**Pinned below the scrollable content, never inside it.** `actions` is a sibling of the `Expanded` content area in the sheet's own `Column` — a third child, after the drag handle and the content — not nested inside whatever scroll view wraps `builder` (see `scrollable` below). A tall `builder` scrolls independently while `actions` stays fixed at the bottom and fully reachable, exactly mirroring how `LayrzDialog.show`'s own `title`/`actions` stay pinned outside its content's scroll view. Scrolling the `builder` content does not move the action row at all.
+
+**Never pushed behind the on-screen keyboard.** The sheet's existing keyboard choreography — the shrink-and-pin behaviour described under **Keyboard Handling** above — operates on the whole `Column`, this row included, not only on the `Expanded` content. No actions-specific logic was needed to keep the row above the keyboard; it falls out of the sheet already treating its outer bounds as the thing to keep clear of the keyboard.
+
+**Right-aligned**, matching the dialog's own treatment: buttons lay out left-to-right with spacing between them, the last one landing furthest right.
+
+**Does not change `canDismiss`'s default.** See `canDismiss` below for why `actions` being present does not, on its own, make the sheet non-dismissible — unlike the dialog, where the equivalent inference does happen.
+
+**An action's own callback dismisses the sheet even when `canDismiss: false`.** This is the "answered, not escaped" path — the deliberate, sole way out of a locked sheet, exactly as it is for a locked dialog's own `actions`.
+
 ### `canDismiss`
 
-`canDismiss` governs whether the sheet can be dismissed by any route **other** than an explicit caller action (e.g. a button inside `builder` that pops the sheet itself). It gates three routes together — the barrier tap, the Escape key, and the system/Android back gesture (a real `PopScope`, described below) — and additionally gates drag-to-dismiss, described in its own subsection.
+`canDismiss` governs whether the sheet can be dismissed by any route **other** than an explicit caller action (e.g. a tap on one of `actions`, or a button inside `builder` that pops the sheet itself). It gates three routes together — the barrier tap, the Escape key, and the system/Android back gesture (a real `PopScope`, described below) — and additionally gates drag-to-dismiss, described in its own subsection.
 
-Defaults to `true`, preserving this method's original behaviour exactly: every existing caller keeps a freely-dismissible sheet with no change. Pass `false` for a sheet that must be answered through its own content rather than escaped, mirroring [LayrzDialog.show](LayrzDialog)'s `canDismiss` contract as closely as this component's shape allows. Unlike the dialog, the sheet has no `actions` slot to infer a conservative default from — its body is a single freeform `builder` — so this defaults to `true` rather than inferring `false` from anything: an opt-in flag, not an opt-out one.
+Defaults to `true`, preserving this method's original behaviour exactly: every existing caller keeps a freely-dismissible sheet with no change. Pass `false` for a sheet that must be answered through its own content (typically one of `actions`, or a button inside `builder`) rather than escaped, mirroring [LayrzDialog.show](LayrzDialog)'s `canDismiss` contract as closely as this component's shape allows.
+
+**Unlike the dialog, `canDismiss` does not infer its default from `actions`.** `LayrzDialog.show` infers `canDismiss: false` whenever `actions` is non-null, because its `title`/`content`/`actions` slots (or the mutually-exclusive `child` escape hatch) are the *only* way to compose its body — `actions` being present is a strong, unambiguous signal that the dialog is decision-bearing. The sheet's `builder` is unconditionally present and freeform: a caller can already put buttons inside it whether or not they also pass `actions`, so "actions is non-null" is a much weaker signal here. Inferring `canDismiss: false` from it would surprise a caller who passed `actions` purely for the built-in right-aligned row styling, with no intention of locking every other exit. `canDismiss` therefore stays an explicit, caller-set flag on the sheet — defaulting to `true` rather than inferring `false` from anything: an opt-in flag, not an opt-out one.
 
 **Composes with `isPersistent` on a separate axis, not collapsed into it.** `isPersistent` decides whether a barrier exists at all; `canDismiss` decides whether the routes that remain (Escape, the back gesture, and the barrier tap when one exists) are allowed to act:
 
@@ -212,7 +259,7 @@ Defaults to `true`, preserving this method's original behaviour exactly: every e
 
 **The system/Android back gesture is gated by a real `PopScope`.** Prior to this parameter, the sheet had no back-gesture handling at all — despite an earlier version of this page's own doc comment claiming otherwise — so the back gesture always dismissed a modal sheet unconditionally. `canDismiss` now wires an actual `PopScope`: `canPop: canDismiss` lets the framework pop normally when `true` (identical to there being no `PopScope` at all), and intercepts the pop attempt with no side effect when `false` — the sheet simply stays open, exactly as a blocked barrier tap or Escape press already leaves it. This gate is read from `canDismiss` alone, **not** composed with `isPersistent`: a persistent, non-dismissible sheet still has no barrier to tap, but the back gesture is a keyboard/system-level route action independent of the barrier, so it is blocked the same way it would be for a modal sheet.
 
-**There is no close ("X") button on a sheet, by design — non-dismissible or not.** A sheet is dismissed by swiping it down or tapping the barrier; an X icon is a dialog-shaped affordance ([LayrzDialog](LayrzDialog) grew one specifically because a centered panel has no edge to swipe), and it would be unnatural bolted onto a bottom-anchored sheet. When `canDismiss` is `false`, the sheet is closed only through its own content (e.g. a button inside `builder` that pops it) — there is no icon to suppress, because none is ever rendered in the first place.
+**There is no close ("X") button on a sheet, by design — non-dismissible or not, and regardless of `actions`.** A sheet is dismissed by swiping it down or tapping the barrier; an X icon is a dialog-shaped affordance ([LayrzDialog](LayrzDialog) grew one specifically because a centered panel has no edge to swipe), and it would be unnatural bolted onto a bottom-anchored sheet. `actions` is not a substitute for one either — it is an optional row the caller populates deliberately, not an automatic dismiss affordance, so a sheet with no `actions` and no builder-side button still has no icon rendered on its behalf. When `canDismiss` is `false`, the sheet is closed only through its own content (a tap on one of `actions`, or a button inside `builder`) — there is no icon to suppress, because none is ever rendered in the first place.
 
 ### `isPersistent`
 

@@ -148,11 +148,11 @@ Concretely: leaving `canDismiss` unset gives a dialog that infers its default fr
 
 ### The Builder-vs-Slots Limitation
 
-`LayrzDialog` offers structured `title`/`content`/`actions` slots plus a `child` escape hatch (see [LayrzDialog](LayrzDialog)). `LayrzResponsiveModal` exposes none of those slots — only a single `builder`.
+`LayrzDialog` offers structured `title`/`content`/`actions` slots plus a `child` escape hatch, and `LayrzBottomSheet` now offers its own `actions` slot alongside `builder` (see [LayrzDialog](LayrzDialog) and [LayrzBottomSheet](LayrzBottomSheet)). `LayrzResponsiveModal` exposes none of that — only a single `builder`, with no `actions`/`title`/`content` parameter of its own on `show<T>()`.
 
-**This is a deliberate API limitation, not an oversight.** The same `builder` result must serve both branches: it is passed as `LayrzDialog.show`'s `child` escape hatch on the dialog branch, and directly as `LayrzBottomSheet.show`'s `builder` on the sheet branch. `LayrzBottomSheet` has no equivalent slotted shape to receive a separate `title`/`content`/`actions`, so there is no way for one `builder` to populate `LayrzDialog`'s slots without the sheet branch simply not knowing what to do with them.
+**This is a deliberate API limitation, not an oversight.** The same `builder` result must serve both branches: it is passed as `LayrzDialog.show`'s `child` escape hatch on the dialog branch, and directly as `LayrzBottomSheet.show`'s `builder` on the sheet branch. Neither branch's `actions` (or, on the dialog side, `title`/`content`) is reachable through this wrapper — there is no way for one `builder` result to populate one branch's slots without the other branch simply not knowing what to do with them, and `LayrzResponsiveModal.show` does not accept or forward an `actions` list to either.
 
-A caller who needs the dialog's structured slots more than they need responsive presentation should call `LayrzDialog.show` directly instead of going through this wrapper.
+A caller who needs a structured `actions` row — on either branch — more than they need responsive presentation should call `LayrzDialog.show` or `LayrzBottomSheet.show` directly instead of going through this wrapper.
 
 ### `LayrzModalPresentation` and its resolver
 
