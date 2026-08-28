@@ -35,6 +35,26 @@ A single Back/Next button row, driven by `LayrzStepperController.canMoveNext` /
 `canMovePrevious`, sits below either layout — navigation actions are stepper-level in both
 layouts, never per-step, even in the compact accordion.
 
+## Constraints: minimum height
+
+`LayrzStepper` needs roughly **150 logical pixels** of height before it can render a step body at
+all, regardless of `direction`. That floor is made up of fixed-height chrome that does not shrink:
+the wide layout's indicator band (`kLayrzStepperWideBandHeight`, matching the 40px step indicator),
+its label line below that band, a spacing gap, and the Back/Next button row (a `LayrzButton` row
+plus its own vertical padding). None of these are optional or collapsible — they are the minimum
+UI `LayrzStepper` promises to render on every call, and there is no compact fallback below this
+floor.
+
+A caller placing `LayrzStepper` in a bounded box shorter than this (an `Expanded` inside a small
+`LayrzCard`, a fixed-height container, a narrow bottom sheet) will see a `RenderFlex` overflow —
+this is a real constraint to design around, not a bug to report. In practice this only matters for
+genuinely small boxes: the showroom's own permanent regression test
+(`example/test/steppers_section_overflow_test.dart`) exercises sizes as small as 400×400 cleanly,
+and deliberately excludes 320×300 — which leaves the stepper well under 150px after the page's own
+chrome — with this same floor recorded as the reason. If the numbers behind
+`kLayrzStepperWideBandHeight` or the button row's padding change, re-check this figure rather than
+assuming it still holds.
+
 ## Shipped behavior: the wide layout's alignment fix
 
 Every step's cell stacks two independent bands in a `Column`:
