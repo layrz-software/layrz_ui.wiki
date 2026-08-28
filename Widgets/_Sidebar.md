@@ -3,6 +3,7 @@
 ### Reference
 - [Input Contract](Input-Contract)
 - [Component Catalog](Component-Catalog)
+- [layrz_ui_extensions](Extensions)
 
 ### Buttons
 - [LayrzButton](LayrzButton)

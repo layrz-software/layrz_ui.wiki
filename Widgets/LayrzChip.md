@@ -28,7 +28,7 @@ Chips are commonly used for:
 - **Static, not interactive**: The chip itself is not tappable. Only the optional delete icon responds to taps.
 - **Visual representation**: Chips express semantic meaning (info, success, danger, etc.) via color and style.
 - **Fixed sizing**: Height and spacing are standardized. Chips are compact by design.
-- **Flexible styling**: Three style variants (filled, outlined, filledTonal) with six semantic types (info, success, warning, danger, context, custom).
+- **Flexible styling**: Two style variants (filled, outlined) with six semantic types (info, success, warning, danger, context, custom).
 - **Grouped displays**: Use `LayrzChipGroup` to manage multiple chips with optional overflow handling.
 
 ---
@@ -42,7 +42,7 @@ const LayrzChip({
   required String labelText,
   IconData? leadingIcon,
   VoidCallback? onDelete,
-  LayrzChipStyle style = LayrzChipStyle.filledTonal,
+  LayrzChipStyle style = LayrzChipStyle.filled,
   LayrzChipType type = LayrzChipType.custom,
   Color? color,
   Key? key,
@@ -52,7 +52,7 @@ const LayrzChip({
 - **`labelText`** (String, required) — The text label displayed in the chip.
 - **`leadingIcon`** (IconData?, default null) — Optional icon displayed before the label (from flutter_material_design_icons).
 - **`onDelete`** (VoidCallback?, default null) — Callback invoked when the delete icon is tapped. When null, no delete icon is rendered.
-- **`style`** (LayrzChipStyle, default `filledTonal`) — Visual style of the chip.
+- **`style`** (LayrzChipStyle, default `filled`) — Visual style of the chip.
 - **`type`** (LayrzChipType, default `custom`) — Semantic type determining the accent color. When `type == custom`, the `color` parameter is honored.
 - **`color`** (Color?, default null) — Explicit accent color override. Only used when `type == custom`. Assertion enforces that `color` is null when `type` is not custom.
 
@@ -68,7 +68,7 @@ Returns the intrinsic width of the chip in logical pixels, including padding, ic
 
 ## LayrzChipStyle
 
-Three visual style variants:
+Two visual style variants:
 
 ```dart
 enum LayrzChipStyle {
@@ -77,15 +77,11 @@ enum LayrzChipStyle {
 
   /// Outlined only, no fill; accent-colored border.
   outlined,
-
-  /// Subtle tonal fill (semi-transparent) with no border.
-  filledTonal,
 }
 ```
 
-- **`filled`** — Solid accent background, no border. Best for emphasized labels.
-- **`outlined`** — Transparent background with accent border. Best for secondary labels.
-- **`filledTonal`** — Subtle tonal (semi-transparent) background, no border. Default and recommended for most use cases; best for neutral or neutral-secondary labels.
+- **`filled`** — Solid accent background, no border, contrast-colored content. Default; best for emphasized labels.
+- **`outlined`** — Transparent background with accent border, accent-colored content. Best for secondary labels.
 
 ---
 
@@ -176,7 +172,7 @@ LayrzChip(
 
 - **No selection semantics**: Chips do not track whether they are "selected" or "active". If you need selection control, use an input component instead.
 - **Delete affordance is optional**: Omit `onDelete` to create a read-only label. Pass a callback to make the chip dismissible.
-- **Pill radius**: Border radius is always `tokens.radius.full`, giving chips their characteristic rounded-rectangle shape.
+- **Rounded-box radius**: Border radius is always `tokens.radius.r1`, giving chips their characteristic rounded-rectangle shape. The design system prefers rounded boxes over pills.
 - **No size parameters**: Chip size and spacing are fixed and not configurable. Constraints from the parent layout apply, but the intrinsic sizing is standardized.
 
 ---

@@ -59,7 +59,7 @@ A numbered ramp of four surface steps for layered composition, from lightest (ca
 
 | Token | Value | Usage |
 |-------|-------|-------|
-| `tonalOpacity` | 0.2 (20%) | Alpha value applied to tonal/filledTonal fills to create visual distinction |
+| `tonalOpacity` | 0.2 (20%) | Alpha value applied to tonal fills to create visual distinction |
 
 ---
 

@@ -124,7 +124,7 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 |---|---|---|---|---|
 | ThemedChip | LayrzChip | M2 | Container | Compact visual label widget (no selection state) |
 | ThemedChipGroup | LayrzChipGroup | M2 | SingleChildScrollView + Row | Multiple chips in a row with overflow handling |
-| ThemedChipStyle | LayrzChipStyle | M2 | — | Enum: filled, outlined, filledTonal; D28 trim to three values (visual-only chips) |
+| ThemedChipStyle | LayrzChipStyle | M2 | — | Enum: filled, outlined; D28 trim to two values (visual-only chips) |
 | ThemedChipGroupBehavior | LayrzChipGroupBehavior | M2 | — | Enum: none (scrolls), compact (clamps with +N overflow) |
 | ThemedTable (legacy) | (removed) | — | — | Superseded by table2; do not port |
 | ThemedColumn | (removed) | — | — | Superseded by table2; do not port |

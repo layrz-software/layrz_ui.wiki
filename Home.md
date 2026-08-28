@@ -23,6 +23,7 @@ Core design system documentation:
 - [Platform and Extensions](Platform-And-Extensions) — Platform detection and convenience utilities for colors and BuildContext
 - [Theme Extensions](Theme-Extensions) — How to create and use custom theme extensions for component-specific data
 - [Widget Previews](Widget-Previews) — Using `@Preview` annotations with `LayrzPreviewTheme` to preview widgets in your IDE
+- [layrz_ui_extensions](Extensions) — Companion package: i18n binding, SDK model conversions, `go_router` page transitions, and CDN fonts
 
 ---
 
