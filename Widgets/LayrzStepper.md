@@ -11,14 +11,25 @@ A full-width step navigator for multi-step flows — wizards, onboarding, guided
 ## Shipped behavior: two layouts, one coordinator
 
 `LayrzStepper` is a thin `StatefulWidget` coordinator. It owns the `LayrzStepperController`
-lifecycle, resolves each step's `LayrzStepperState`, and picks one of two layouts based on
-`context.isCompact` (or the `isCompact` override) — it renders no circle, connector, or label
-geometry itself.
+lifecycle, resolves each step's `LayrzStepperState`, and renders one of two layouts based on the
+required `direction: LayrzStepperDirection` parameter — it renders no circle, connector, or label
+geometry itself, and it never reads `context.isCompact` on its own.
 
-- **Wide** (`LayrzStepperWideHeader`, `>= 960px` by default) — one equal-width flex cell per step,
-  spanning the entire available width, connected by a line.
-- **Compact** (`LayrzStepperCompactLayout`, `< 960px` by default) — a vertical accordion: the active
-  step's body renders inline under its own header, all other steps are collapsed to a header row.
+- **`LayrzStepperDirection.horizontal`** (`LayrzStepperWideHeader`) — one equal-width flex cell per
+  step, spanning the entire available width, connected by a line.
+- **`LayrzStepperDirection.vertical`** (`LayrzStepperCompactLayout`) — a vertical accordion: the
+  active step's body renders inline under its own header, all other steps are collapsed to a header
+  row.
+
+There is no default and no viewport-derived inference: `direction` is required, so a caller always
+states the axis explicitly. A caller that wants the previous width-derived behaviour reproduces it
+at the call site:
+
+```dart
+direction: context.isCompact
+    ? LayrzStepperDirection.vertical
+    : LayrzStepperDirection.horizontal,
+```
 
 A single Back/Next button row, driven by `LayrzStepperController.canMoveNext` /
 `canMovePrevious`, sits below either layout — navigation actions are stepper-level in both
@@ -121,11 +132,11 @@ currently open step carries `expanded: false` (a real, closed, re-openable row) 
   locked ones — `false` would misrepresent a locked row as a closed-but-openable disclosure, which
   contradicts its own `enabled: false`.
 - `ExcludeFocus(excluding: !isOpen)` keeps a collapsed compact-layout step's body out of the tab
-  order. This matters specifically for a narrow desktop window: `context.isCompact` is
-  width-based, so a mouse-and-keyboard user can resize into the compact layout and would otherwise
-  still be able to Tab into a body that is visually hidden. This is a new precedent in the
-  library — nothing else uses `ExcludeFocus` — and is now the house answer for hiding collapsed
-  content from keyboard navigation.
+  order. This matters on desktop regardless of window width, since a caller can choose
+  `LayrzStepperDirection.vertical` on a wide desktop window as freely as on a narrow one, and a
+  mouse-and-keyboard user would otherwise still be able to Tab into a body that is visually hidden.
+  This is a new precedent in the library — nothing else uses `ExcludeFocus` — and is now the house
+  answer for hiding collapsed content from keyboard navigation.
 - Connector lines and the step number/icon glyph's decorative wrapper are excluded from semantics.
 
 ## Metadata
@@ -148,7 +159,7 @@ currently open step carries `expanded: false` (a real, closed, re-openable row) 
 | `onStepChanged` | `void Function(int stepIndex)?` | Fired with the new active step's zero-based index whenever it changes. |
 | `backButtonLabel` | `String?` | Overrides the "Back" button label. Defaults to `LayrzUiL10n.steppersPreviousButtonLabel`. |
 | `nextButtonLabel` | `String?` | Overrides the "Next" button label. Defaults to `LayrzUiL10n.steppersNextButtonLabel`. |
-| `isCompact` | `bool?` | Overrides which layout is chosen, regardless of viewport width. Defaults to `null`, which derives the layout from `context.isCompact` (`true` below 960 logical pixels). Pass explicitly to force a branch — useful for tests, and for a caller with reason to override the viewport-based default. |
+| `direction` | `LayrzStepperDirection` | Required. Selects which layout renders: `horizontal` for `LayrzStepperWideHeader`, `vertical` for `LayrzStepperCompactLayout`. No default and no viewport-derived inference — a caller reproducing the old width-derived behaviour writes `direction: context.isCompact ? LayrzStepperDirection.vertical : LayrzStepperDirection.horizontal`. |
 
 ### `LayrzStep`
 
@@ -169,6 +180,12 @@ equal to each other.
 
 `upcoming` · `active` · `completed` · `error` — trimmed from Material's full step-state
 vocabulary per decisions D27/D28.
+
+### `LayrzStepperDirection` (enum)
+
+`horizontal` · `vertical` — the required value of `LayrzStepper.direction`. `horizontal` renders
+`LayrzStepperWideHeader`; `vertical` renders `LayrzStepperCompactLayout`. See decision D57's
+2026-08-27 addendum for why this replaced a viewport-derived `isCompact` override.
 
 ### `LayrzStepperController extends ChangeNotifier`
 
@@ -198,7 +215,7 @@ about — and, in principle, reused — independently of the two internal layout
 ## Not exported: the two layouts
 
 `lib/src/steppers/steppers.dart` exports `LayrzStep`, `LayrzStepIndicator`, `LayrzStepper`,
-`LayrzStepperController`, and `LayrzStepperState` — it does **not** export
+`LayrzStepperController`, `LayrzStepperDirection`, and `LayrzStepperState` — it does **not** export
 `LayrzStepperWideHeader` or `LayrzStepperCompactLayout`. This is a deliberate maintainer choice,
 not an oversight: keeping the two layouts private preserves the freedom to change either one's
 internal structure without that being a breaking API change. The trade-off is real — a consumer
@@ -226,7 +243,8 @@ actions, cannot compose it directly and must use the full `LayrzStepper`. See de
 
 ---
 
-**Last updated**: 2026-08-27 (first version of this page — documents the 2026-08-27 full-page
-redesign: the wide/compact layout split, the alignment fix, the accordion behaviour, the
-caller-icon feature and its state-glyph override rule, and the accessibility affordances added
-alongside it)
+**Last updated**: 2026-08-27 (documents the 2026-08-27 full-page redesign — the wide/compact layout
+split, the alignment fix, the accordion behaviour, the caller-icon feature and its state-glyph
+override rule, and the accessibility affordances added alongside it — and, same day, the follow-up
+replacement of the viewport-derived `isCompact` override with the required `direction:
+LayrzStepperDirection` parameter)
