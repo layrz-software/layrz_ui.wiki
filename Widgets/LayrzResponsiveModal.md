@@ -41,10 +41,11 @@ class LayrzResponsiveModal {
     bool? isCompact,
 
     /// Whether the modal can be dismissed by any route other than an
-    /// explicit action (barrier tap, Escape, the X icon, and the system/
-    /// Android back gesture). Only meaningful for the dialog branch — the
-    /// sheet branch has no equivalent parameter, so this is ignored entirely
-    /// when the sheet branch is chosen.
+    /// explicit action (barrier tap, Escape, the X icon on the dialog branch,
+    /// drag-dismiss on the sheet branch, and the system/Android back gesture
+    /// on both). Forwarded to whichever branch is chosen — see "The
+    /// `canDismiss` Defaulting Asymmetry" below for the one detail that still
+    /// differs between the two branches when this is left `null`.
     bool? canDismiss,
 
     /// Semantic label for screen readers, forwarded to whichever branch is
@@ -69,7 +70,7 @@ Branch-specific parameters are grouped into `LayrzDialogConfig` (`maxWidth`, `ma
 
 This is deliberate, not incidental grouping: `snapSizes` is meaningless for a dialog (a dialog has no drag-to-resize), and `maxWidth`/`maxHeight` are meaningless for a sheet (a sheet is sized by viewport height fractions, not a fixed pixel box). A flattened superset would show every caller both branches' parameters regardless of which one applies to them, which is worse than two small config objects — a caller configuring the dialog branch is simply never shown `LayrzBottomSheetConfig.snapSizes` in the first place. Builder callbacks were also considered and rejected: a callback shape cannot carry a `///` doc comment per argument the way named fields on a config object can, which the codebase requires for every public parameter.
 
-Truly shared parameters — `builder`, `semanticLabel` — sit directly on `show<T>()` rather than being duplicated into both config objects. `canDismiss` also sits directly on `show<T>()`, but it is not truly shared: it only forwards to the dialog branch (see **The `canDismiss` Asymmetry** below).
+Truly shared parameters — `builder`, `canDismiss`, `semanticLabel` — sit directly on `show<T>()` rather than being duplicated into both config objects. `canDismiss` is forwarded to both branches (see **The `canDismiss` Defaulting Asymmetry** below for the one place its behaviour still differs between them).
 
 ---
 
@@ -134,11 +135,16 @@ There is a shipped precedent for the exact failure mode this avoids: version 0.0
 
 `isCompact` defaults to `context.isCompact` but can be overridden explicitly in either direction — pass `true` to force the sheet branch even on a wide viewport (a picker with a long option list may prefer the sheet's full-height scroll over a cramped dialog), or `false` to force the dialog branch even on a narrow one. The override is read once, at the same call-time moment as the default — it does not change the decide-once rule above.
 
-### The `canDismiss` Asymmetry
+### The `canDismiss` Defaulting Asymmetry
 
-`canDismiss` is forwarded to the dialog branch only — it passes straight through to `LayrzDialog.show`'s own `canDismiss`, which gates four routes together (barrier tap, Escape, the X close icon, and the system/Android back gesture; see [LayrzDialog](LayrzDialog) for the full contract).
+`canDismiss` is forwarded to **both** branches — this used to be dialog-branch-only, silently dropped on the sheet branch, so a caller passing `canDismiss: false` got a non-dismissible dialog on a wide viewport and a freely-dismissible sheet on a narrow one. That gap is closed: both branches now honor the same flag, so the resolved presentation no longer changes what `canDismiss` means for the caller.
 
-**The sheet branch has no equivalent parameter, so `canDismiss` is silently ignored whenever the sheet branch is chosen.** `LayrzBottomSheet.show` always presents a dismissible barrier — there is no caller-facing switch on the sheet side to turn that off. A caller that sets `canDismiss: false` expecting a non-dismissible modal on every viewport will get that behaviour on the dialog branch and **not** on the sheet branch below `isCompact`. This asymmetry is a consequence of forwarding to two components with genuinely different capabilities, not a bug — but it is easy to miss, since nothing in `show<T>()`'s signature signals that the parameter only half-applies.
+**One detail still differs, in how an unset (`null`) `canDismiss` defaults on each branch — a consequence of the two branches' own signatures, not a leftover bug:**
+
+- [LayrzDialog.show](LayrzDialog)'s `canDismiss` is nullable (`bool?`). Passed straight through, `null` infers from `actions`: dismissible when no `actions` were supplied, not dismissible when they were.
+- [LayrzBottomSheet.show](LayrzBottomSheet)'s `canDismiss` is non-nullable (`bool`, default `true`) — the sheet has no `actions` slot to infer a conservative default from, so it has nothing to infer `false` against. `LayrzResponsiveModal` maps a `null` override to `true` on this branch (`canDismiss ?? true`), rather than passing `null` through (which the sheet's signature would not even accept) or defaulting to `false`.
+
+Concretely: leaving `canDismiss` unset gives a dialog that infers its default from `actions`, and a sheet that is unconditionally dismissible by default — matching what calling `LayrzBottomSheet.show` directly would already give you, since this wrapper's default is chosen specifically to leave that method's own behaviour unchanged. Passing `canDismiss` explicitly (`true` or `false`) applies identically to both branches, with no asymmetry left to reason about.
 
 ### The Builder-vs-Slots Limitation
 

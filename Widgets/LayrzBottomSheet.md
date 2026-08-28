@@ -48,6 +48,17 @@ class LayrzBottomSheet {
     /// (modal).
     bool isPersistent = false,
 
+    /// Whether the sheet can be dismissed by any route other than an
+    /// explicit caller action (e.g. a button inside `builder` that pops the
+    /// sheet itself). Gates three routes together — the barrier tap
+    /// (meaningless when `isPersistent` is `true`, since a persistent sheet
+    /// paints no barrier at all), the Escape key, and the system/Android
+    /// back gesture — and additionally gates drag-to-dismiss (see
+    /// **`canDismiss`** below for how that composes with `isPersistent`).
+    /// Defaults to `true`, preserving this method's original behaviour
+    /// exactly.
+    bool canDismiss = true,
+
     /// Optional semantic label for screen readers announcing the sheet.
     /// For modal sheets, this should describe the purpose and exit mechanism
     /// (e.g., "Choose an option. Press Escape to close."). Required when
@@ -80,13 +91,6 @@ class LayrzBottomSheet {
     /// (default), the entire header region — not just the visible pill — is
     /// the drag target, more forgiving than a handle-only hit area on touch.
     bool showDragHandle = true,
-
-    /// Whether to use the root navigator instead of the nearest one. Set to
-    /// `true` when showing from a context whose nearest Navigator is nested
-    /// (e.g. inside a `go_router` `ShellRoute`) and the sheet must cover the
-    /// full screen and sit outside that nested navigator's own subtree — see
-    /// **`useRootNavigator`** below. Defaults to `false`.
-    bool useRootNavigator = false,
 
     /// Whether the sheet wraps [builder]'s content in its own
     /// `SingleChildScrollView`. Defaults to `true`. Set to `false` when
@@ -128,15 +132,19 @@ LayrzBottomSheet.show<void>(
 );
 ```
 
-### Root Navigator Under a Nested Shell
+### Non-Dismissible (Answered Through Its Own Content Only)
 
 ```dart
-// Inside a page hosted by a go_router ShellRoute, where the nearest
-// Navigator is the shell's own nested one:
-LayrzBottomSheet.show<void>(
+// Barrier tap, Escape, drag-to-dismiss, and the back gesture are all
+// blocked; the drag handle still renders and still resizes the sheet.
+// The only way out is a button inside builder that pops the sheet itself.
+final confirmed = await LayrzBottomSheet.show<bool>(
   context,
-  useRootNavigator: true,
-  builder: (context) => _buildDetail(),
+  canDismiss: false,
+  semanticLabel: 'Confirm the action.',
+  builder: (context) => _buildConfirmForm(
+    onConfirm: () => Navigator.of(context).pop(true),
+  ),
 );
 ```
 
@@ -179,33 +187,52 @@ When the on-screen keyboard opens, the sheet shrinks to the space remaining abov
 
 ### Dismissal and the Double-Pop Guard
 
-A modal sheet (`isPersistent: false`) is dismissed by dragging the handle down past the lowest snap point, a barrier tap, Escape, or the system back gesture — all of which call `Navigator.of(context).pop()`.
+A modal, dismissible sheet is dismissed by dragging the handle down past the lowest snap point, a barrier tap, Escape, or the system/Android back gesture — all of which call `Navigator.of(context).pop()`.
 
-**Every one of those pop sites is guarded by `ModalRoute.of(context)?.isCurrent`.** The barrier stays mounted and hit-testable for the entire exit transition, including the slide-out animation — so a second fast tap during that window would otherwise call `pop()` on a route that is already popping. Under `go_router`, that throws (`currentConfiguration.isNotEmpty` trying to remove the last page off the stack, or `!_debugLocked` re-entering the Navigator mid-pop); in a plain `Navigator`, the unguarded version **silently dismissed the caller's own page underneath the sheet** in a release build, with no error to signal it. The same guard covers the barrier tap, the Escape key handler, and both drag-to-dismiss paths (ordinary and keyboard-pinned), for consistency across every pop site in the widget.
+**Every one of those pop sites is guarded by `ModalRoute.of(context)?.isCurrent`** (via the shared `LayrzModalRoute.popIfCurrent` helper). The barrier stays mounted and hit-testable for the entire exit transition, including the slide-out animation — so a second fast tap during that window would otherwise call `pop()` on a route that is already popping. Under `go_router`, that throws (`currentConfiguration.isNotEmpty` trying to remove the last page off the stack, or `!_debugLocked` re-entering the Navigator mid-pop); in a plain `Navigator`, the unguarded version **silently dismissed the caller's own page underneath the sheet** in a release build, with no error to signal it. The same guard covers the barrier tap, the Escape key handler, both drag-to-dismiss paths (ordinary and keyboard-pinned), and the back-gesture `PopScope` below, for consistency across every pop site in the widget.
 
 **Does not apply to persistent sheets** — there is no barrier, so there is nothing for a second tap to race against.
+
+### `canDismiss`
+
+`canDismiss` governs whether the sheet can be dismissed by any route **other** than an explicit caller action (e.g. a button inside `builder` that pops the sheet itself). It gates three routes together — the barrier tap, the Escape key, and the system/Android back gesture (a real `PopScope`, described below) — and additionally gates drag-to-dismiss, described in its own subsection.
+
+Defaults to `true`, preserving this method's original behaviour exactly: every existing caller keeps a freely-dismissible sheet with no change. Pass `false` for a sheet that must be answered through its own content rather than escaped, mirroring [LayrzDialog.show](LayrzDialog)'s `canDismiss` contract as closely as this component's shape allows. Unlike the dialog, the sheet has no `actions` slot to infer a conservative default from — its body is a single freeform `builder` — so this defaults to `true` rather than inferring `false` from anything: an opt-in flag, not an opt-out one.
+
+**Composes with `isPersistent` on a separate axis, not collapsed into it.** `isPersistent` decides whether a barrier exists at all; `canDismiss` decides whether the routes that remain (Escape, the back gesture, and the barrier tap when one exists) are allowed to act:
+
+| | `canDismiss: true` (default) | `canDismiss: false` |
+|---|---|---|
+| `isPersistent: false` (modal) | Barrier tap, Escape, drag, and back gesture all dismiss | Barrier still paints (page reads as non-interactive) but does not itself handle taps; Escape, drag, and back gesture are all blocked |
+| `isPersistent: true` | No barrier to gate in the first place; Escape, drag, and back gesture still dismiss | No barrier; Escape, drag, and back gesture are all blocked — the sheet behaves like a fixed panel only its own content can close |
+
+**Drag-to-dismiss is gated by this flag too.** A sheet marked non-dismissible would otherwise be trivially escaped by a downward swipe — the same problem `LayrzDialog.show`'s `canDismiss` solves for its close ("X") icon. When `false`, dragging past the lowest snap point (or, with the keyboard open, past the dismiss-only threshold) snaps the sheet back instead of dismissing it.
+
+**The drag handle still renders — and still resizes the sheet — when `canDismiss: false`.** Unlike the dialog's X icon, which is suppressed entirely when non-dismissible, the handle's primary job is resizing across `snapSizes`/`minSize`/`maxSize`, which stays fully available; only the drag-past-the-end *dismissal* is disabled. Hiding a handle that still resizes correctly would remove a working affordance to avoid a secondary one — the visible-but-inert failure mode the dialog's X was avoiding does not apply here, since the handle-as-a-resize-control is not being aimed at anything it silently declines.
+
+**The system/Android back gesture is gated by a real `PopScope`.** Prior to this parameter, the sheet had no back-gesture handling at all — despite an earlier version of this page's own doc comment claiming otherwise — so the back gesture always dismissed a modal sheet unconditionally. `canDismiss` now wires an actual `PopScope`: `canPop: canDismiss` lets the framework pop normally when `true` (identical to there being no `PopScope` at all), and intercepts the pop attempt with no side effect when `false` — the sheet simply stays open, exactly as a blocked barrier tap or Escape press already leaves it. This gate is read from `canDismiss` alone, **not** composed with `isPersistent`: a persistent, non-dismissible sheet still has no barrier to tap, but the back gesture is a keyboard/system-level route action independent of the barrier, so it is blocked the same way it would be for a modal sheet.
+
+**There is no close ("X") button on a sheet, by design — non-dismissible or not.** A sheet is dismissed by swiping it down or tapping the barrier; an X icon is a dialog-shaped affordance ([LayrzDialog](LayrzDialog) grew one specifically because a centered panel has no edge to swipe), and it would be unnatural bolted onto a bottom-anchored sheet. When `canDismiss` is `false`, the sheet is closed only through its own content (e.g. a button inside `builder` that pops it) — there is no icon to suppress, because none is ever rendered in the first place.
 
 ### `isPersistent`
 
 | | Modal (`false`, default) | Persistent (`true`) |
 |---|---|---|
-| Barrier | Semi-transparent, blocks page interaction | None — page stays interactive |
-| Escape dismisses | Yes | No (there is no dismiss route to trigger) |
-| Barrier tap dismisses | Yes | N/A (no barrier) |
+| Barrier | Semi-transparent, blocks page interaction (when `canDismiss`) or painted-but-inert (when not) | None — page stays interactive |
+| Escape dismisses | Only when `canDismiss` | No (there is no dismiss route to trigger) |
+| Barrier tap dismisses | Only when `canDismiss` | N/A (no barrier) |
+| Back gesture dismisses | Only when `canDismiss` | Only when `canDismiss` (independent of the barrier) |
 | Double-pop guard | Applies | N/A (no barrier to double-tap) |
 | Route semantics (`scopesRoute`/`namesRoute`) | Applied when `semanticLabel` is set | Never applied — persistent sheets are supplementary UI, not a modal route |
 | Keyboard shrink/pin/restore | Applies | Applies |
-| Drag-to-resize / drag-to-dismiss | Applies | Applies |
+| Drag-to-resize | Applies | Applies |
+| Drag-to-dismiss | Only when `canDismiss` | Only when `canDismiss` |
 
-### `useRootNavigator`
+### Always the Root Navigator
 
-Defaults to `false` (nearest Navigator). Set to `true` when the nearest Navigator is nested inside an app shell that owns its own Navigator — the canonical case is a `go_router` `ShellRoute`, which builds a `Navigator` for the routes it hosts, nested inside the page body.
+`LayrzBottomSheet.show` always pushes on the root navigator (`Navigator.of(context, rootNavigator: true)`) — this is intrinsic, not caller-configurable. There used to be a `useRootNavigator` parameter (mirroring the one `LayrzDialog.show` also used to have), but it was removed entirely: only one value was ever correct here. A sheet shown from a context whose nearest navigator is nested inside the page body — the canonical case being a `go_router` `ShellRoute`, which builds a `Navigator` for the routes it hosts, nested inside the page body — would otherwise land inside that page's own layout instead of covering the whole screen, with a barrier that does not cover chrome (such as a top bar) living outside the nested navigator. Every real call site needed the root navigator — every one of the showroom's own `.show()` call sites passed `useRootNavigator: true` before the removal — so there was no configuration left to get wrong.
 
-Pushing to that nested Navigator instead of the root one has two consequences, both fixed by `useRootNavigator: true`:
-- The sheet's `Overlay` entry becomes a genuine descendant of whatever `SelectableRegion` wraps the page body (e.g. `LayrzLayout`'s own selection scope), so a gesture on the sheet's own text can resolve against page content behind it instead of the sheet.
-- The nested Overlay is bounded by the page body, not the full physical screen, so the sheet's barrier cannot cover the app's own chrome (e.g. a top bar) — a tap there reaches the chrome's controls instead of being blocked by the modal scrim.
-
-`LayrzScaffoldShell` passes `useRootNavigator: true` for exactly this reason when presenting its narrow-band detail sheet — see [LayrzScaffoldShell](LayrzScaffoldShell) for the fuller account of the same fix from the consumer side.
+`LayrzScaffoldShell` no longer has anything to pass for this when presenting its narrow-band detail sheet — see [LayrzScaffoldShell](LayrzScaffoldShell) for the consumer-side account of the same change.
 
 ### `scrollable`
 
@@ -216,7 +243,8 @@ Set to `false` when `builder` returns its own scrollable (a `ListView` or `GridV
 ### Accessibility
 
 - Focus moves into the sheet on open (`FocusScope.of(context).autofocus`) and returns to the invoker on close.
-- Escape dismisses modal sheets (guarded the same way as every other pop site — see above).
+- Escape dismisses modal, dismissible sheets (guarded the same way as every other pop site — see above); blocked when `canDismiss` is `false`.
+- The system/Android back gesture dismisses a dismissible sheet via a real `PopScope`; blocked the same way when `canDismiss` is `false` — see `canDismiss` above.
 - Reduce-motion is respected: the slide transition is shortened or skipped entirely when `MediaQuery.of(context).disableAnimations` is `true`.
 - The drag is never the only route to content — the initial size shows the primary content, and content scrolls independently of the drag.
 - When `isPersistent` is `false` and `semanticLabel` is supplied, the sheet is wrapped in `Semantics(scopesRoute: true, namesRoute: true, explicitChildNodes: true)`, announcing the modal dialog role to screen readers. With no `semanticLabel`, no dialog semantics are added at all, rather than announcing an unlabeled route — this avoids a focus trap with nothing to announce.
@@ -226,7 +254,7 @@ Set to `false` when `builder` returns its own scrollable (a `ListView` or `GridV
 ## Placement in the UI
 
 `LayrzBottomSheet` is used by:
-- `LayrzScaffoldShell` — the narrow-band (sm/xs) detail sheet, presented with `useRootNavigator: true` (see above)
+- `LayrzScaffoldShell` — the narrow-band (sm/xs) detail sheet
 - `LayrzSelectInput`, `LayrzDurationInput`, `LayrzComboBoxInput` — the compact-viewport (`context.isCompact`) presentation of their selection surface, in place of `LayrzAnchoredPanel` on desktop
 
 ---
@@ -234,11 +262,12 @@ Set to `false` when `builder` returns its own scrollable (a `ListView` or `GridV
 ## Related
 
 - [LayrzAnchoredPanel](LayrzAnchoredPanel) — the desktop counterpart used by the same picker inputs
-- [LayrzScaffoldShell](LayrzScaffoldShell) — the narrow-band detail sheet consumer; documents the same root-navigator rationale from the caller's side
+- [LayrzDialog](LayrzDialog) — the sibling modal surface sharing `LayrzModalRoute`; its `canDismiss` contract is the model this sheet's own `canDismiss` mirrors as closely as its shape allows
+- [LayrzScaffoldShell](LayrzScaffoldShell) — the narrow-band detail sheet consumer
 - [LayrzLayout](LayrzLayout) — shares the keyboard-resize pattern (D65)
 - **Repo**: [D65 — LayrzLayout Resizes Its Body for the Keyboard, Scaffold-Style](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d65-layrzlayout-resizes-its-body-for-the-keyboard-scaffold-style)
 
 ---
 
-**Last updated**: 2026-08-26
+**Last updated**: 2026-08-27
 **Status**: Shipped (0.0.14)
