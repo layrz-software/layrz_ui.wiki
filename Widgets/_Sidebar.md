@@ -55,6 +55,7 @@
 - [LayrzDualListInput](LayrzDualListInput)
 - [LayrzDurationInput](LayrzDurationInput)
 - [LayrzSlider](LayrzSlider)
+- [LayrzStepper](LayrzStepper)
 
 ### Pickers
 - [LayrzDateInput](LayrzDateInput)

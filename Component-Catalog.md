@@ -111,6 +111,8 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 | (Bottom nav) | LayrzBottomNavigation | M5 | Row | Bottom navigation bar |
 | (Mini nav) | LayrzMiniNavigation | M5 | — | Compact floating nav |
 | (Dual nav) | LayrzDualNavigation | M5 | — | Two-level navigation (side + top) |
+| (no predecessor) | LayrzStepper | M3 | Hand-rolled | Full-width step navigator; wide flex-cell header + compact vertical accordion (D57) |
+| (no predecessor) | LayrzStepIndicator | M3 | Container + Icon/Text | Single-step circular indicator; state glyph always overrides a caller-supplied identity icon |
 
 ---
 
