@@ -12,11 +12,15 @@
 - [LayrzAvatar](LayrzAvatar)
 - [LayrzCard](LayrzCard)
 - [LayrzImage](LayrzImage)
+- [LayrzBadge](LayrzBadge)
+- [LayrzTimeline](LayrzTimeline)
 
 ### Data
 - [LayrzChip](LayrzChip)
 - [LayrzChipGroup](LayrzChipGroup)
 - [LayrzTable](LayrzTable)
+- [LayrzCalendar](LayrzCalendar)
+- [LayrzTreeView](LayrzTreeView)
 
 ### Layout
 - [Grid](Grid)
@@ -30,11 +34,14 @@
 - [LayrzDialog](LayrzDialog)
 - [LayrzDropdownMenu](LayrzDropdownMenu)
 - [LayrzResponsiveModal](LayrzResponsiveModal)
+- [LayrzPageTransition](LayrzPageTransition)
 
 ### Feedback
 - [LayrzAlert](LayrzAlert)
 - [LayrzSnackbar](LayrzSnackbar)
 - [LayrzTooltip](LayrzTooltip)
+- [LayrzProgressBar](LayrzProgressBar)
+- [LayrzRefreshIndicator](LayrzRefreshIndicator)
 
 ### Inputs
 - [LayrzTextInput](LayrzTextInput)
