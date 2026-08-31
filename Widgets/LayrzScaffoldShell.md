@@ -32,84 +32,56 @@ Primitive: Hand-rolled (two columns on desktop, single pane with back affordance
 
 ```dart
 class LayrzScaffoldShell<T> extends StatefulWidget {
-  /// Mandatory controller holding the currently selected item.
-  ///
-  /// The consumer creates, owns, and disposes this controller.
-  /// It holds [LayrzScaffoldController.selectedItem], which the shell
-  /// toggles when a list row is tapped.
-  ///
-  /// Multiple shells can share a single controller for lockstep selection.
-  /// When the controller is disposed before the shell unmounts, the shell
-  /// remains functional and does not throw.
-  final LayrzScaffoldController<T> controller;
+  /// The items to display in the list. Each entry wraps the caller's domain
+  /// object [T] with a key and the searchable strings the list panel filters
+  /// against — see [LayrzScaffoldItem].
+  final List<LayrzScaffoldItem<T>> items;
 
-  /// The list of items to display in the list pane.
+  /// Callback to build the detail content for an opened item.
   ///
-  /// Type is [List<T>], allowing any domain object.
-  /// The list is typically filtered by the consumer based on [onSearch] callback.
-  /// Changing this list rebuilds the detail pane and scrolls the list to the top.
-  final List<T> items;
+  /// Called with the currently selected item's value (resolved from
+  /// [LayrzScaffoldController.openedKey] back to its item). The detail area
+  /// is opaque to the shell; the consumer owns the entire layout.
+  final Widget Function(T) onDetailsBuild;
 
-  /// Builder returning a [LayrzScaffoldTile] describing each list row.
+  /// Controller for managing the opened item.
   ///
-  /// Called for every item in [items].
-  /// The returned tile provides [titleRichText], [subtitleRichText], and [actions].
-  ///
-  /// Example:
-  /// ```dart
-  /// onBuild: (item) => LayrzScaffoldValueTile(
-  ///   title: item.name,
-  ///   subtitle: item.description,
-  /// )
-  /// ```
-  final LayrzScaffoldTile Function(T item) onBuild;
+  /// The consumer creates, owns, and disposes this controller. It holds
+  /// [LayrzScaffoldController.openedKey], which the shell toggles when a list
+  /// row is tapped, and exposes [LayrzScaffoldController.isOpen],
+  /// [LayrzScaffoldController.open], and [LayrzScaffoldController.close].
+  final LayrzScaffoldController controller;
 
-  /// Builder rendering the entire detail pane.
-  ///
-  /// Called with the currently selected item (from [controller.selectedItem]).
-  /// Returns the full detail view, including header, body, footer, tabs, etc.
-  /// The detail area is opaque to the shell; consumer owns all layout.
-  ///
-  /// When no item is selected (controller.selectedItem is null), this is not called.
-  /// Instead, a placeholder "Select an item" message is shown.
-  ///
-  /// Example:
-  /// ```dart
-  /// onDetailsBuild: (item) => Column(
-  ///   children: [
-  ///     Text(item.name, style: TextStyle(fontSize: 18)),
-  ///     Expanded(child: Text(item.body)),
-  ///   ],
-  /// )
-  /// ```
-  final Widget Function(T item) onDetailsBuild;
+  /// Optional footer widget for the list panel.
+  final Widget? footer;
 
-  /// Callback when the search field text changes.
+  /// Whether the search field is visible.
   ///
-  /// The shell does not filter; instead, it reports the search text.
-  /// The consumer filters [items] and returns the new list on the next rebuild.
-  ///
-  /// Example:
-  /// ```dart
-  /// onSearch: (query) => setState(() => _searchQuery = query)
-  /// ```
-  final ValueChanged<String>? onSearch;
-
-  /// Whether to show the search field at the top of the list pane.
-  ///
-  /// When true, a search field appears; [onSearch] is called on text changes.
   /// Defaults to true.
-  final bool showSearch;
+  final bool searchable;
 
-  /// Creates a new [LayrzScaffoldShell<T>] with the given properties.
+  /// Optional title widget rendered above the search field in the list panel.
+  final Widget? title;
+
+  /// The item extent for the list panel, i.e. the height of each row.
+  final double itemExtent;
+
+  /// Optional widget to display when the list is empty.
+  ///
+  /// If null, a localized default message is displayed.
+  final Widget? emptyState;
+
+  /// Creates a new [LayrzScaffoldShell].
   const LayrzScaffoldShell({
     super.key,
-    required this.controller,
     required this.items,
-    required this.onBuild,
     required this.onDetailsBuild,
-    this.onSearch,
-    this.showSearch = true,
+    required this.controller,
+    this.footer,
+    this.searchable = true,
+    this.title,
+    required this.itemExtent,
+    this.emptyState,
   });
 
   @override
@@ -119,33 +91,30 @@ class LayrzScaffoldShell<T> extends StatefulWidget {
 
 ---
 
-## LayrzScaffoldController<T>
+## LayrzScaffoldController
 
-A value notifier holding the currently selected item.
+A `ChangeNotifier` tracking selection **by item key**, not by item instance — so selection survives
+the list being rebuilt with new instances (e.g. refetched from an API) as long as the keys match.
 
 ```dart
-class LayrzScaffoldController<T> extends ChangeNotifier {
-  /// The currently selected item, or null if no item is selected.
-  T? get selectedItem => _selectedItem;
-  T? _selectedItem;
+class LayrzScaffoldController extends ChangeNotifier {
+  /// The key of the currently opened item, or null when the detail pane is closed.
+  Key? get openedKey => _openedKey;
 
-  /// Set the selected item.
-  void setSelectedItem(T? item) {
-    if (_selectedItem != item) {
-      _selectedItem = item;
-      notifyListeners();
-    }
-  }
+  /// Whether the detail pane is currently open (i.e. [openedKey] is non-null).
+  bool get isOpen => _openedKey != null;
 
-  /// Clear the selection.
-  void clear() {
-    if (_selectedItem != null) {
-      _selectedItem = null;
-      notifyListeners();
-    }
-  }
+  /// Opens the detail pane with the item at the given key. No-op if already open.
+  void open(Key key) { /* ... */ }
+
+  /// Closes the detail pane. No-op if already closed.
+  void close() { /* ... */ }
 }
 ```
+
+**Ownership:** the consuming app creates and disposes the controller; the shell listens and rebuilds.
+The shell does **not** dispose the controller it receives, and remains functional (does not throw) if
+the controller is disposed out from under it.
 
 ---
 
@@ -217,10 +186,67 @@ class LayrzScaffoldValueTile extends LayrzScaffoldTile {
 
 ### Expanded (md/lg/xl)
 
-- **List pane**: Left side, fixed or proportional width (typically 30%)
+- **List pane**: Left side, a fixed **300px** width (`ListPanel`'s `width` parameter, `list_panel.dart:117`; defaults to `300` when not overridden — a fold-aware split is the one caller that overrides it, sizing the leading pane to the mapped hinge position instead, see [Foldable (hinge-aware)](#foldable-hinge-aware) below)
 - **Detail pane**: Right side, grows to fill remaining space
 - **Both panes visible simultaneously**
 - **Selecting a row in the list updates the detail pane without navigation**
+
+### Foldable (hinge-aware)
+
+On a device reporting a usable `DisplayFeature` (a physical fold or hinge), the shell may split its
+panes **on that seam** instead of following `md`/`sm` band rules — see decision
+[D73](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d73) for the
+full reasoning. `resolveFoldSplit` (`lib/src/scaffold/src/fold_split.dart`) decides through exactly
+**three gates**, all of which must pass before the shell's layout changes at all:
+
+1. **Axis.** Only a **vertical** seam (taller than it is wide, splitting content left/right) ever
+   produces a split. A horizontal seam is classified and then unconditionally rejected —
+   `resolveFoldSplit` returns `null` for it, and the shell falls through to its ordinary
+   `bandAt(constraints.maxWidth)` behavior exactly as if no `DisplayFeature` had been reported at all.
+   The seam's axis follows device rotation, which this feature never locks.
+2. **Minimum shell height.** `kLayrzFoldMinSplitHeight = 480.0`. A vertical seam only splits when the
+   shell's own height clears this threshold — a distinct, main-axis concern from `minPaneExtent`'s
+   cross-axis pane-width guard. A deliberate side effect: the keyboard opening shrinks the shell below
+   480dp, so **the split disappears on its own** the moment the keyboard opens, with no keyboard-aware
+   code anywhere in the fold path.
+3. **Seam selection.** When several vertical seams qualify at once (the Galaxy Z TriFold, shipped
+   hardware, reports two), the one whose leading extent lands nearest `kLayrzFoldPreferredListFraction
+   = 1/3` of the shell's width wins; the remaining seam is absorbed into the detail pane and only one
+   divider is ever drawn. Ties break toward the leading-most seam, deterministically — the result is
+   order-independent by construction, not a first-match.
+
+| Device / orientation | Seam axis | Outcome |
+| --- | --- | --- |
+| Z Fold, portrait (unfolded) | Vertical | Splits — this is what fixes the ~904dp width sitting below the 960dp `sm`→`md` threshold |
+| Z Flip, landscape (rotated) | Vertical | Splits — panes measured genuinely asymmetric, 282.9dp / 502.9dp |
+| Z Flip, portrait (flat-open) | Horizontal | No split — falls through to `bandAt`'s narrow list+sheet |
+| Z Fold, landscape (rotated) | Horizontal | No split — falls through to `bandAt`'s wide side-by-side or narrow presentation |
+
+- **Panes may be asymmetric — the divider sits at the true mapped seam, not the midpoint.** Hinge
+  bounds are reported in whole-view coordinates, already in **logical pixels** (never divide by device
+  pixel ratio), and are mapped into the shell's own local box via a `RenderBox` walk before anything is
+  measured against them. Under `LayrzLayout`'s 178px rail plus its top bar, treating view-space bounds
+  as already local misplaces the divider by a measured **49.9dp** in portrait and **110.0dp** in
+  landscape on a Galaxy Z Flip 3 — and in that landscape case the correct split is genuinely **282.9dp
+  / 502.9dp**, not 50/50, because the rail has already consumed part of the physical leading pane. The
+  list pane is not forced to its usual fixed width in this mode.
+- **`cutout` features are always ignored.** A real Galaxy Z Flip 3 reports a camera cutout as its own
+  `DisplayFeature` (measured at `LTRB(192, 0, 219, 36)`); splitting the shell's content there would be
+  a bug, not a fold-aware layout, so only `fold` and `hinge` feature types are ever considered.
+- **`postureHalfOpened` is supported, treated exactly like `postureFlat`.** `resolveFoldSplit` does not
+  filter on posture at all. A Pixel 10 Pro Fold emulator boots directly into `postureHalfOpened` with a
+  viewport identical to `postureFlat` in every measured respect but the enum value; excluding it would
+  have silently sent that device back to the narrow layout.
+- **A horizontal seam never stacks the panes.** An earlier design stacked list above detail on a
+  horizontal seam and promoted the detail into a `LayrzBottomSheet` when the keyboard opened — both
+  were built, tested on real hardware, and deleted: the promotion destroyed the focus that had opened
+  the keyboard, closing it, reverting the promotion, and reopening the keyboard in an endless loop. See
+  D73 for the full account, including why the height gate above made that mechanism unnecessary.
+- **Selection survives every presentation change**, fold-driven or not — appearing, disappearing, or
+  changing axis never loses `LayrzScaffoldController.openedKey`, following the same discipline that
+  already preserves selection across an ordinary narrow↔wide breakpoint crossing.
+- This presentation is fully live: it re-resolves on every rebuild and reacts to a fold appearing or
+  disappearing, a posture change, or a rotation, the same as the shell already reacts to `bandAt`.
 
 ### Narrow (sm/xs)
 
@@ -349,8 +375,9 @@ Widget build(BuildContext context) {
 - [LayrzBottomSheet](LayrzBottomSheet) (The narrow-band detail sheet's underlying surface)
 - **Repo**: [D37 — LayrzLayout and LayrzScaffoldShell Scope](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d37)
 - **Repo**: [D8 — LayrzLayout Ships Exactly One Layout Design](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d8)
+- **Repo**: [D73 — Foldable-Hinge-Aware LayrzScaffoldShell](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d73)
 
 ---
 
-**Last updated**: 2026-08-26  
+**Last updated**: 2026-08-31  
 **Status**: Implementation underway (M5)
