@@ -1,6 +1,6 @@
 # LayrzMonthInput
 
-A Material-free month+year input field. Anchors a read-only text field and opens a 4×3 month grid
+A Material-free month+year input field. Anchors a read-only text field and opens a month grid laid out as 3 rows of 4 columns
 with year navigation on tap.
 
 ## Metadata
