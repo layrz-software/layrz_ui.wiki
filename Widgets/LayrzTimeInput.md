@@ -1,190 +1,136 @@
 # LayrzTimeInput
 
-Picker-style input that collects a single time-of-day value via a time picker dialog.
+A Material-free single-time-of-day input field, backed entirely by text fields — no clock face,
+dial, or spinner of any kind.
 
 ## Metadata
 
-- **Mirrors**: `ThemedTimePicker` from layrz_theme
-- **Phase**: M4 (Pickers)
-- **Domain**: Pickers
-- **Composes**: `LayrzTextInput` (read-only mode)
+- **Replaces**: `ThemedTimePicker` from layrz_theme
+- **Milestone**: M4 (Pickers)
+- **Module**: `lib/src/pickers/`
+- **Composition**: `LayrzInputChrome` directly (see [D63](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d63-no-input-wraps-another-input--every-field-composes-layrzinputchrome-directly)) — **not** `LayrzTextInput`
 
 ---
 
-## Specification Status
+## Composition and Container
 
-**DERIVED from layrz_theme, NOT confirmed by the team.** This page synthesizes the current Themed API. Every detail here awaits review and sign-off. See [Input Contract](Input-Contract) for the shared contract all inputs conform to.
+Composes `LayrzInputChrome` directly, with the label/error text hoisted outside the chrome.
+Opens through `LayrzAnchoredPanel` at `>= 960px` or `LayrzBottomSheet` below that — no dialog
+variant.
 
----
+## Commit Model — Live Edits, No Discrete Commit Gesture
 
-## Conformance
+`LayrzTimeInput` is one of the three commit-on-interaction widgets (alongside `LayrzDateInput` and
+`LayrzMonthInput`), but its commit shape is different from a day-grid tap: the time-fields surface
+has no single "tap to commit" gesture. Fields report continuously via `onChanged` as the user
+types or steps a value — every field edit **is** the commit, and there is no separate "commit"
+event distinct from editing. The surface stays open until the user dismisses it (tap-outside,
+Escape, or the mobile sheet's own dismissal); it never closes itself on an edit.
 
-`LayrzTimeInput` conforms to the `Layrz*Input` contract defined in [Input Contract](Input-Contract):
+## Time Entry — Fields Only
 
-- **Field identification**: `labelText` and `placeholder`
-- **Prefix/suffix**: Mutually exclusive icon/widget pairs with callbacks
-- **Help affordance**: `helpTitleText` and `helpContentText`
-- **Interactivity**: `onChanged`, `onSubmit`, `onTap` (opens time picker), `readOnly`
-- **Focus/lifecycle**: `focusNode`, `controller` (dispose pattern specified)
-- **Layout**: `padding` from M1 spacing tokens
-- **Value display**: Formatted time string and optional visual affordance
+**Zero clock, dial, or spinner affordance anywhere in this widget.** Hour, minute, and (when
+`showSeconds` is true) second are each a plain text field (`LayrzNumberInput` under the hood).
+This was an explicit, emphatic requirement from the maintainer: "fields, not a clock, fields
+please."
 
----
+- `showSeconds` toggles the seconds field's visibility **without any layout reflow** — the
+  seconds column is always present in the layout and rendered as an invisible placeholder of the
+  same size when hidden.
+- `use24HourFormat` defaults to `true` — a deliberate reversal of the old layrz_theme picker's
+  12-hour default. Setting it to `false` adds a meridiem (AM/PM) toggle control.
+- No interval snapping — any minute/second value 0–59 is accepted; there is no stepping to
+  multiples of 5 or similar.
+- Below roughly 280px per field, the shared time-fields panel switches each field's full label
+  (e.g. "Hours") to a short form (e.g. "h"). At extreme narrow widths, the meridiem control wraps
+  to a second row below the three time fields rather than the fields themselves reflowing.
+- Out-of-range typed input is **clamped, not dropped** — the field's own `LayrzNumberInput` bounds
+  enforce this.
 
-## Value Type and Selection Surface
+## Parameters
 
-- **Value type**: `TimeOfDay?` (nullable) — from Flutter SDK
-- **Selection surface**: Time picker dialog with hour/minute spinners or increment buttons
-- **Display format**: Formatted time string (default: `%H:%M` for 24-hour, `%I:%M %p` for 12-hour; customizable via `timePattern`)
+| Parameter | Type | Description |
+|---|---|---|
+| `value` | `LayrzTimeOfDay?` | The currently selected time. |
+| `onChanged` | `ValueChanged<LayrzTimeOfDay>?` | Called with the new time on every field edit. |
+| `labelText` | `String?` | The label text displayed above the field. |
+| `hintText` | `String?` | Placeholder shown when empty. |
+| `isRequired` | `bool` | Whether the field is marked as required. |
+| `errors` | `List<String>` | Error messages displayed below the field. |
+| `hideDetails` | `bool` | Whether to hide the error/help detail block. |
+| `disabled` | `bool` | Whether the field is non-interactive. |
+| `showSeconds` | `bool` | Whether the seconds field is shown, without layout reflow. |
+| `use24HourFormat` | `bool` | Whether the hour field uses 24-hour form. Defaults to `true`. |
+| `pattern` | `String` | A `strftime`-style pattern used to format `value` for display. Defaults to `'%H:%M'`. |
+| `formatter` | `String Function(LayrzTimeOfDay)?` | A full-control override for formatting `value`. |
+| `controller` | `TextEditingController?` | The anchor field's text controller. |
+| `focusNode` | `FocusNode?` | The anchor field's focus node. |
+| `dense` | `bool` | Whether the field uses the dense density variant. |
+| `helpTitleText` | `String?` | Title text for the help affordance tooltip. |
+| `helpContentText` | `String?` | Content text for the help affordance tooltip. |
 
----
+## The `LayrzTimeOfDay` Type
 
-## Deltas from the Contract
+`value` is a `LayrzTimeOfDay` — an immutable `(hour, minute, second)` value, distinct from
+Flutter's Material `TimeOfDay` (which this library cannot depend on) and from `Duration` (an
+elapsed span, not a wall-clock reading). No interval snapping is applied at the type level either.
 
-### Specific Parameters
+## Formatting
+
+Formats through the house `strftime`-style formatter — `%H`, `%I`, `%M`, `%S`, `%p`, etc. — not
+`intl`. Migration continuity: `ThemedTimePicker`'s pattern strings carry over unchanged.
+
+## Keyboard Navigation (WCAG 2.1.1 Level A)
+
+Inside the time text fields: `Up`/`Down` step the focused field's value; `Left`/`Right` retain
+normal text-caret movement (the fields already own standard text-field key handling —
+`LayrzNumberInput` — so only the vertical arrows are overridden). `Tab` moves between the hour,
+minute, (optional) second, and meridiem fields in that order. This lands concurrently with this
+documentation pass (unit `U10`); the shipped keyboard handler is authoritative if it differs from
+this summary.
+
+## Validation vs. Selection
+
+Restricted or blacked-out time windows are explicitly out of scope for the picker surface — a
+caller enforcing "no bookings before 9am" does so via `errors`, not by asking the widget to
+disable part of its own range.
+
+## Example
 
 ```dart
-// Design sketch — illustrative only
-class LayrzTimeInput extends LayrzTextInput {
-  /// The currently selected time, or null if no selection.
-  final TimeOfDay? value;
+import 'package:layrz_ui/layrz_ui.dart';
 
-  /// Callback invoked when the user commits a time selection.
-  final void Function(TimeOfDay)? onChanged;
+class ExampleForm extends StatefulWidget {
+  const ExampleForm({super.key});
 
-  /// Whether to use 24-hour time format.
-  /// 
-  /// If true, times display as 00:00–23:59.
-  /// If false (default), uses 12-hour format with AM/PM.
-  final bool use24HourFormat;
+  @override
+  State<ExampleForm> createState() => _ExampleFormState();
+}
 
-  /// Format pattern for displaying the selected time.
-  /// 
-  /// Uses strftime-style format codes.
-  /// If null, a default pattern is chosen based on [use24HourFormat].
-  /// Default: `%H:%M` (24-hour) or `%I:%M %p` (12-hour).
-  final String? timePattern;
+class _ExampleFormState extends State<ExampleForm> {
+  LayrzTimeOfDay? _time;
 
-  /// Whether to disable the blinking animation in the time picker spinners.
-  /// 
-  /// By default, selected hour/minute spinners blink; set to true to disable.
-  final bool disableBlink;
-
-  // ... inherited from LayrzTextInput
+  @override
+  Widget build(BuildContext context) {
+    return LayrzTimeInput(
+      labelText: 'Departure time',
+      value: _time,
+      onChanged: (value) => setState(() => _time = value),
+      showSeconds: false,
+    );
+  }
 }
 ```
 
-### Key Differences from the Contract
+## Migration from layrz_theme
 
-1. **Time format control**: `use24HourFormat` flag and optional `timePattern` override.
-   - Defaults to 12-hour with AM/PM; caller can switch to 24-hour.
-
-2. **Spinner animation**: `disableBlink` disables the visual feedback on selected spinners.
-   - Implementation detail of the time picker UI; may not carry to layrz_ui design.
-
----
-
-## Reference: layrz_theme ThemedTimePicker API
-
-As of layrz_theme source, `ThemedTimePicker` exposes:
-
-```dart
-class ThemedTimePicker extends StatefulWidget {
-  final TimeOfDay? value;
-  final void Function(TimeOfDay)? onChanged;
-
-  // Labels and placeholder
-  final String? labelText;
-  final Widget? label;
-  final String? placeholder;
-
-  // Prefix
-  final String? prefixText;
-  final IconData? prefixIcon;
-  final Widget? prefixWidget;
-  final VoidCallback? onPrefixTap;
-
-  // Custom child and styling (Material-specific, likely deprecated)
-  final Widget? customChild;
-  final Color hoverColor;
-  final Color focusColor;
-  final Color splashColor;
-  final Color highlightColor;
-  final BorderRadius borderRadius;
-
-  // Error and layout
-  final List<String> errors;
-  final bool hideDetails;
-  final EdgeInsets? padding;
-  final bool disabled;
-
-  // Time format
-  final bool use24HourFormat;
-  final String? pattern; // strftime-style
-  final bool disableBlink;
-
-  // Localisation
-  final Map<String, String> translations;
-  final bool overridesLayrzTranslations;
-
-  const ThemedTimePicker({
-    // ... parameters
-  });
-}
-```
-
-**Notes**:
-- `pattern` is optional; defaults are applied based on `use24HourFormat`.
-- Color parameters are Material-specific and will not carry forward.
-
----
-
-## Dependencies and Blockers
-
-### Direct Dependencies
-
-1. **LayrzTextInput** (M3) — must ship first; LayrzTimeInput composes it.
-2. **Time picker widget** (hand-rolled or SDK-based) — with hour/minute selection and format control.
-3. **Dialog routing** — `showGeneralDialog` or equivalent.
-
-### Implicit Dependencies
-
-- **M1 spacing tokens** — padding and inner spacing.
-- **Tooltip component** (M2) — for help affordance.
-- **Material-free selection controls** — if LayrzTextInput has not resolved text selection.
-- **Localisation infrastructure** — for "AM"/"PM" labels and time picker UI strings.
-
----
-
-## Open Questions
-
-1. **Time picker UI**: What is the visual design of the time picker?
-   - Spinners (iOS-style)?
-   - Increment/decrement buttons with direct input?
-   - Analog clock face?
-   - Keyboard/text input?
-   - layrz_theme uses spinners; does layrz_ui adopt this, or choose another paradigm?
-
-3. **Localisation**: How are "AM"/"PM" labels and time picker UI labels translated?
-
-4. **Pattern format**: Adopt strftime like layrz_theme, or use Dart's `DateFormat`?
-
-5. **Minute granularity**: Can users select any minute, or only specific intervals (e.g., every 5 minutes)?
-   - layrz_theme behavior unclear; may be implicit in the spinner design.
-
-6. **Disabled state**: Is `disabled` distinct from `readOnly`?
-   - Same as LayrzDateInput; needs clarification.
-
-7. **Blinking animation**: Is `disableBlink` a user preference or a design detail?
-   - Seems implementation-specific; may not be needed in layrz_ui.
-
----
+- `ThemedTimePicker` → `LayrzTimeInput`.
+- The old picker's clock/dial UI is gone entirely — text fields only.
+- `use24HourFormat` default flipped from 12-hour to 24-hour.
+- `pattern` carries over unchanged.
 
 ## Related Documents
 
-- [Input Contract](Input-Contract) — shared contract for all Layrz*Input components
-- [LayrzDateTimeInput](LayrzDateTimeInput) — combines date and time selection
-- [Component Catalog](Component-Catalog) — mapping of layrz_theme to layrz_ui components
-- [Design Tokens](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md) — M1 spacing and theme tokens
-- [Flutter 347 Audit](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/flutter-347-audit.md) — SDK dependency audit
-- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D5 (naming: Layrz*Input replaces L*Picker)
+- [Input Contract](Input-Contract)
+- [LayrzTimeRangeInput](LayrzTimeRangeInput) — the start/end counterpart
+- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D75

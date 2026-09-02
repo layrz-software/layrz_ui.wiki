@@ -72,7 +72,7 @@
 - [LayrzTimeRangeInput](LayrzTimeRangeInput)
 - [LayrzDateTimeInput](LayrzDateTimeInput)
 - [LayrzDateTimeRangeInput](LayrzDateTimeRangeInput)
-- [LayrzDateTimeSteppedInput](LayrzDateTimeSteppedInput)
+- [LayrzDateTimeSteppedInput](LayrzDateTimeSteppedInput) *(redirect — see LayrzDateTimeInput)*
 - [LayrzMonthInput](LayrzMonthInput)
 - [LayrzMonthRangeInput](LayrzMonthRangeInput)
 - [LayrzColorInput](LayrzColorInput)

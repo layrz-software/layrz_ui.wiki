@@ -1,224 +1,137 @@
 # LayrzDateTimeRangeInput
 
-Picker-style input that collects a date+time range (start and end) via a tabbed dialog with calendar and time pickers.
+A Material-free start/end datetime-range input field. Combines a day grid and two time-fields
+clusters inside one anchored panel.
 
 ## Metadata
 
-- **Mirrors**: `ThemedDateTimeRangePicker` from layrz_theme
-- **Phase**: M4 (Pickers)
-- **Domain**: Pickers
-- **Composes**: `LayrzTextInput` (read-only mode)
+- **Replaces**: `ThemedDateTimeRangePicker` from layrz_theme
+- **Milestone**: M4 (Pickers)
+- **Module**: `lib/src/pickers/`
+- **Composition**: `LayrzInputChrome` directly (see [D63](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d63-no-input-wraps-another-input--every-field-composes-layrzinputchrome-directly)) — **not** `LayrzTextInput`
 
 ---
 
-## Specification Status
+## Composition and Container
 
-**DERIVED from layrz_theme, NOT confirmed by the team.** This page synthesizes the current Themed API. Every detail here awaits review and sign-off. See [Input Contract](Input-Contract) for the shared contract all inputs conform to.
+Composes `LayrzInputChrome` directly, label/error text hoisted outside the chrome. Opens through
+`LayrzAnchoredPanel` at `>= 960px` or `LayrzBottomSheet` below that. **No dialog variant** — the
+maintainer ruled this for uniformity across the whole range-widget batch even though this is the
+most complex widget in the family; every range widget shares the same container.
 
----
+## Commit Model — In-Panel Cancel/Save
 
-## Conformance
+`LayrzDateTimeRangeInput` coordinates four parts — start date, start time, end date, end time —
+inside a single Save. `onChanged` fires exactly once, on Save, with both complete `DateTime`
+endpoints. Never called with a value whose time half the user never touched.
 
-`LayrzDateTimeRangeInput` conforms to the `Layrz*Input` contract defined in [Input Contract](Input-Contract):
+**No midnight default.** Each endpoint's time part seeds from `startValue`/`endValue`'s own time
+when that value is non-null; when it is `null`, the corresponding time part starts genuinely
+unset, never defaulted to `00:00` — the same reasoning as `LayrzDateTimeInput`'s removed midnight
+default.
 
-- **Field identification**: `labelText` and `placeholder`
-- **Prefix/suffix**: Mutually exclusive icon/widget pairs with callbacks
-- **Help affordance**: `helpTitleText` and `helpContentText`
-- **Interactivity**: `onChanged` (receives start+end as list), `onSubmit`, `onTap` (opens dialog), `readOnly`
-- **Focus/lifecycle**: `focusNode`, `controller` (dispose pattern specified)
-- **Layout**: `padding` from M1 spacing tokens
-- **Value display**: Formatted date+time range string and optional visual affordance
+An involuntary close discards the in-panel draft; reopening starts clean from `startValue`/
+`endValue`.
 
----
+## Range Selection
 
-## Value Type and Selection Surface
+The date grid inside this widget uses the same endpoint-adjust contiguous-range model as
+[LayrzDateRangeInput](LayrzDateRangeInput): empty → anchor → complete-with-auto-swap →
+re-tapping an endpoint adjusts that edge → interior tap visibly rejected → outside tap extends the
+nearer endpoint. All feedback is colour/opacity/cursor only (D15). This widget is contiguous-only.
 
-- **Value type**: `List<DateTime>` (two-element list: [startDateTime, endDateTime])
-- **Selection surface**: Tabbed dialog with two sheets:
-  1. Calendar picker (for date range selection)
-  2. Time picker (for time range selection)
-  - User can switch between tabs; both start and end can be refined in each tab.
-- **Display format**: Formatted range string, e.g., "2026-08-01 09:00 to 2026-08-31 17:00" (customizable via `datePattern`, `timePattern`, and `patternSeparator`)
+## Parameters
 
----
+| Parameter | Type | Description |
+|---|---|---|
+| `startValue` | `DateTime?` | The currently committed start datetime. |
+| `endValue` | `DateTime?` | The currently committed end datetime. |
+| `onChanged` | `void Function(DateTime start, DateTime end)?` | Called with the new pair when the user presses Save. |
+| `labelText` | `String?` | The label text displayed above the field. |
+| `hintText` | `String?` | Placeholder shown when empty. |
+| `isRequired` | `bool` | Whether the field is marked as required. |
+| `errors` | `List<String>` | Error messages displayed below the field. |
+| `hideDetails` | `bool` | Whether to hide the error/help detail block. |
+| `disabled` | `bool` | Whether the field is non-interactive. |
+| `firstDay` | `DateTime?` | Earliest selectable date, inclusive. |
+| `lastDay` | `DateTime?` | Latest selectable date, inclusive. |
+| `disabledDays` | `Set<DateTime>` | Individually disabled dates. |
+| `firstDayOfWeek` | `int` | Which weekday starts each week in the day grid. Defaults to `DateTime.monday`. |
+| `showWeekNumbers` | `bool` | Whether the day grid's ISO week-number gutter renders. |
+| `showSeconds` | `bool` | Whether the seconds fields are shown. |
+| `use24HourFormat` | `bool` | Whether the hour fields use 24-hour form. Defaults to `true`. |
+| `pattern` | `String` | A `strftime`-style pattern used to format each endpoint. Defaults to `'%Y-%m-%d %H:%M'`. |
+| `formatter` | `String Function(DateTime start, DateTime end)?` | A full-control override for formatting the pair. |
+| `controller` | `TextEditingController?` | The anchor field's text controller. |
+| `focusNode` | `FocusNode?` | The anchor field's focus node. |
+| `dense` | `bool` | Whether the field uses the dense density variant. |
+| `helpTitleText` | `String?` | Title text for the help affordance tooltip. |
+| `helpContentText` | `String?` | Content text for the help affordance tooltip. |
 
-## Deltas from the Contract
+## Formatting
 
-### Specific Parameters
+Each endpoint formats through the house `strftime`-style formatter, joined with the localized
+range separator. Migration continuity: pattern strings carry over unchanged from
+`ThemedDateTimeRangePicker`.
+
+## Timezone Handling
+
+Committed endpoints are built via `sameZoneDateTime`, so a caller passing `TZDateTime` values gets
+`TZDateTime` values back in the same zone.
+
+## Keyboard Navigation (WCAG 2.1.1 Level A)
+
+Same day-grid and time-field contracts as `LayrzDateRangeInput` and `LayrzTimeRangeInput`
+respectively, applied across four coordinated parts. This lands concurrently with this
+documentation pass (unit `U10`); the shipped handler is authoritative if it differs.
+
+## Validation vs. Selection
+
+Range-length limits and restricted time windows are explicitly out of scope for the picker
+surface — enforce them via `errors` in the caller.
+
+## Example
 
 ```dart
-// Design sketch — illustrative only
-class LayrzDateTimeRangeInput extends LayrzTextInput {
-  /// The currently selected date+time range.
-  /// 
-  /// Expected format: [startDateTime, endDateTime].
-  /// An empty list means no selection; a single-element list means start only.
-  final List<DateTime> value;
+import 'package:layrz_ui/layrz_ui.dart';
 
-  /// Callback invoked when the user commits a date+time range selection.
-  /// 
-  /// Receives the full [startDateTime, endDateTime] pair.
-  final void Function(List<DateTime>)? onChanged;
+class ExampleForm extends StatefulWidget {
+  const ExampleForm({super.key});
 
-  /// Format pattern for the date part.
-  /// 
-  /// Uses strftime-style format codes (e.g., `%Y-%m-%d`).
-  /// Default: `%Y-%m-%d`.
-  final String datePattern;
+  @override
+  State<ExampleForm> createState() => _ExampleFormState();
+}
 
-  /// Format pattern for the time part.
-  /// 
-  /// Uses strftime-style format codes.
-  /// If null, defaults based on [use24HourFormat].
-  /// Default: `%H:%M` (24-hour) or `%I:%M %p` (12-hour).
-  final String? timePattern;
+class _ExampleFormState extends State<ExampleForm> {
+  DateTime? _start;
+  DateTime? _end;
 
-  /// Whether to use 24-hour time format.
-  /// 
-  /// If false (default), uses 12-hour format with AM/PM.
-  final bool use24HourFormat;
-
-  /// Separator string between date and time in the display.
-  /// 
-  /// Default: ` ` (space).
-  final String patternSeparator;
-
-  /// List of specific dates to disable.
-  /// 
-  /// Dates in this list are shown as unselectable in the calendar.
-  final List<DateTime> disabledDays;
-
-  // ... inherited from LayrzTextInput
+  @override
+  Widget build(BuildContext context) {
+    return LayrzDateTimeRangeInput(
+      labelText: 'Event window',
+      startValue: _start,
+      endValue: _end,
+      onChanged: (start, end) => setState(() {
+        _start = start;
+        _end = end;
+      }),
+    );
+  }
 }
 ```
 
-### Key Differences from the Contract
+## Migration from layrz_theme
 
-1. **Value representation**: A two-element `List<DateTime>` rather than a dedicated range type.
-   - Callers manage [startDateTime, endDateTime] tuple semantics.
-
-2. **Tabbed selection surface**: Calendar and time picker tabs, each allowing start/end refinement.
-
-3. **Composite formatting**: Date and time patterns with a separator, same as LayrzDateTimeInput.
-
-4. **Disabled dates**: Only specific dates via `disabledDays`.
-
----
-
-## Reference: layrz_theme ThemedDateTimeRangePicker API
-
-As of layrz_theme source, `ThemedDateTimeRangePicker` exposes:
-
-```dart
-class ThemedDateTimeRangePicker extends StatefulWidget {
-  final List<DateTime> value;
-  final void Function(List<DateTime>)? onChanged;
-
-  // Labels and placeholder
-  final String? labelText;
-  final Widget? label;
-  final String? placeholder;
-
-  // Prefix
-  final String? prefixText;
-  final IconData? prefixIcon;
-  final Widget? prefixWidget;
-  final VoidCallback? onPrefixTap;
-
-  // Custom child and styling (Material-specific, likely deprecated)
-  final Widget? customChild;
-  final Color hoverColor;
-  final Color focusColor;
-  final Color splashColor;
-  final Color highlightColor;
-  final BorderRadius borderRadius;
-
-  // Error and layout
-  final List<String> errors;
-  final bool hideDetails;
-  final EdgeInsets? padding;
-  final bool disabled;
-
-  // Date and time constraints
-  final List<DateTime> disabledDays;
-
-  // Formatting
-  final String datePattern; // strftime-style
-  final String? timePattern; // strftime-style
-  final bool use24HourFormat;
-  final String patternSeparator;
-
-  // Localisation
-  final Map<String, String> translations;
-  final bool overridesLayrzTranslations;
-
-  const ThemedDateTimeRangePicker({
-    required this.value,
-    // ... other parameters
-  });
-}
-```
-
-**Notes**:
-- `value` is required (defaults to empty list).
-- Combines date range and time range selection into one component.
-- Color parameters are Material-specific.
-
----
-
-## Dependencies and Blockers
-
-### Direct Dependencies
-
-1. **LayrzTextInput** (M3) — must ship first; LayrzDateTimeRangeInput composes it.
-2. **Calendar widget** (hand-rolled or SDK-based) — with range selection.
-3. **Time picker widget** (hand-rolled or SDK-based) — with range selection.
-4. **Tabbed interface** — to switch between date and time range pickers.
-5. **Dialog routing** — `showGeneralDialog` or equivalent.
-
-### Implicit Dependencies
-
-- **M1 spacing tokens** — padding and inner spacing.
-- **Tooltip component** (M2) — for help affordance.
-- **Material-free selection controls** — if LayrzTextInput has not resolved text selection.
-- **Localisation infrastructure** — for calendar UI labels, time format labels, and tab labels.
-
----
-
-## Open Questions
-
-1. **Value type**: Should `LayrzDateTimeRangeInput` use a dedicated `DateTimeRange` class, or keep `List<DateTime>`?
-
-2. **Localisation**: How are month names, "AM"/"PM" labels, and tab labels translated?
-
-3. **Tab labels**: Same as LayrzDateTimeInput—are they explicitly labeled ("Date", "Time")?
-
-4. **Range format template**: How is the full range displayed as a string?
-   - Option 1: `{startDate} {startTime} to {endDate} {endTime}`
-   - Option 2: `{startDate} {startTime} – {endDate} {endTime}`
-   - Option 3: Locale-specific formatting?
-
-5. **Start/end validation**: If user selects end date+time before start, what happens?
-
-6. **Reverse range selection**: Allow picking end first, then start?
-
-7. **Date range constraints**: Support `firstDay`/`lastDay` for the date part?
-
-8. **Time range constraints**: Restrict selectable times (e.g., only 9 AM to 5 PM)?
-
-9. **Minute granularity**: Only specific time intervals?
-
-10. **Disabled state**: Is `disabled` distinct from `readOnly`?
-
----
+- `ThemedDateTimeRangePicker` → `LayrzDateTimeRangeInput`.
+- The midnight default for an unset time part is gone — Save stays disabled until every part is
+  genuinely set.
+- Selection model changed to endpoint-adjust (see above).
+- `pattern` carries over unchanged.
 
 ## Related Documents
 
-- [Input Contract](Input-Contract) — shared contract for all Layrz*Input components
-- [LayrzDateTimeInput](LayrzDateTimeInput) — single date+time variant for comparison
-- [LayrzDateRangeInput](LayrzDateRangeInput) — date-only range variant
-- [LayrzTimeRangeInput](LayrzTimeRangeInput) — time-only range variant
-- [Component Catalog](Component-Catalog) — mapping of layrz_theme to layrz_ui components
-- [Design Tokens](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md) — M1 spacing and theme tokens
-- [Flutter 347 Audit](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/flutter-347-audit.md) — SDK dependency audit
-- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D5 (naming: Layrz*Input replaces L*Picker)
+- [Input Contract](Input-Contract)
+- [LayrzDateTimeInput](LayrzDateTimeInput) — the single-valued counterpart
+- [LayrzDateRangeInput](LayrzDateRangeInput)
+- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D75

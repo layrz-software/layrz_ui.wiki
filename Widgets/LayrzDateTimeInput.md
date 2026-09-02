@@ -1,217 +1,157 @@
 # LayrzDateTimeInput
 
-Picker-style input that collects a single date+time value via a tabbed dialog with calendar and time picker.
+A Material-free single-datetime input field. Combines a day grid and a time-fields panel inside
+one anchored panel, in either of two arrangements selected by `presentation`.
 
 ## Metadata
 
-- **Mirrors**: `ThemedDateTimePicker` from layrz_theme
-- **Phase**: M4 (Pickers)
-- **Domain**: Pickers
-- **Composes**: `LayrzTextInput` (read-only mode)
+- **Replaces**: `ThemedDateTimePicker` **and** `ThemedDateTimeSteppedPicker` from layrz_theme
+- **Milestone**: M4 (Pickers)
+- **Module**: `lib/src/pickers/`
+- **Composition**: `LayrzInputChrome` directly (see [D63](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d63-no-input-wraps-another-input--every-field-composes-layrzinputchrome-directly)) — **not** `LayrzTextInput`
 
 ---
 
-## Specification Status
+## `LayrzDateTimeInputPresentation` — DESIGN-51 Collapsed In
 
-**DERIVED from layrz_theme, NOT confirmed by the team.** This page synthesizes the current Themed API. Every detail here awaits review and sign-off. See [Input Contract](Input-Contract) for the shared contract all inputs conform to.
+There is no separate `LayrzDateTimeSteppedInput` class. DESIGN-51 (the old layrz_theme
+"stepped" picker — calendar first, then a separate time dialog) collapsed into DESIGN-49 as a
+`presentation` enum on this widget:
 
----
+- `LayrzDateTimeInputPresentation.tabbed` (default) — the date grid and time fields sit behind two
+  selectable tab headers inside the same panel. Only one half is visible at a time; switching tabs
+  never commits or closes the panel.
+- `LayrzDateTimeInputPresentation.stepped` — the date grid is shown first; selecting a date
+  advances to the time step within the same panel. A back affordance returns to the date step
+  without discarding the chosen date. There is no way to reach the time step before a date has
+  been picked.
 
-## Conformance
+Both values share the **identical commit model** (in-panel Cancel/Save) and fire `onChanged` at
+the same moment — on Save. What differs between them is purely *how the two parts are reached*,
+not what happens when they are.
 
-`LayrzDateTimeInput` conforms to the `Layrz*Input` contract defined in [Input Contract](Input-Contract):
+## Composition and Container
 
-- **Field identification**: `labelText` and `placeholder`
-- **Prefix/suffix**: Mutually exclusive icon/widget pairs with callbacks
-- **Help affordance**: `helpTitleText` and `helpContentText`
-- **Interactivity**: `onChanged`, `onSubmit`, `onTap` (opens dialog), `readOnly`
-- **Focus/lifecycle**: `focusNode`, `controller` (dispose pattern specified)
-- **Layout**: `padding` from M1 spacing tokens
-- **Value display**: Formatted date+time string and optional visual affordance
+Composes `LayrzInputChrome` directly, label/error text hoisted outside the chrome. Opens through
+`LayrzAnchoredPanel` at `>= 960px` or `LayrzBottomSheet` below that — no dialog variant, in either
+presentation.
 
----
+## Commit Model — In-Panel Save, Despite Being Single-Valued
 
-## Value Type and Selection Surface
+This is the widget most likely to be misread from its value type. `LayrzDateTimeInput` is
+single-valued *by type* — its value is one `DateTime?` — and yet it carries a Save button exactly
+like the range widgets. The reason: committing a `DateTime` requires the date part and the time
+part to both be genuinely set by the user, which is a two-part coordinated commit exactly like a
+range's two endpoints. The rule that decides Save-vs-commit-on-tap is **"one atomic value vs.
+multiple coordinated parts," not "single-valued vs. range."** A reader who infers the commit model
+from the value type alone gets this widget wrong.
 
-- **Value type**: `DateTime?` (nullable) — holds both date and time components
-- **Selection surface**: Tabbed dialog with two sheets:
-  1. Calendar picker (for date selection)
-  2. Time picker (for time selection)
-- **Display format**: Formatted date+time string, e.g., "2026-08-13 14:30" (customizable via `datePattern`, `timePattern`, and `patternSeparator`)
+Committing on the date tap (as `LayrzDateInput` does) would emit a datetime whose time half the
+user never chose, and in `stepped` presentation it would close the panel before the time step was
+even reached. `onChanged` fires only once, on Save, with both parts combined — never with a
+half-chosen datetime.
 
----
+**No midnight default.** The time part seeds from `value`'s own time when `value` is non-null.
+When `value` is `null`, the time part starts genuinely unset, never defaulted to `00:00` — the old
+layrz_theme midnight default was removed for the same reason the `LayrzTimeRangeInput` `9:00`–
+`17:00` default was removed: defaulting a value the user never chose defeats the purpose of the
+Save boundary.
 
-## Deltas from the Contract
+Each picker is visually self-consistent about its commit model from the first frame — a user never
+has to guess whether a tap already committed a value.
 
-### Specific Parameters
+## Parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `value` | `DateTime?` | The currently selected datetime. |
+| `onChanged` | `ValueChanged<DateTime>?` | Called with the combined date and time once the user presses Save. Never called with a value whose time half the user never touched. |
+| `presentation` | `LayrzDateTimeInputPresentation` | `tabbed` (default) or `stepped` — see above. |
+| `labelText` | `String?` | The label text displayed above the field. |
+| `hintText` | `String?` | Placeholder shown when empty. |
+| `isRequired` | `bool` | Whether the field is marked as required. |
+| `errors` | `List<String>` | Error messages displayed below the field. |
+| `hideDetails` | `bool` | Whether to hide the error/help detail block. |
+| `disabled` | `bool` | Whether the field is non-interactive. |
+| `firstDay` | `DateTime?` | Earliest selectable date, inclusive. |
+| `lastDay` | `DateTime?` | Latest selectable date, inclusive. |
+| `disabledDays` | `Set<DateTime>` | Individually disabled dates. |
+| `firstDayOfWeek` | `int` | Which weekday starts each week in the date grid. Defaults to `DateTime.monday`. |
+| `showWeekNumbers` | `bool` | Whether the date grid's ISO week-number gutter renders. |
+| `showSeconds` | `bool` | Whether the seconds field is shown. |
+| `use24HourFormat` | `bool` | Whether the hour field uses 24-hour form. Defaults to `true`. |
+| `pattern` | `String` | A `strftime`-style pattern used to format `value` for display. Defaults to `'%Y-%m-%d %H:%M'`. |
+| `formatter` | `String Function(DateTime)?` | A full-control override for formatting `value`. |
+| `controller` | `TextEditingController?` | The anchor field's text controller. |
+| `focusNode` | `FocusNode?` | The anchor field's focus node. |
+| `dense` | `bool` | Whether the field uses the dense density variant. |
+| `helpTitleText` | `String?` | Title text for the help affordance tooltip. |
+| `helpContentText` | `String?` | Content text for the help affordance tooltip. |
+
+## Formatting
+
+Formats through the house `strftime`-style formatter. Migration continuity: pattern strings carry
+over unchanged from `ThemedDateTimePicker`/`ThemedDateTimeSteppedPicker`.
+
+## Timezone Handling
+
+The committed value is built via `sameZoneDateTime`, threaded through `value` (or, when `value` is
+`null`, through whichever date the surface reports first), so a `TZDateTime` round-trips in its
+own zone.
+
+## Keyboard Navigation (WCAG 2.1.1 Level A)
+
+Date grid: same arrow/`Home`/`End`/`PageUp`/`PageDown`/`Enter`/`Space` contract as
+[LayrzDateInput](LayrzDateInput). Time fields: `Up`/`Down` step the value, `Left`/`Right` keep
+caret behavior, `Tab` moves between fields — and, in `tabbed` presentation, between the tab
+headers. This lands concurrently with this documentation pass (unit `U10`); the shipped handler is
+authoritative if it differs from this summary.
+
+## Validation vs. Selection
+
+Range bounds on the date part (`firstDay`/`lastDay`/`disabledDays`) are selection-surface concerns
+and are supported directly. Restricted time windows are not — that is a validation concern for the
+caller via `errors`.
+
+## Example
 
 ```dart
-// Design sketch — illustrative only
-class LayrzDateTimeInput extends LayrzTextInput {
-  /// The currently selected date+time, or null if no selection.
-  final DateTime? value;
+import 'package:layrz_ui/layrz_ui.dart';
 
-  /// Callback invoked when the user commits a date+time selection.
-  final void Function(DateTime)? onChanged;
+class ExampleForm extends StatefulWidget {
+  const ExampleForm({super.key});
 
-  /// Format pattern for the date part.
-  /// 
-  /// Uses strftime-style format codes (e.g., `%Y-%m-%d`).
-  /// Default: `%Y-%m-%d`.
-  final String datePattern;
+  @override
+  State<ExampleForm> createState() => _ExampleFormState();
+}
 
-  /// Format pattern for the time part.
-  /// 
-  /// Uses strftime-style format codes.
-  /// If null, defaults based on [use24HourFormat].
-  /// Default: `%H:%M` (24-hour) or `%I:%M %p` (12-hour).
-  final String? timePattern;
+class _ExampleFormState extends State<ExampleForm> {
+  DateTime? _value;
 
-  /// Whether to use 24-hour time format.
-  /// 
-  /// If false (default), uses 12-hour format with AM/PM.
-  final bool use24HourFormat;
-
-  /// Separator string between date and time in the display.
-  /// 
-  /// Default: ` ` (space).
-  /// Example: with default, displays as "2026-08-13 14:30".
-  final String patternSeparator;
-
-  /// List of specific dates to disable.
-  /// 
-  /// Dates in this list are shown as unselectable in the calendar.
-  final List<DateTime> disabledDays;
-
-  // ... inherited from LayrzTextInput
+  @override
+  Widget build(BuildContext context) {
+    return LayrzDateTimeInput(
+      labelText: 'Appointment',
+      value: _value,
+      presentation: LayrzDateTimeInputPresentation.stepped,
+      onChanged: (value) => setState(() => _value = value),
+    );
+  }
 }
 ```
 
-### Key Differences from the Contract
+## Migration from layrz_theme
 
-1. **Tabbed selection surface**: Rather than a single dialog, a two-tab interface:
-   - Tab 1: Calendar (date selection)
-   - Tab 2: Time picker (time selection)
-   - User can switch between tabs to refine their selection.
-
-2. **Composite formatting**: `datePattern`, `timePattern`, and `patternSeparator` allow independent formatting of each component.
-   - Display format: `{formatted_date}{separator}{formatted_time}`
-
-3. **Disabled dates**: Only specific dates via `disabledDays` (layrz_theme source does not expose `firstDay`/`lastDay`).
-
----
-
-## Reference: layrz_theme ThemedDateTimePicker API
-
-As of layrz_theme source, `ThemedDateTimePicker` exposes:
-
-```dart
-class ThemedDateTimePicker extends StatefulWidget {
-  final DateTime? value;
-  final void Function(DateTime)? onChanged;
-
-  // Labels and placeholder
-  final String? labelText;
-  final Widget? label;
-  final String? placeholder;
-
-  // Prefix
-  final String? prefixText;
-  final IconData? prefixIcon;
-  final Widget? prefixWidget;
-  final VoidCallback? onPrefixTap;
-
-  // Custom child and styling (Material-specific, likely deprecated)
-  final Widget? customChild;
-  final Color hoverColor;
-  final Color focusColor;
-  final Color splashColor;
-  final Color highlightColor;
-  final BorderRadius borderRadius;
-
-  // Error and layout
-  final List<String> errors;
-  final bool hideDetails;
-  final EdgeInsets? padding;
-  final bool disabled;
-
-  // Date and time constraints
-  final List<DateTime> disabledDays;
-
-  // Formatting
-  final String datePattern; // strftime-style
-  final String? timePattern; // strftime-style
-  final bool use24HourFormat;
-  final String patternSeparator;
-
-  // Localisation
-  final Map<String, String> translations;
-  final bool overridesLayrzTranslations;
-
-  const ThemedDateTimePicker({
-    // ... parameters
-  });
-}
-```
-
-**Notes**:
-- Combines date and time formatting into a single `DateTime` value.
-- Color parameters are Material-specific.
-- Translations include both calendar and time picker UI labels.
-
----
-
-## Dependencies and Blockers
-
-### Direct Dependencies
-
-1. **LayrzTextInput** (M3) — must ship first; LayrzDateTimeInput composes it.
-2. **Calendar widget** (hand-rolled or SDK-based) — for date selection.
-3. **Time picker widget** (hand-rolled or SDK-based) — for time selection.
-4. **Tabbed interface** — to switch between date and time pickers (or a sequential dialog).
-5. **Dialog routing** — `showGeneralDialog` or equivalent.
-
-### Implicit Dependencies
-
-- **M1 spacing tokens** — padding and inner spacing.
-- **Tooltip component** (M2) — for help affordance.
-- **Material-free selection controls** — if LayrzTextInput has not resolved text selection.
-- **Localisation infrastructure** — for calendar UI labels, time format labels, and tab labels.
-
----
-
-## Open Questions
-
-1. **Localisation**: How are month names, weekday headers, "AM"/"PM" labels, and tab labels ("Date", "Time") translated?
-
-2. **Tab labels**: Are tabs explicitly labeled, or implied by content?
-   - layrz_theme translations include `layrz.datetimePicker.date` and `layrz.datetimePicker.time` keys, suggesting explicit labels.
-
-3. **Pattern format**: Adopt strftime like layrz_theme, or use Dart's `DateFormat`?
-
-4. **Disabled dates and times**: Can certain time ranges (e.g., only 9 AM to 5 PM) be restricted?
-   - Currently only specific dates can be disabled.
-
-5. **Sequential vs. tabbed**: Is the dialog truly tabbed, or does it step sequentially?
-   - Compare with `LayrzDateTimeSteppedInput` (which is explicitly stepped).
-   - If both exist, what's the behavioral difference?
-
-6. **firstDay/lastDay support**: Should layrz_ui add range bounds for dates?
-
-7. **Minute granularity**: Only specific time intervals (e.g., every 5 minutes)?
-
-8. **Disabled state**: Is `disabled` distinct from `readOnly`?
-
----
+- `ThemedDateTimePicker` → `LayrzDateTimeInput` with `presentation: LayrzDateTimeInputPresentation.tabbed` (the default).
+- `ThemedDateTimeSteppedPicker` → `LayrzDateTimeInput` with `presentation: LayrzDateTimeInputPresentation.stepped`. There is no separate widget class for the stepped variant — see the collapse note above.
+- The midnight (`00:00`) default for an unset time part is gone — Save stays disabled until both
+  parts are genuinely set.
+- `pattern` carries over unchanged.
 
 ## Related Documents
 
-- [Input Contract](Input-Contract) — shared contract for all Layrz*Input components
-- [LayrzDateInput](LayrzDateInput) — date-only variant for comparison
-- [LayrzTimeInput](LayrzTimeInput) — time-only variant for comparison
-- [LayrzDateTimeSteppedInput](LayrzDateTimeSteppedInput) — stepped variant (calendar first, then time picker as separate dialog)
-- [LayrzDateTimeRangeInput](LayrzDateTimeRangeInput) — range variant
-- [Component Catalog](Component-Catalog) — mapping of layrz_theme to layrz_ui components
-- [Design Tokens](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md) — M1 spacing and theme tokens
-- [Flutter 347 Audit](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/flutter-347-audit.md) — SDK dependency audit
-- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D5 (naming: Layrz*Input replaces L*Picker)
+- [Input Contract](Input-Contract)
+- [LayrzDateInput](LayrzDateInput) — date-only variant
+- [LayrzTimeInput](LayrzTimeInput) — time-only variant
+- [LayrzDateTimeRangeInput](LayrzDateTimeRangeInput) — the range counterpart
+- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D75

@@ -1,220 +1,122 @@
 # LayrzMonthInput
 
-Picker-style input that collects a single month+year value via a month grid dialog.
+A Material-free month+year input field. Anchors a read-only text field and opens a 4×3 month grid
+with year navigation on tap.
 
 ## Metadata
 
-- **Mirrors**: `ThemedMonthPicker` from layrz_theme
-- **Phase**: M4 (Pickers)
-- **Domain**: Pickers
-- **Composes**: `LayrzTextInput` (read-only mode)
+- **Replaces**: `ThemedMonthPicker` from layrz_theme
+- **Milestone**: M4 (Pickers)
+- **Module**: `lib/src/pickers/`
+- **Composition**: `LayrzInputChrome` directly (see [D63](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d63-no-input-wraps-another-input--every-field-composes-layrzinputchrome-directly)) — **not** `LayrzTextInput`
 
 ---
 
-## Specification Status
+## Composition and Container
 
-**DERIVED from layrz_theme, NOT confirmed by the team.** This page synthesizes the current Themed API. Every detail here awaits review and sign-off. See [Input Contract](Input-Contract) for the shared contract all inputs conform to.
+Composes `LayrzInputChrome` directly, label/error text hoisted outside the chrome. Opens through
+`LayrzAnchoredPanel` at `>= 960px` or `LayrzBottomSheet` below that. **No dialog variant** —
+despite the old layrz_theme month picker (`ThemedMonthRangePicker`'s sibling single-month
+`ThemedMonthPicker`) having been a dialog, the dialog chrome (rounded panel, header) is read as
+"the grid and its container," not as "must be a dialog route."
 
----
+## Commit Model — Commit on Tap
 
-## Conformance
+One of the three commit-on-tap widgets in this family. `onChanged` fires the moment a month cell
+is tapped, and the panel/sheet closes on that same gesture — no Save footer. A single month is one
+atomic value with nothing else to coordinate.
 
-`LayrzMonthInput` conforms to the `Layrz*Input` contract defined in [Input Contract](Input-Contract):
+An involuntary close never commits; reopening always re-seeds the grid from the current `value`,
+not from a year the user had browsed to without selecting.
 
-- **Field identification**: `labelText` and `placeholder`
-- **Prefix/suffix**: Mutually exclusive icon/widget pairs with callbacks
-- **Help affordance**: `helpTitleText` and `helpContentText`
-- **Interactivity**: `onChanged`, `onSubmit`, `onTap` (opens month grid), `readOnly`
-- **Focus/lifecycle**: `focusNode`, `controller` (dispose pattern specified)
-- **Layout**: `padding` from M1 spacing tokens
-- **Value display**: Formatted month string and optional visual affordance
+## Parameters
 
----
+| Parameter | Type | Description |
+|---|---|---|
+| `value` | `LayrzMonth?` | The currently selected month. |
+| `onChanged` | `ValueChanged<LayrzMonth>?` | Called with the newly selected month on commit (tap). |
+| `labelText` | `String?` | The label text displayed above the field. |
+| `hintText` | `String?` | Placeholder shown when empty. |
+| `isRequired` | `bool` | Whether the field is marked as required. |
+| `errors` | `List<String>` | Error messages displayed below the field. |
+| `hideDetails` | `bool` | Whether to hide the error/help detail block. |
+| `disabled` | `bool` | Whether the field is non-interactive. |
+| `minimum` | `LayrzMonth?` | Earliest selectable month, inclusive. |
+| `maximum` | `LayrzMonth?` | Latest selectable month, inclusive. |
+| `disabledMonths` | `Set<LayrzMonth>` | Individually disabled months. |
+| `formatter` | `String Function(LayrzMonth)?` | A full-control override for formatting `value`. Defaults to `"<Full month name> <year>"` (`'%B %Y'`) when not supplied. |
+| `controller` | `TextEditingController?` | The anchor field's text controller. |
+| `focusNode` | `FocusNode?` | The anchor field's focus node. |
+| `dense` | `bool` | Whether the field uses the dense density variant. |
+| `helpTitleText` | `String?` | Title text for the help affordance tooltip. |
+| `helpContentText` | `String?` | Content text for the help affordance tooltip. |
 
-## Value Type and Selection Surface
+Note: `LayrzMonthInput` has no `pattern` parameter — only `formatter`. Its default display format
+(`'%B %Y'`, e.g. "September 2026") is fixed internally and resolved through the house `strftime`
+formatter, not a caller-tunable pattern string.
 
-- **Value type**: `ThemedMonth?` (nullable) — a Layrz-specific data class holding year and month
-- **Selection surface**: Month grid dialog with:
-  - A grid of 12 month buttons (rows/columns layout)
-  - Year navigation controls (previous year / next year buttons)
-  - Optional year selector (TBD)
-- **Display format**: Formatted month string, e.g., "August 2026" (format TBD)
+## The `LayrzMonth` Type
 
----
+`value` is a `LayrzMonth` — a pure `(year, month)` pair, unlike `DateTime`. It carries no day,
+hour, or timezone component, so a caller picking "September 2026" gets exactly that, with no
+incidental day-of-month value to accidentally rely on. Comparable via `compareTo` and the
+`<`/`<=`/`>`/`>=` operators.
 
-## Deltas from the Contract
+## Formatting
 
-### ThemedMonth Data Type
+Month names resolve through the house `strftime` formatter's `%B`/`%b` directives (localized via
+`LayrzUiL10n`), never a hardcoded English switch statement.
 
-In layrz_theme, `ThemedMonth` is a value class that pairs year and month:
+## Keyboard Navigation (WCAG 2.1.1 Level A)
+
+The month grid shares the day grid's keyboard seam: arrow keys move focus between cells,
+`PageUp`/`PageDown` change the displayed year, `Enter`/`Space` selects the focused month. This
+lands concurrently with this documentation pass (unit `U10`); the shipped handler is authoritative
+if it differs from this summary.
+
+## Validation vs. Selection
+
+`minimum`/`maximum`/`disabledMonths` are selection-surface concerns and are supported directly.
+Anything shaped like "is this already-chosen month valid" is a validation concern for the caller
+via `errors`.
+
+## Example
 
 ```dart
-// Illustrative — exact definition TBD for layrz_ui
-class ThemedMonth {
-  final int year;
-  final int month; // 1–12
-  
-  ThemedMonth({required this.year, required this.month});
+import 'package:layrz_ui/layrz_ui.dart';
+
+class ExampleForm extends StatefulWidget {
+  const ExampleForm({super.key});
+
+  @override
+  State<ExampleForm> createState() => _ExampleFormState();
+}
+
+class _ExampleFormState extends State<ExampleForm> {
+  LayrzMonth? _month;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayrzMonthInput(
+      labelText: 'Billing period',
+      value: _month,
+      onChanged: (value) => setState(() => _month = value),
+    );
+  }
 }
 ```
 
-### Specific Parameters
+## Migration from layrz_theme
 
-```dart
-// Design sketch — illustrative only
-class LayrzMonthInput extends LayrzTextInput {
-  /// The currently selected month, or null if no selection.
-  /// 
-  /// Holds a month+year pair.
-  final ThemedMonth? value;
-
-  /// Callback invoked when the user commits a month selection.
-  final void Function(ThemedMonth)? onChanged;
-
-  /// Minimum selectable month (inclusive).
-  /// 
-  /// If set, any month before this is disabled.
-  final ThemedMonth? minimum;
-
-  /// Maximum selectable month (inclusive).
-  /// 
-  /// If set, any month after this is disabled.
-  final ThemedMonth? maximum;
-
-  /// List of specific months to disable.
-  /// 
-  /// Each month in this list is shown as unselectable in the grid.
-  final List<ThemedMonth> disabledMonths;
-
-  // ... inherited from LayrzTextInput
-}
-```
-
-### Key Differences from the Contract
-
-1. **Custom value type**: `ThemedMonth` instead of a standard Dart type.
-   - Encodes year + month into a single value.
-   - layrz_ui must define or adopt this class; currently status unknown.
-
-2. **Month-level constraints**:
-   - `minimum` / `maximum` — month range bounds
-   - `disabledMonths` — specific months to disable
-   - No day-level granularity.
-
-3. **Grid-based UI**: Rather than a calendar, a 12-month grid with year navigation.
-   - Simpler than calendar, but less visual context for the current date.
-
----
-
-## Reference: layrz_theme ThemedMonthPicker API
-
-As of layrz_theme source, `ThemedMonthPicker` exposes:
-
-```dart
-class ThemedMonthPicker extends StatefulWidget {
-  final ThemedMonth? value;
-  final void Function(ThemedMonth)? onChanged;
-
-  // Labels and placeholder
-  final String? labelText;
-  final Widget? label;
-  final String? placeholder;
-
-  // Prefix
-  final String? prefixText;
-  final IconData? prefixIcon;
-  final Widget? prefixWidget;
-  final VoidCallback? onPrefixTap;
-
-  // Custom child and styling (Material-specific, likely deprecated)
-  final Widget? customChild;
-  final Color hoverColor;
-  final Color focusColor;
-  final Color splashColor;
-  final Color highlightColor;
-  final BorderRadius borderRadius;
-
-  // Error and layout
-  final List<String> errors;
-  final bool hideDetails;
-  final EdgeInsets? padding;
-  final bool disabled;
-
-  // Month constraints
-  final ThemedMonth? minimum;
-  final ThemedMonth? maximum;
-  final List<ThemedMonth> disabledMonths;
-
-  // Localisation
-  final Map<String, String> translations;
-  final bool overridesLayrzTranslations;
-
-  const ThemedMonthPicker({
-    // ... parameters
-  });
-}
-```
-
-**Notes**:
-- `ThemedMonth` is a layrz_theme-specific class; layrz_ui must determine whether to reuse or define its own.
-- No formatting parameter (unlike date/time inputs); month display format is implicit in the locale.
-- Color parameters are Material-specific.
-
----
-
-## Dependencies and Blockers
-
-### Direct Dependencies
-
-1. **LayrzTextInput** (M3) — must ship first; LayrzMonthInput composes it.
-2. **ThemedMonth class** — must be available in layrz_ui (or layrz_ui must define its own month class).
-3. **Month grid widget** (hand-rolled or SDK-based) — to display 12-month grid with navigation.
-4. **Dialog routing** — `showGeneralDialog` or equivalent.
-
-### Implicit Dependencies
-
-- **M1 spacing tokens** — padding and inner spacing.
-- **Tooltip component** (M2) — for help affordance.
-- **Material-free selection controls** — if LayrzTextInput has not resolved text selection.
-- **Localisation infrastructure** — for month names and "Previous year" / "Next year" button labels.
-
----
-
-## Open Questions
-
-1. **ThemedMonth class**: Should layrz_ui reuse `ThemedMonth` from layrz_theme, define its own, or use a simpler pair (int year, int month)?
-   - Reuse: maintains consistency but couples to layrz_theme.
-   - Define: independence but duplication.
-   - Simple pair: simpler but less type-safe.
-
-2. **Month display format**: How are months displayed in the grid?
-   - Full names ("January", "February", …)?
-   - Abbreviations ("Jan", "Feb", …)?
-   - Locale-dependent?
-
-3. **Localisation**: How are month names and navigation labels translated?
-   - layrz_theme has `layrz.monthPicker.*` translation keys.
-
-4. **Year selector**: How do users navigate years?
-   - Previous/next year buttons only?
-   - Direct year input field?
-   - Year picker dialog?
-
-5. **Range spanning multiple years**: How should `minimum` and `maximum` be visualized?
-   - Disable entire year if no months in that year are selectable?
-   - Disable only specific months?
-
-6. **Disabled state**: Is `disabled` distinct from `readOnly`?
-
-7. **Month format in display**: Same as LocalDateTime month display (e.g., "August 2026")?
-
----
+- `ThemedMonthPicker` → `LayrzMonthInput`.
+- Composition changed from a Material dialog to the anchored-panel/bottom-sheet container — no
+  dialog variant.
+- Value type changed from `DateTime` (with an incidental day component) to the day-free
+  `LayrzMonth`.
 
 ## Related Documents
 
-- [Input Contract](Input-Contract) — shared contract for all Layrz*Input components
-- [LayrzMonthRangeInput](LayrzMonthRangeInput) — range variant
-- [Component Catalog](Component-Catalog) — mapping of layrz_theme to layrz_ui components
-- [Design Tokens](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md) — M1 spacing and theme tokens
-- [Flutter 347 Audit](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/flutter-347-audit.md) — SDK dependency audit
-- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D5 (naming: Layrz*Input replaces L*Picker)
+- [Input Contract](Input-Contract)
+- [LayrzMonthRangeInput](LayrzMonthRangeInput) — the range counterpart, the only widget in this
+  family that allows non-consecutive selection
+- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D75
