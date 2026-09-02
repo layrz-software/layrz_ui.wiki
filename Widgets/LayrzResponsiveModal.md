@@ -43,10 +43,15 @@ class LayrzResponsiveModal {
     /// Whether the modal can be dismissed by any route other than an
     /// explicit action (barrier tap, Escape, the X icon on the dialog branch,
     /// drag-dismiss on the sheet branch, and the system/Android back gesture
-    /// on both). Forwarded to whichever branch is chosen — see "The
-    /// `canDismiss` Defaulting Asymmetry" below for the one detail that still
-    /// differs between the two branches when this is left `null`.
+    /// on both). `null` (the default) infers from `actions` — see "The
+    /// `canDismiss` Inference" below for the exact rule.
     bool? canDismiss,
+
+    /// Optional action row (typically `LayrzButton`s), pinned below `builder`'s
+    /// content on both branches. `null` or an empty list renders no row.
+    /// A non-empty list is also what `canDismiss`'s inference reads — see
+    /// "The `canDismiss` Inference" below.
+    List<Widget>? actions,
 
     /// Semantic label for screen readers, forwarded to whichever branch is
     /// chosen. Must be equivalent regardless of surface — see Accessibility.
@@ -70,7 +75,7 @@ Branch-specific parameters are grouped into `LayrzDialogConfig` (`maxWidth`, `ma
 
 This is deliberate, not incidental grouping: `snapSizes` is meaningless for a dialog (a dialog has no drag-to-resize), and `maxWidth`/`maxHeight` are meaningless for a sheet (a sheet is sized by viewport height fractions, not a fixed pixel box). A flattened superset would show every caller both branches' parameters regardless of which one applies to them, which is worse than two small config objects — a caller configuring the dialog branch is simply never shown `LayrzBottomSheetConfig.snapSizes` in the first place. Builder callbacks were also considered and rejected: a callback shape cannot carry a `///` doc comment per argument the way named fields on a config object can, which the codebase requires for every public parameter.
 
-Truly shared parameters — `builder`, `canDismiss`, `semanticLabel` — sit directly on `show<T>()` rather than being duplicated into both config objects. `canDismiss` is forwarded to both branches (see **The `canDismiss` Defaulting Asymmetry** below for the one place its behaviour still differs between them).
+Truly shared parameters — `builder`, `actions`, `canDismiss`, `semanticLabel` — sit directly on `show<T>()` rather than being duplicated into both config objects. `canDismiss` is forwarded to both branches, resolved from `actions` first (see **The `canDismiss` Inference** below).
 
 ---
 
@@ -135,24 +140,24 @@ There is a shipped precedent for the exact failure mode this avoids: version 0.0
 
 `isCompact` defaults to `context.isCompact` but can be overridden explicitly in either direction — pass `true` to force the sheet branch even on a wide viewport (a picker with a long option list may prefer the sheet's full-height scroll over a cramped dialog), or `false` to force the dialog branch even on a narrow one. The override is read once, at the same call-time moment as the default — it does not change the decide-once rule above.
 
-### The `canDismiss` Defaulting Asymmetry
+### The `canDismiss` Inference
 
-`canDismiss` is forwarded to **both** branches — this used to be dialog-branch-only, silently dropped on the sheet branch, so a caller passing `canDismiss: false` got a non-dismissible dialog on a wide viewport and a freely-dismissible sheet on a narrow one. That gap is closed: both branches now honor the same flag, so the resolved presentation no longer changes what `canDismiss` means for the caller.
+`canDismiss` is forwarded to **both** branches, and an unset (`null`) value **infers from `actions`**, mirroring [LayrzDialog.show](LayrzDialog)'s own rule exactly: dismissible (`true`) when `actions` is `null` or empty — nothing to answer with — not dismissible (`false`) when `actions` is a non-empty list, since a modal offering a decision should not be escapable by anything other than answering it. This resolved value is computed **once**, from this wrapper's own `actions`, before branching, and passed to both [LayrzDialog.show](LayrzDialog)'s `canDismiss` and [LayrzBottomSheet.show](LayrzBottomSheet)'s `canDismiss` (non-nullable there, so it receives the resolved `bool` directly). Passing `canDismiss` explicitly (`true` or `false`) always wins over the inference, on either branch — only the unset (`null`) case infers.
 
-**One detail still differs, in how an unset (`null`) `canDismiss` defaults on each branch — a consequence of the two branches' own signatures, not a leftover bug:**
+**This closes a real defect, not a hypothetical one.** Two earlier iterations of this API each failed to lock the modal in when `actions` were supplied:
 
-- [LayrzDialog.show](LayrzDialog)'s `canDismiss` is nullable (`bool?`). Passed straight through, `null` infers from `actions`: dismissible when no `actions` were supplied, not dismissible when they were.
-- [LayrzBottomSheet.show](LayrzBottomSheet)'s `canDismiss` is non-nullable (`bool`, default `true`) — the sheet has no `actions` slot to infer a conservative default from, so it has nothing to infer `false` against. `LayrzResponsiveModal` maps a `null` override to `true` on this branch (`canDismiss ?? true`), rather than passing `null` through (which the sheet's signature would not even accept) or defaulting to `false`.
+1. Before `actions` existed on `LayrzResponsiveModal.show` at all, a caller had no way to pass an action row through this wrapper in the first place.
+2. Once `actions` was added, the dialog branch still did not lock in: `actions` was composed into the dialog branch's `child` slot (see the pinned-actions example below) rather than forwarded to [LayrzDialog.show](LayrzDialog)'s own `actions` parameter — so that method always saw `actions: null` from this wrapper and inferred a freely-dismissible default regardless of what the caller actually passed to `LayrzResponsiveModal.show`. The sheet branch separately hardcoded `canDismiss ?? true`, with no inference from `actions` at all. A caller who supplied `actions` to "lock in" a decision-bearing modal instead got one dismissible by a stray barrier tap, Escape, or (on the sheet) a downward swipe — on **both** branches.
 
-Concretely: leaving `canDismiss` unset gives a dialog that infers its default from `actions`, and a sheet that is unconditionally dismissible by default — matching what calling `LayrzBottomSheet.show` directly would already give you, since this wrapper's default is chosen specifically to leave that method's own behaviour unchanged. Passing `canDismiss` explicitly (`true` or `false`) applies identically to both branches, with no asymmetry left to reason about.
+The fix computes the inference from this wrapper's own `actions` — not from what either branch happens to receive — and applies it uniformly. Every non-action dismissal route is covered on both branches: barrier tap, Escape, the system/Android back gesture on both, plus the dialog's X icon and the sheet's drag-to-dismiss. The sheet's single `canDismiss` flag already gated drag-to-dismiss before this fix (see [LayrzBottomSheet](LayrzBottomSheet)); what was missing was `LayrzResponsiveModal` ever passing it a `true`-inferring value in the first place.
 
 ### The Builder-vs-Slots Limitation
 
-`LayrzDialog` offers structured `title`/`content`/`actions` slots plus a `child` escape hatch, and `LayrzBottomSheet` now offers its own `actions` slot alongside `builder` (see [LayrzDialog](LayrzDialog) and [LayrzBottomSheet](LayrzBottomSheet)). `LayrzResponsiveModal` exposes none of that — only a single `builder`, with no `actions`/`title`/`content` parameter of its own on `show<T>()`.
+`LayrzDialog` offers structured `title`/`content`/`actions` slots plus a `child` escape hatch, and `LayrzBottomSheet` offers its own `actions` slot alongside `builder` (see [LayrzDialog](LayrzDialog) and [LayrzBottomSheet](LayrzBottomSheet)). `LayrzResponsiveModal.show` now has its own `actions` parameter (pinned below `builder`'s content on both branches — see **The `canDismiss` Inference** above for how it also feeds that flag's default), but still exposes no `title`/`content` parameter of its own — only `builder` and `actions`.
 
-**This is a deliberate API limitation, not an oversight.** The same `builder` result must serve both branches: it is passed as `LayrzDialog.show`'s `child` escape hatch on the dialog branch, and directly as `LayrzBottomSheet.show`'s `builder` on the sheet branch. Neither branch's `actions` (or, on the dialog side, `title`/`content`) is reachable through this wrapper — there is no way for one `builder` result to populate one branch's slots without the other branch simply not knowing what to do with them, and `LayrzResponsiveModal.show` does not accept or forward an `actions` list to either.
+**The `title`/`content` gap is a deliberate API limitation, not an oversight.** The same `builder` result must serve both branches: on the dialog branch it is composed into `LayrzDialog.show`'s `child` escape hatch (alongside `actions`, when supplied — see `_DialogBodyWithPinnedActions` in `responsive_modal.dart`), and passed directly as `LayrzBottomSheet.show`'s `builder` on the sheet branch. `LayrzDialog`'s structured `title`/`content` slots are not reachable through this wrapper — there is no way for one `builder` result to populate that slotted shape without the sheet branch, which has no equivalent slots, simply not knowing what to do with it.
 
-A caller who needs a structured `actions` row — on either branch — more than they need responsive presentation should call `LayrzDialog.show` or `LayrzBottomSheet.show` directly instead of going through this wrapper.
+A caller who needs `LayrzDialog`'s structured `title`/`content` slots specifically — rather than one freeform `builder` widget — should call `LayrzDialog.show` directly instead of going through this wrapper. `actions`, unlike `title`/`content`, is available on both this wrapper and both underlying branches.
 
 ### `LayrzModalPresentation` and its resolver
 

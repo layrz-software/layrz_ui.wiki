@@ -162,6 +162,41 @@ The default row chrome (`LayrzTreeRow`) and its decorative indent-guide lines
 per ancestor level; it carries no semantics of its own — indentation depth is separately
 communicated via each row's own `Semantics` label.
 
+## Row appearance and interaction states
+
+A row's fill is genuinely transparent at rest — it paints nothing at all, letting whatever
+container the caller places the tree in show through with no seam. Hover, press,
+selected/partially-selected, and the keyboard-active outline each still resolve a clearly visible
+color so no interaction feedback is lost by that transparency:
+
+| State | Fill |
+|---|---|
+| Resting | Transparent — no fill painted |
+| Hovered | `sf3` tint composed over the resting fill |
+| Pressed | `sf4` tint composed over the resting fill (stronger than hover) |
+| Selected / partially selected | Translucent `primary` tint (`primary.withValues(alpha: 0.12)`) |
+| Selected + hovered/pressed | The hover/press tint composes **on top of** the selected tint — a
+  selected row never loses its selected look just because it is also hovered or pressed |
+| Keyboard-active | A constant-width outline whose color changes (never the fill) — composes with
+  any of the states above rather than competing with them for the same visual slot |
+
+The selected tint deliberately reads `primary` directly with `withValues(alpha: ...)`, not a
+generated swatch shade like `primary.shade50` — `LayrzColorSwatch.fromColor` derives light shades by
+subtracting from the seed color's HSL lightness, which clamps to solid black for any sufficiently
+dark seed (the default `kPrimaryColor` included). Applying alpha to the seed color directly
+sidesteps that defect entirely.
+
+**The row never draws its own border or corner radius**, and has no parameter through which a
+caller's radius could reach it — any rounded frame around a tree (as in the showroom's own demo,
+which wraps `LayrzTreeView` in a bordered, rounded container) is entirely the caller's. Because a
+full-bleed fill would otherwise show its square corner past that frame's curve for whatever radius
+the caller happens to use, the row keeps its own fill horizontally inset from its outer bounds in
+every state — that inset alone guarantees the fill can never reach an enclosing container's edge,
+regardless of that container's radius, with no coordination needed between the two. A caller who
+also wants the tree's *scrolled content* clipped to its frame (so a row's outline or indent guide
+can never draw outside the frame's rounded corner during a fast scroll) still needs its own
+`ClipRRect` around `LayrzTreeView`/`LayrzSliverTreeView` — only the caller knows its own radius.
+
 ## Accessibility
 
 Each row's `Semantics` node states role, expansion state, depth ("Level 2 of 3"), and selection
@@ -171,10 +206,13 @@ would still imply `isFocusable`, which a non-active row should not claim.
 
 ## Design tokens used
 
-- **Spacing**: `sp1`–`sp2` (row padding), 20px per indent level (`kLayrzTreeIndentPerLevel`).
-- **Colors**: `primary` (selected background tint, checkbox fill/border when selected, active-row
-  outline), `sf1`/`sf2` (row background by hover state), `fg1`–`fg3` (row text, chevron, checkbox
-  border when unselected), `divider` (indent guide lines).
+- **Spacing**: `sp1` (row vertical padding and the row fill's own horizontal inset — see "Row
+  appearance and interaction states" above), `sp2` (row horizontal padding), 20px per indent level
+  (`kLayrzTreeIndentPerLevel`).
+- **Colors**: `primary` (selected/partially-selected background tint, checkbox fill/border when
+  selected, active-row outline), `sf3`/`sf4` (row background tint composed on top by hover/press),
+  `fg1`–`fg3` (row text, chevron, checkbox border when unselected), `divider` (indent guide lines).
+  The resting fill is transparent — no color token backs it.
 - **Motion**: `dHover` for the expand/collapse chevron rotation.
 
 ## Related documents

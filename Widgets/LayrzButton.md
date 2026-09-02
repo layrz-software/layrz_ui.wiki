@@ -1,6 +1,8 @@
 # LayrzButton
 
-A Material-free button component supporting twelve style variants, semantic color types, optional loading and cooldown states via controller, and six semantic factories.
+A Material-free button component supporting six style variants, semantic color types, optional loading and cooldown states via controller, and six semantic factories.
+
+> **Migration note (`LayrzButtonStyle` redesign):** the style enum was reduced from twelve variants to six. `elevated` → `filled` and `elevatedFab` → `filledFab` are **not** a plain rename — the elevation shadow was intentionally removed. `filled` / `filledFab` are now a **flat solid fill with no drop shadow in any state** (default, hover, press, disabled); the visual distinction between those states comes entirely from a colour lerp toward the content colour, not from elevation. If your code relied on the old drop shadow to separate a filled button from its surface, that separation no longer exists — reach for spacing, a divider, or a bordered surface instead. `outlinedTonal` / `outlinedTonalFab` were **removed**, not renamed: the old tonal styles had both a semi-transparent fill *and* an accent border. Their replacement, `text` / `textFab`, has **neither** by default — no fill, no border, no shadow, accent-coloured content only, gaining only a translucent tonal wash on hover/press. If your code passed `outlinedTonal`/`outlinedTonalFab` expecting a bordered, tonal-filled look at rest, switch to `outlined`/`outlinedFab` instead; use `text`/`textFab` only where the lowest-emphasis, chrome-free treatment is actually wanted.
 
 **Metadata**  
 Mirrors: `ThemedButton` (layrz_theme)  
@@ -19,7 +21,7 @@ Primitive: Hand-rolled (RawTooltip + FocusableActionDetector + MouseRegion + Ges
 
 - **Simple label only**: `labelText` (String) only. A `label` Widget parameter is explicitly **not supported**.
 - **Icon as first-class parameter**: Required for FAB variants; optional for regular button variants.
-- **Twelve style variants in six pairs**: each style has a standard and FAB variant.
+- **Six style variants in three pairs**: each style has a standard and FAB variant.
 - **Stateful affordances**: loading indicator and cooldown timer, both managed by an optional `LayrzButtonController`.
 - **Semantic factories**: six pre-configured buttons for common actions (save, cancel, info, show, edit, delete).
 - **Fixed sizing**: height, width, icon size, spacing, and font size are standardised and not caller-configurable.
@@ -89,7 +91,7 @@ class LayrzButton extends StatefulWidget {
 
   /// The visual style of the button.
   ///
-  /// Defaults to [LayrzButtonStyle.elevated].
+  /// Defaults to [LayrzButtonStyle.filled].
   final LayrzButtonStyle style;
 
   /// Text for a tooltip hint.
@@ -132,7 +134,7 @@ class LayrzButton extends StatefulWidget {
     this.controller,
     this.type = LayrzButtonType.custom,
     this.color,
-    this.style = LayrzButtonStyle.elevated,
+    this.style = LayrzButtonStyle.filled,
     this.hintText,
   });
 ```
@@ -176,9 +178,9 @@ All styles render in both regular (rectangular) and Fab (square, icon-only) form
 
 | Pair | Regular Style | FAB Style | Appearance |
 |---|---|---|---|
-| 1 | `.elevated` | `.elevatedFab` | Solid background with drop shadow (compact ramp) |
+| 1 | `.filled` | `.filledFab` | Solid background, flat — no drop shadow in any state |
 | 2 | `.outlined` | `.outlinedFab` | Transparent background with accent border, no shadow |
-| 3 | `.outlinedTonal` | `.outlinedTonalFab` | Semi-transparent background (tonal) with accent border, no shadow |
+| 3 | `.text` | `.textFab` | No fill, no border, no shadow at rest — accent-coloured content only, with a tonal wash on hover/press |
 
 ### FAB Rendering
 
@@ -204,7 +206,7 @@ factory LayrzButton.save({
   required String labelText,
   required VoidCallback onTap,
   bool isFab = false,
-  LayrzButtonStyle style = LayrzButtonStyle.elevated,
+  LayrzButtonStyle style = LayrzButtonStyle.filled,
   bool isDisabled = false,
   LayrzButtonController? controller,
   String? hintText,
@@ -216,7 +218,7 @@ All factories share the same parameter contract:
 - `labelText` (String, required) — the button label
 - `onTap` (VoidCallback, required) — callback when tapped
 - `isFab` (bool, default false) — when true, renders the icon-only square FAB variant; the factory automatically maps the given `style` to its Fab twin via the `asFab` getter
-- `style` (LayrzButtonStyle, default `elevated`) — the button's visual style. Only non-Fab values are accepted (asserted); the factory validates and maps to Fab if `isFab: true`. All six factories default to `elevated`.
+- `style` (LayrzButtonStyle, default `filled`) — the button's visual style. Only non-Fab values are accepted (asserted); the factory validates and maps to Fab if `isFab: true`. All six factories default to `filled`.
 - `isDisabled` (bool, default false) — disables the button
 - `controller` (LayrzButtonController?, optional) — optional busy-state controller
 - `hintText` (String?, optional) — tooltip hint text (Fab buttons only)
@@ -226,18 +228,18 @@ All factories share the same parameter contract:
 
 | Factory | Icon | Type | Default `style` | Semantic Meaning |
 |---|---|---|---|---|
-| `.save()` | `contentSaveOutline` | `success` | `elevated` | Positive action confirming intent |
-| `.cancel()` | `closeCircleOutline` | `danger` | `elevated` | Secondary action reverting state |
-| `.info()` | `informationOutline` | `info` | `elevated` | Informational action |
-| `.show()` | `eyeOutline` | `info` | `elevated` | Display or reveal action |
-| `.edit()` | `pencilOutline` | `warning` | `elevated` | Modification action |
-| `.delete()` | `trashCanOutline` | `danger` | `elevated` | Destructive action requiring intent |
+| `.save()` | `contentSaveOutline` | `success` | `filled` | Positive action confirming intent |
+| `.cancel()` | `closeCircleOutline` | `danger` | `filled` | Secondary action reverting state |
+| `.info()` | `informationOutline` | `info` | `filled` | Informational action |
+| `.show()` | `eyeOutline` | `info` | `filled` | Display or reveal action |
+| `.edit()` | `pencilOutline` | `warning` | `filled` | Modification action |
+| `.delete()` | `trashCanOutline` | `danger` | `filled` | Destructive action requiring intent |
 
 #### `style` Default Rationale
 
-All six factories default to `elevated`, reflecting typical placement on plain surfaces where shadow depth helps buttons stand out. This uniform default simplifies the API — callers use the factories as-is for the most common case (plain surfaces).
+All six factories default to `filled`, reflecting typical placement on plain surfaces where a solid accent fill helps buttons stand out. This uniform default simplifies the API — callers use the factories as-is for the most common case (plain surfaces). `filled` carries no drop shadow, so this emphasis comes from colour alone, not elevation.
 
-For quieter button appearance, callers explicitly pass `style: LayrzButtonStyle.outlined`. This is particularly common for secondary actions like `.cancel()` or destructive actions like `.delete()`, where callers may want to de-emphasize the button in low-risk contexts. Pass `style: LayrzButtonStyle.outlined` when nesting buttons inside elevated containers (cards, dialogs) where shadow-depth emphasis would be redundant.
+For quieter button appearance, callers explicitly pass `style: LayrzButtonStyle.outlined`. This is particularly common for secondary actions like `.cancel()` or destructive actions like `.delete()`, where callers may want to de-emphasize the button in low-risk contexts. For the lowest-emphasis treatment — no fill, no border, no shadow at rest — pass `style: LayrzButtonStyle.text`.
 
 ---
 
@@ -337,7 +339,7 @@ The button implements four mutually exclusive interaction states with a shared f
 | **Default** | Idle, no interaction | Base rung of fill ladder |
 | **Hovered / Focused** | Pointer over or keyboard focus | One step up the ladder |
 | **Pressed** | Pointer/finger held down | Top of the ladder |
-| **Disabled** | Non-interactive (disabled, loading, cooldown, or anti-flash held) | Greyed, all shadows cleared |
+| **Disabled** | Non-interactive (disabled, loading, cooldown, or anti-flash held) | Greyed; no style paints a shadow in any state, disabled included |
 
 Keyboard focus renders as the hover state (WCAG 2.4.7 Focus Visible, AA).
 
@@ -358,14 +360,15 @@ Each style starts on a different rung and climbs the same ladder as interaction 
 | Style | Default | Hovered / Focused | Pressed |
 |---|---|---|---|
 | `outlined` / `outlinedFab` | transparent + border | tonal + border | solid + border |
-| `outlinedTonal` / `outlinedTonalFab` | tonal + border | tonal (stronger) + border | solid + border |
-| `elevated` / `elevatedFab` | solid + shadow | solid + larger shadow | solid (no shadow) |
+| `text` / `textFab` | transparent, no border | tonal, no border | tonal (stronger), no border |
+| `filled` / `filledFab` | solid | solid (darker hover tint) | solid (darker pressed tint) |
 
 #### Invariants
 
 - **Border color** is identical across all states for outlined styles
 - **Border width** is constant across all states
-- **Geometry** (height, width, padding) is byte-identical across all states — only color, shadow, and opacity change
+- **Shadow** — no style paints a drop shadow, in any state. `filled` was elevated in a prior design; the elevation shadow was intentionally removed, not merely renamed. Its hover/pressed distinction is colour-only: the background lerps toward the content colour as interaction increases.
+- **Geometry** (height, width, padding) is byte-identical across all states — only color and opacity change
 - **Cursor** is `SystemMouseCursors.click` (pointer) when enabled, `SystemMouseCursors.basic` (not-allowed) when disabled
 
 ---
@@ -379,7 +382,7 @@ LayrzButton is built entirely without Material or Cupertino imports, using only 
 3. **FocusableActionDetector** — focus handling and keyboard navigation
 4. **MouseRegion** — cursor and hover detection
 5. **GestureDetector** — tap and gesture handling
-6. **AnimatedContainer** — smooth state transitions (colour, shadow, opacity, border)
+6. **AnimatedContainer** — smooth state transitions (colour, opacity, border); `boxShadow` is always empty, so no elevation ever animates
 
 ### RawTooltip Caveat
 
@@ -403,7 +406,7 @@ The button uses `RawTooltip` to display tooltips. `RawTooltip` requires an `Over
 ```dart
 LayrzButton(
   labelText: 'Save',
-  style: LayrzButtonStyle.elevated,
+  style: LayrzButtonStyle.filled,
   type: LayrzButtonType.custom,
   color: Colors.blue,
   onTap: () => _save(),
@@ -416,7 +419,7 @@ LayrzButton(
 LayrzButton(
   labelText: 'Add Item',
   icon: MdiIcons.plus,
-  style: LayrzButtonStyle.elevatedFab,
+  style: LayrzButtonStyle.filledFab,
   type: LayrzButtonType.success,
   onTap: () => _addItem(),
 )
@@ -429,7 +432,7 @@ LayrzButton.save(
   labelText: 'Save',
   onTap: () => _save(),
   isFab: isCompactLayout,
-  style: LayrzButtonStyle.elevated, // Default; omit for the same effect
+  style: LayrzButtonStyle.filled, // Default; omit for the same effect
 )
 ```
 
@@ -439,7 +442,17 @@ LayrzButton.save(
 LayrzButton.delete(
   labelText: 'Delete',
   onTap: () => _delete(),
-  style: LayrzButtonStyle.elevated, // Elevate destructive button inside a card
+  style: LayrzButtonStyle.filled, // Emphasize destructive button inside a card
+)
+```
+
+### Lowest-Emphasis Style (`text`)
+
+```dart
+LayrzButton(
+  labelText: 'Dismiss',
+  style: LayrzButtonStyle.text,
+  onTap: () => _dismiss(),
 )
 ```
 
@@ -480,7 +493,7 @@ final controller = LayrzButtonController();
 
 LayrzButton(
   labelText: 'Send',
-  style: LayrzButtonStyle.elevated,
+  style: LayrzButtonStyle.filled,
   type: LayrzButtonType.info,
   controller: controller,
   onTap: () => _send(),

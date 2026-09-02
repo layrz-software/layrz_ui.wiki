@@ -1,6 +1,6 @@
 # LayrzChip
 
-A static, visual-only compact label widget with optional leading icon and delete affordance.
+A static, visual-only compact label widget with an optional delete affordance.
 
 **Metadata**  
 Mirrors: `ThemedChip` (layrz_theme)  
@@ -40,7 +40,6 @@ Chips are commonly used for:
 ```dart
 const LayrzChip({
   required String labelText,
-  IconData? leadingIcon,
   VoidCallback? onDelete,
   LayrzChipStyle style = LayrzChipStyle.filled,
   LayrzChipType type = LayrzChipType.custom,
@@ -49,8 +48,9 @@ const LayrzChip({
 })
 ```
 
+> **Removed:** the `leadingIcon` parameter was removed (breaking change). The chip stays tag-sized — its height, padding, and font size were not changed to compensate.
+
 - **`labelText`** (String, required) — The text label displayed in the chip.
-- **`leadingIcon`** (IconData?, default null) — Optional icon displayed before the label (from flutter_material_design_icons).
 - **`onDelete`** (VoidCallback?, default null) — Callback invoked when the delete icon is tapped. When null, no delete icon is rendered.
 - **`style`** (LayrzChipStyle, default `filled`) — Visual style of the chip.
 - **`type`** (LayrzChipType, default `custom`) — Semantic type determining the accent color. When `type == custom`, the `color` parameter is honored.
@@ -62,7 +62,7 @@ const LayrzChip({
 double computeWidth(BuildContext context)
 ```
 
-Returns the intrinsic width of the chip in logical pixels, including padding, icon space, and label width. Used by `LayrzChipGroup` in compact mode to determine when to show the `+N` overflow indicator.
+Returns the intrinsic width of the chip in logical pixels, including padding, delete-icon space (when present), and label width. Used by `LayrzChipGroup` in compact mode to determine when to show the `+N` overflow indicator.
 
 ---
 
@@ -131,16 +131,6 @@ When `type` is one of the semantic types (info, success, warning, danger, contex
 ```dart
 LayrzChip(
   labelText: 'Flutter',
-)
-```
-
-### Chip with Leading Icon
-
-```dart
-LayrzChip(
-  labelText: 'Success',
-  leadingIcon: MdiIcons.checkboxOutline,
-  type: LayrzChipType.success,
 )
 ```
 
