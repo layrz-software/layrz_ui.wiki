@@ -14,7 +14,12 @@ A Material-free start/end time-range input field, built from two coordinated tim
 ## Composition and Container
 
 Composes `LayrzInputChrome` directly, label/error text hoisted outside the chrome. Opens through
-`LayrzAnchoredPanel` at `>= 960px` or `LayrzBottomSheet` below that — no dialog variant.
+[`LayrzEndDrawer`](LayrzEndDrawer) at `>= 960px` or `LayrzBottomSheet` below that — no dialog
+variant.
+
+**Container history (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)):**
+before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop instead of
+`LayrzEndDrawer`; Cancel/Save were already in-panel before this move and are unchanged by it.
 
 ## Commit Model — In-Panel Cancel/Save
 
@@ -24,12 +29,17 @@ coordinated parts" rule: a start time and an end time are two coordinated parts,
 that puts range widgets on Save applies here even though there is no grid tap to defer. `onChanged`
 fires exactly once, on Save, with both `start` and `end`.
 
-**No silent default.** The old layrz_theme picker defaulted an untouched range to `9:00`–`17:00`.
-That default was removed: Save stays disabled until the user has genuinely set both the start and
-end time themselves. A time part the user never touched is never committed on their behalf.
+**Midnight is a valid value; Save is always reachable.** An unset `startValue`/`endValue` seeds its
+cluster to midnight (`00:00`) rather than leaving it blank, and there is no gate on Save requiring
+the user to have edited either cluster first — this reverses D75's original "no silent default,
+Save disabled until touched" ruling for this widget (superseded by
+[D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)).
+Saving without touching either cluster commits `00:00`–`00:00` as a genuine, intentional value, the
+same way the old layrz_theme picker's `9:00`–`17:00` default worked, just with a different default
+pair.
 
-An involuntary close discards the in-panel draft; reopening starts clean from `startValue`/
-`endValue`.
+An involuntary close (Escape, a barrier tap) discards the in-panel draft; reopening starts clean
+from `startValue`/`endValue`.
 
 ## Time Entry — Fields Only
 
@@ -113,13 +123,14 @@ class _ExampleFormState extends State<ExampleForm> {
 ## Migration from layrz_theme
 
 - `ThemedTimeRangePicker` → `LayrzTimeRangeInput`.
-- The `9:00`–`17:00` default value is gone — Save stays disabled until both times are genuinely
-  set by the user.
+- The `9:00`–`17:00` default is gone; an untouched range now defaults to `00:00`–`00:00` and is
+  saveable as-is (see the Commit Model section above).
 - The old clock/dial UI is gone entirely — text fields only.
 - `pattern` carries over unchanged.
 
 ## Related Documents
 
 - [Input Contract](Input-Contract)
+- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
 - [LayrzTimeInput](LayrzTimeInput) — the single-time counterpart
-- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D75
+- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D75, D76

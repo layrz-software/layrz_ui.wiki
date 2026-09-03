@@ -15,8 +15,12 @@ day-grid range-selection surface on tap.
 ## Composition and Container
 
 Composes `LayrzInputChrome` directly. The label and error text are hoisted outside the chrome so
-the chrome's own box stays the anchor's rect that the panel anchors to. Opens through
-`LayrzAnchoredPanel` at `>= 960px` or `LayrzBottomSheet` below that — no dialog variant.
+the chrome's own box stays the anchor's rect. Opens through [`LayrzEndDrawer`](LayrzEndDrawer) at
+`>= 960px` or `LayrzBottomSheet` below that — no dialog variant.
+
+**Container history (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)):**
+before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop instead of
+`LayrzEndDrawer`; Cancel/Save were already in-panel before this move and are unchanged by it.
 
 ## Commit Model — In-Panel Cancel/Save
 
@@ -51,6 +55,14 @@ All of this feedback — locked-interior styling and the rejection reaction — 
 cursor only, never a geometry change (D15). `LayrzDateRangeInput` is contiguous-only; it does not
 support the non-consecutive (arbitrary) selection that `LayrzMonthRangeInput` alone offers in this
 family.
+
+**Visuals: a flat, continuous bar, not per-cell circles.** A completed range renders as one
+unbroken `primary`-colored bar behind the row, rounded only at the range's true start/end and
+square where the range continues into an adjacent week — endpoints included, so the start and end
+days are not visually distinguished from an interior day once the range is complete. This was an
+explicit ruling (*"instead of adding the circles, just let's do the row, the circle looks
+weird"*), flagged as a usability trade-off but implemented as asked. Day numerals switch to the
+primary color's contrasting foreground so they stay legible against the solid fill.
 
 ## Parameters
 
@@ -149,5 +161,6 @@ class _ExampleFormState extends State<ExampleForm> {
 ## Related Documents
 
 - [Input Contract](Input-Contract)
+- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
 - [LayrzDateInput](LayrzDateInput) — the single-date counterpart
-- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D74, D75
+- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D74, D75, D76

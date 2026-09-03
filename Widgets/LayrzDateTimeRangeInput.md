@@ -1,7 +1,7 @@
 # LayrzDateTimeRangeInput
 
 A Material-free start/end datetime-range input field. Combines a day grid and two time-fields
-clusters inside one anchored panel.
+clusters inside one end-drawer/bottom-sheet surface.
 
 ## Metadata
 
@@ -15,23 +15,33 @@ clusters inside one anchored panel.
 ## Composition and Container
 
 Composes `LayrzInputChrome` directly, label/error text hoisted outside the chrome. Opens through
-`LayrzAnchoredPanel` at `>= 960px` or `LayrzBottomSheet` below that. **No dialog variant** — the
-maintainer ruled this for uniformity across the whole range-widget batch even though this is the
-most complex widget in the family; every range widget shares the same container.
+[`LayrzEndDrawer`](LayrzEndDrawer) at `>= 960px` or `LayrzBottomSheet` below that. **No dialog
+variant** — the maintainer ruled this for uniformity across the whole range-widget batch even
+though this is the most complex widget in the family; every range widget shares the same
+container.
 
-## Commit Model — In-Panel Cancel/Save
+**Container history (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)):**
+before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop instead of
+`LayrzEndDrawer`; Cancel/Clear/Save were already in-panel before this move and are unchanged by it.
+
+## Commit Model — In-Panel Cancel/Clear/Save
 
 `LayrzDateTimeRangeInput` coordinates four parts — start date, start time, end date, end time —
 inside a single Save. `onChanged` fires exactly once, on Save, with both complete `DateTime`
-endpoints. Never called with a value whose time half the user never touched.
+endpoints. Clear resets the in-progress date range back to empty (available once a selection
+exists); Cancel discards the whole draft and closes without reporting anything.
 
-**No midnight default.** Each endpoint's time part seeds from `startValue`/`endValue`'s own time
-when that value is non-null; when it is `null`, the corresponding time part starts genuinely
-unset, never defaulted to `00:00` — the same reasoning as `LayrzDateTimeInput`'s removed midnight
-default.
+**Midnight is a valid, committable value.** Each endpoint's time part seeds from
+`startValue`/`endValue`'s own time when that value is non-null; when it is `null`, the
+corresponding time part seeds to midnight (`00:00`) rather than staying unset. Save's enablement
+follows the **date range's completeness alone**
+(`LayrzDateTimeRangeSurfaceState.canSave => _draft.isComplete`) — it never checks whether either
+endpoint's time was independently touched. This reverses D75's original "no midnight default, Save
+disabled until every part is genuinely set" ruling, superseded by
+[D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values).
 
-An involuntary close discards the in-panel draft; reopening starts clean from `startValue`/
-`endValue`.
+An involuntary close (Escape, a barrier tap) discards the in-panel draft; reopening starts clean
+from `startValue`/`endValue`.
 
 ## Range Selection
 
@@ -39,6 +49,10 @@ The date grid inside this widget uses the same endpoint-adjust contiguous-range 
 [LayrzDateRangeInput](LayrzDateRangeInput): empty → anchor → complete-with-auto-swap →
 re-tapping an endpoint adjusts that edge → interior tap visibly rejected → outside tap extends the
 nearer endpoint. All feedback is colour/opacity/cursor only (D15). This widget is contiguous-only.
+
+Visually, a completed date range renders identically to `LayrzDateRangeInput`'s own grid: a flat,
+continuous `primary`-colored bar behind the row, rounded only at the true start/end, with no
+per-cell circle marking either endpoint.
 
 ## Parameters
 
@@ -124,14 +138,16 @@ class _ExampleFormState extends State<ExampleForm> {
 ## Migration from layrz_theme
 
 - `ThemedDateTimeRangePicker` → `LayrzDateTimeRangeInput`.
-- The midnight default for an unset time part is gone — Save stays disabled until every part is
-  genuinely set.
+- An unset time part now seeds to midnight (`00:00`) and Save is gated on date-range completeness
+  alone — see the Commit Model section above. This reverses the D75-era "Save disabled until every
+  part is genuinely set" behavior.
 - Selection model changed to endpoint-adjust (see above).
 - `pattern` carries over unchanged.
 
 ## Related Documents
 
 - [Input Contract](Input-Contract)
+- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
 - [LayrzDateTimeInput](LayrzDateTimeInput) — the single-valued counterpart
 - [LayrzDateRangeInput](LayrzDateRangeInput)
-- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D75
+- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D75, D76

@@ -32,6 +32,7 @@
 ### Navigation
 - [LayrzAnchoredPanel](LayrzAnchoredPanel)
 - [LayrzBottomSheet](LayrzBottomSheet)
+- [LayrzEndDrawer](LayrzEndDrawer)
 - [LayrzDialog](LayrzDialog)
 - [LayrzDropdownMenu](LayrzDropdownMenu)
 - [LayrzResponsiveModal](LayrzResponsiveModal)

@@ -5,28 +5,42 @@ Single-value selection field with searchable dropdown list surface.
 > **Specification Status**: `LayrzSelectInput` has **shipped** and is implemented at
 > `lib/src/inputs/src/select/select_input.dart` (+ `select_input_surface.dart`). The sections
 > below marked **Shipped behavior** describe the actual, current implementation and were
-> corrected as part of DESIGN-40 (dropdown height rule), DESIGN-144 (focus node wiring), and the
-> **BREAKING** field-as-searcher redesign below.
+> corrected as part of DESIGN-40 (dropdown height rule), DESIGN-144 (focus node wiring), DESIGN-98
+> (container change to `LayrzEndDrawer`), and the **BREAKING** field-as-searcher redesign below.
 >
 > Everything below that, starting at "Deltas from the Input Contract", is the **original
 > pre-implementation design sketch** carried over from the `layrz_theme` migration plan. It
 > predates the actual implementation and **does not match the shipped API** in several places
-> (for example: the shipped surface is `LayrzAnchoredPanel` on desktop / `LayrzBottomSheet` on
+> (for example: the shipped surface is [`LayrzEndDrawer`](LayrzEndDrawer) on desktop / `LayrzBottomSheet` on
 > mobile, not `RawDialog`; there is no `dialogConstraints`, `itemExtent`, `overrideHeightDialog`,
 > `autoclose`, `autoSelectFirst`, or `returnNullOnClose`; `LayrzSelectItem<T>` now has only
 > `value`, `child`, and `searchableStrings` — see the item-reduction section below — no `label`,
 > `icon`, `leading`, `onTap`, or `isRemoved`). Reconciling the rest of this legacy sketch with the
 > shipped widget is out of scope for DESIGN-40/144 and is left for a dedicated documentation pass.
 
+## Shipped behavior: container (DESIGN-98)
+
+**Desktop opens [`LayrzEndDrawer`](LayrzEndDrawer), not `LayrzAnchoredPanel`.** Before DESIGN-98,
+the desktop surface opened through `LayrzAnchoredPanel` with `coverAnchor: true` and
+`widthPolicy: matchAnchor` (the "elevated field" illusion, DESIGN-145) — the panel appeared exactly
+on top of the closed field, same position and width. DESIGN-98 moved the desktop path onto the
+drawer instead. **No `actions` row**: unlike the eight date/time pickers, picking an item is itself
+the decision — there is no separate value to compose across multiple fields before committing, so
+a Save button below the list would be pure friction. `actions: null` also means the drawer's own
+`canDismiss` inference stays dismissable (nothing pinned to lose), so no override is needed here
+the way every Save-carrying picker needs one.
+
 ## Shipped behavior: selection surface height (DESIGN-40)
 
 The desktop selection surface follows one rule: **`height = min(content, 300.0)`, scroll past
-300**. This is enforced exactly once, via `maxHeight: 300.0` passed to the `LayrzAnchoredPanel`
-that anchors the surface below (or above) the field:
+300**. Originally enforced via `maxHeight: 300.0` passed to the `LayrzAnchoredPanel` that anchored
+the surface; since DESIGN-98's move to `LayrzEndDrawer` (which offers no height cap or scroll view
+of its own for its `builder` content), the same 300px cap is re-applied via a `ConstrainedBox` plus
+its own `SingleChildScrollView` wrapped around the surface at the `_openDesktopDrawer` call site:
 
 - If the filtered item list plus the search field fit in fewer than 300 logical pixels, the
-  panel **shrinks to content** — it is never padded out to a fixed height.
-- If content exceeds 300 logical pixels, the panel **clamps to exactly 300 and scrolls**.
+  surface **shrinks to content** — it is never padded out to a fixed height.
+- If content exceeds 300 logical pixels, the surface **clamps to exactly 300 and scrolls**.
 
 The surface itself (`LayrzSelectInputSurface`) applies **no height cap of its own** — a second,
 disagreeing cap inside the surface was the original defect (a fixed `SizedBox(height: 300)`
@@ -42,10 +56,11 @@ inside `LayrzBottomSheet`, whose own scrollable is the single scroll owner for t
 `LayrzSelectInput.focusNode` (optional; an internal node is created and disposed when omitted)
 is attached to the focus tree on both platforms:
 
-- **Desktop**: the field's anchor content is wrapped in `Focus(focusNode: ...)`, and the same
-  node is passed as `LayrzAnchoredPanel.childFocusNode` so focus returns to the field when the
-  panel closes.
-- **Mobile (compact)**: the field's anchor content is likewise wrapped in `Focus(focusNode: ...)`.
+- **Desktop and mobile alike**: the field's anchor content is wrapped in `Focus(focusNode: ...)`.
+  Before DESIGN-98's move to `LayrzEndDrawer`, the desktop path additionally forwarded the same
+  node as `LayrzAnchoredPanel.childFocusNode` so focus returned to the field when the panel
+  closed — the drawer is a pushed [`Navigator`] route rather than an anchored overlay, so that
+  hand-off is no longer needed; popping the route already returns focus the normal way.
 
 A caller-supplied `FocusNode` is therefore genuinely usable — calling `.requestFocus()` on it
 results in `.hasFocus == true` — on both platforms.
@@ -175,7 +190,7 @@ handles.
 | **Mirror** | `ThemedSelectInput<T>` |
 | **Phase** | M3 Inputs |
 | **Domain** | Inputs |
-| **SDK Primitive** | Composes `LayrzInputChrome` + `LayrzEditableField` directly, with `LayrzAnchoredPanel` (desktop) / `LayrzBottomSheet` (mobile) for the selection surface |
+| **SDK Primitive** | Composes `LayrzInputChrome` + `LayrzEditableField` directly, with [`LayrzEndDrawer`](LayrzEndDrawer) (desktop) / `LayrzBottomSheet` (mobile) for the selection surface |
 
 ## Conformance
 
@@ -382,5 +397,10 @@ self-displays from internal state on both `enableSearch` values, the dropdown ch
 external sibling, and `LayrzInputChrome.readOnly` is now always `false`) and DESIGN-40 / DESIGN-144's
 selection surface height rule and focus node wiring remain as previously corrected; the remaining
 pre-implementation sections are unchanged and still need a full documentation pass). **2026-08-26
-(v0.0.13)**: documented that the error footer is never gated on `labelText` being non-null.  
-**Related documents**: [`Input Contract`](Input-Contract), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md)
+(v0.0.13)**: documented that the error footer is never gated on `labelText` being non-null.
+**2026-09-02 (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values))**:
+desktop moved from `LayrzAnchoredPanel` to `LayrzEndDrawer` (no `actions` row — picking an item is
+still the decision); the DESIGN-40 height cap is now re-applied at the `LayrzEndDrawer` call site
+via `ConstrainedBox`+`SingleChildScrollView` rather than `LayrzAnchoredPanel.maxHeight`; the
+DESIGN-144 focus node no longer needs an anchored-panel `childFocusNode` hand-off.  
+**Related documents**: [`Input Contract`](Input-Contract), [`LayrzEndDrawer`](LayrzEndDrawer), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Decisions`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D76

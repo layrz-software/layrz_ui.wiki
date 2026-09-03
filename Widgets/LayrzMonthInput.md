@@ -15,26 +15,35 @@ with year navigation on tap.
 ## Composition and Container
 
 Composes `LayrzInputChrome` directly, label/error text hoisted outside the chrome. Opens through
-`LayrzAnchoredPanel` at `>= 960px` or `LayrzBottomSheet` below that. **No dialog variant** —
-despite the old layrz_theme month picker (`ThemedMonthRangePicker`'s sibling single-month
-`ThemedMonthPicker`) having been a dialog, the dialog chrome (rounded panel, header) is read as
-"the grid and its container," not as "must be a dialog route."
+[`LayrzEndDrawer`](LayrzEndDrawer) at `>= 960px` or `LayrzBottomSheet` below that. **No dialog
+variant** — despite the old layrz_theme month picker (`ThemedMonthRangePicker`'s sibling
+single-month `ThemedMonthPicker`) having been a dialog, the dialog chrome (rounded panel, header)
+is read as "the grid and its container," not as "must be a dialog route."
 
-## Commit Model — Commit on Tap
+**Container history (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)):**
+before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop instead of
+`LayrzEndDrawer`.
 
-One of the three commit-on-tap widgets in this family. `onChanged` fires the moment a month cell
-is tapped, and the panel/sheet closes on that same gesture — no Save footer. A single month is one
-atomic value with nothing else to coordinate.
+## Commit Model — Cancel/Save (no longer commit-on-tap)
 
-An involuntary close never commits; reopening always re-seeds the grid from the current `value`,
-not from a year the user had browsed to without selecting.
+`LayrzMonthInput` used to be one of three widgets in this family that committed immediately on
+tap, with no Save step at all (D75). **DESIGN-98 retired that**
+([D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)):
+tapping a month cell now only updates the drawer's in-progress draft; `onChanged` fires exactly
+once, when the user presses Save, with the drafted month. Cancel discards the draft. There is
+**no Clear action** — a single month has nothing to reset to empty independently of Cancel, so the
+`actions` row is Cancel/Save only.
+
+Escape and a barrier tap both behave like Cancel — they discard the draft and close without
+reporting anything. Reopening always re-seeds the grid from the current `value`, not from a year
+the user had browsed to without selecting.
 
 ## Parameters
 
 | Parameter | Type | Description |
 |---|---|---|
 | `value` | `LayrzMonth?` | The currently selected month. |
-| `onChanged` | `ValueChanged<LayrzMonth>?` | Called with the newly selected month on commit (tap). |
+| `onChanged` | `ValueChanged<LayrzMonth>?` | Called with the drafted month once the user presses Save. |
 | `labelText` | `String?` | The label text displayed above the field. |
 | `hintText` | `String?` | Placeholder shown when empty. |
 | `isRequired` | `bool` | Whether the field is marked as required. |
@@ -109,7 +118,7 @@ class _ExampleFormState extends State<ExampleForm> {
 ## Migration from layrz_theme
 
 - `ThemedMonthPicker` → `LayrzMonthInput`.
-- Composition changed from a Material dialog to the anchored-panel/bottom-sheet container — no
+- Composition changed from a Material dialog to the end-drawer/bottom-sheet container — no
   dialog variant.
 - Value type changed from `DateTime` (with an incidental day component) to the day-free
   `LayrzMonth`.
@@ -117,6 +126,7 @@ class _ExampleFormState extends State<ExampleForm> {
 ## Related Documents
 
 - [Input Contract](Input-Contract)
+- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
 - [LayrzMonthRangeInput](LayrzMonthRangeInput) — the range counterpart, the only widget in this
   family that allows non-consecutive selection
-- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D75
+- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D75, D76

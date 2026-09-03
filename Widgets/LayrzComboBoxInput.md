@@ -9,44 +9,61 @@ Autocomplete text field with searchable dropdown options.
 > Everything below that, starting at "Metadata", is the **original pre-implementation design
 > sketch** carried over from the `layrz_theme` migration plan. It predates the actual
 > implementation and **does not match the shipped API** in several places (for example: the
-> shipped overlay mechanism is `LayrzAnchoredPanel`, not `RawAutocomplete`; there is no
-> `position`/`LComboboxPosition` parameter — desktop always covers the field via
-> `coverAnchor: true`; `maxOptionsToDisplay`/`maxChoicesToDisplay` do not exist — see the
-> "Dropdown height" section below). Reconciling the rest of this legacy sketch with the shipped
-> widget is out of scope for this unit and is left for a dedicated documentation pass.
+> shipped overlay mechanism is [`LayrzEndDrawer`](LayrzEndDrawer) (desktop) / `LayrzBottomSheet`
+> (mobile), not `RawAutocomplete`; there is no `position`/`LComboboxPosition` parameter;
+> `maxOptionsToDisplay`/`maxChoicesToDisplay` do not exist — see the "Dropdown height" section
+> below). Reconciling the rest of this legacy sketch with the shipped widget is out of scope for
+> this unit and is left for a dedicated documentation pass.
 
-## Shipped behavior: one field, reparented into the panel
+## Shipped behavior: independent surface, not a reparented field (DESIGN-98)
 
-**`LayrzComboBoxInput` is rebuilt on `LayrzAnchoredPanel`** (desktop, `>= 960px`) and covers its
-anchor exactly the way `LayrzSelectInput` does (`coverAnchor: true`, `widthPolicy: matchAnchor`) —
-the "elevated field" illusion (DESIGN-145): the opened panel appears exactly on top of the closed
-field, same position and width, rather than beside it. Below `960px` it opens a bottom sheet
-instead. The former hand-rolled `RawMenuAnchor` overlay, its own layout delegate, and its own
-background/shadow painting are gone.
+**Desktop opens [`LayrzEndDrawer`](LayrzEndDrawer), not `LayrzAnchoredPanel` (BREAKING vs. the
+pre-DESIGN-98 shape).** Before DESIGN-98, the desktop path was rebuilt on `LayrzAnchoredPanel`
+with `coverAnchor: true` and `widthPolicy: matchAnchor` — the "elevated field" illusion
+(DESIGN-145) that made the opened panel appear exactly on top of the closed field. That container
+had one further trick: the closed field and the panel's first row shared the exact same
+`TextEditingController`/`FocusNode` instances, reparented into the panel via a stable `GlobalKey`
+when it opened, so typing continued uninterrupted with no character loss or caret jump.
 
-**The panel's first row IS the live text input — not a second search field.** The closed field and
-the panel's first row share the exact same `TextEditingController` and `FocusNode` instances; when
-the panel opens, that one live `LayrzEditableField` element is reparented from the closed anchor's
-slot into the panel's first row within the same frame, rather than being unmounted and rebuilt.
-Typing continues into the panel with no character loss and no caret jump. The panel row draws no
-border of its own — the border that reads as the field's own comes from `LayrzAnchoredPanel`'s
-`border` parameter (`LayrzAnchoredPanelBorder`), painted around the panel's outer decorated box,
-colored `primary` (or `danger` when `errors` is non-empty), matching `LayrzSelectInput`.
+**That reparenting trick is retired.** It depended on `RawMenuAnchor` building the anchor and the
+overlay in one pass; a route pushed via `Navigator.push` (what both `LayrzEndDrawer` and
+`LayrzBottomSheet` are) has no equivalent shared pass to reparent across. Both bands now open a
+wholly independent surface (`BottomSheetContent`) with its own, separate search field — exactly
+like the mobile bottom sheet already did before DESIGN-98. **This is a real, user-visible behavior
+change on desktop**: the drawer opens with an empty search field rather than continuing whatever
+text and caret position the closed field already had.
 
-**There is no "Use `"…"`" confirmation row (BREAKING).** An earlier version of the open panel
-rendered a confirmation row above the suggestions that had to be tapped (or reached via
-arrow-down) to commit typed text as the value. It is gone: the typed text is already the value,
-reported live through `onChanged` as the user types, and the options below are suggestions, not a
-required choice. `allowFreeForm` keeps its existing meaning otherwise. Keyboard navigation shifted
-accordingly — arrow-down now lands on the first suggestion instead of on the removed confirmation
-row.
+**A bold custom-value row, restored (indicated by weight, not text).** When the typed search text
+matches no existing option exactly (case-insensitively), it renders as the surface's first row, in
+`FontWeight.w600` — no "custom ..." label, prefix, or icon; weight alone is the indicator, per the
+maintainer's explicit ruling reversing an earlier design ("now we need it back, not exactly with
+'custom ...', well... using bold as indicator"). Tapping it commits the exact typed text (the
+user's own casing). It is omitted entirely when the search text is empty or exactly matches an
+existing option.
+
+**Keyboard navigation, rebuilt for the new surface.** A bare option list has no keyboard affordance
+of its own the way the retired `RawMenuAnchor`-hosted panel did, so this was rebuilt from scratch:
+arrow-up/down move a highlight across the navigable rows (the custom-value row, when present,
+counts as row 0 and is highlighted first by default; the filtered options follow it), and Enter
+commits whichever row is highlighted.
+
+**There is still no "Use `"…"`" confirmation row.** An earlier, pre-DESIGN-98 version of the open
+panel briefly rendered a confirmation row above the suggestions that had to be tapped (or reached
+via arrow-down) to commit typed text as the value; it was removed even before DESIGN-98 and has not
+returned. The typed text is already the value, reported live through `onChanged` as the user types
+in the closed field, and the options in the surface are suggestions, not a required choice.
+`allowFreeForm` keeps its existing meaning.
 
 **Label and error text render outside the anchor.** Both used to render inside the widget handed to
-`LayrzAnchoredPanel` as its anchor, which grew the anchor's rect upward by the label's own height —
-so the panel opened covering the label instead of the field beneath it. They now compose around the
-anchor instead (mirroring `LayrzSelectInput._appendExtras`), so the panel aligns to the field. The
-error footer is not gated on `labelText` being non-null: a field with errors and no label still
-renders its error text.
+the (now-retired) `LayrzAnchoredPanel` as its anchor, which grew the anchor's rect upward by the
+label's own height. They compose around the anchor instead (mirroring
+`LayrzSelectInput._appendExtras`), so the drawer/sheet aligns to the field, not the label above it.
+The error footer is not gated on `labelText` being non-null: a field with errors and no label still
+renders its error text. Inside the drawer, the picker's name renders as the drawer's own visible
+`title` slot (DESIGN-98) instead of `BottomSheetContent`'s inline heading — passing both would read
+as a duplicate title stacked over a caption, so the inline heading is suppressed there
+(`showInlineTitle: false`) and kept only for the mobile bottom sheet, which has no title slot of
+its own.
 
 ## Metadata
 
@@ -55,18 +72,17 @@ renders its error text.
 | **Mirror** | `ThemedTextInput` with `enableCombobox: true` |
 | **Phase** | M3 Inputs |
 | **Domain** | Inputs |
-| **SDK Primitive** | `RawAutocomplete` (SDK: autocomplete.dart) + `EditableText` with custom `TextSelectionControls` |
+| **SDK Primitive** | Composes `LayrzInputChrome` + the shared editable field primitive directly (D63) — **not** `RawAutocomplete` — with [`LayrzEndDrawer`](LayrzEndDrawer) (desktop) / `LayrzBottomSheet` (mobile) for the suggestion surface |
 
 ## Conformance Status
 
-> **Architectural question**: LayrzComboBoxInput differs fundamentally from picker-style inputs and even from plain LayrzTextInput. It composes an EDITABLE text field (not read-only like pickers) combined with a dropdown overlay showing filtered options. This is distinct from:
-> - **LayrzTextInput**: Static text editing, no autocomplete
-> - **LayrzSelectInput**: Read-only field opening a modal with single selection
-> - **LayrzTextAreaInput**: Multiline editable text, no autocomplete
->
-> Should LayrzComboBoxInput:
-> - Inherit the Input Contract's standard API (label, prefix, suffix, help, etc.)?
-> - Or is it a separate implementation pattern?
+**Resolved by shipped code**: `LayrzComboBoxInput` composes `LayrzInputChrome` and the shared
+editable field primitive directly (D63) — the same primitive `LayrzSelectInput` and
+`LayrzNumberInput` use — and inherits the Input Contract's full standard API (label, prefix,
+suffix, help, focus management, padding, validation error display). It remains an editable field
+with a suggestion surface, distinct from `LayrzSelectInput` (always read-only) and
+`LayrzTextAreaInput` (no autocomplete), but that distinction is in interaction pattern only, not in
+whether it conforms to the shared chrome contract.
 
 ## Value Type and Interaction
 
@@ -146,14 +162,15 @@ enum LComboboxPosition {
 }
 ```
 
-### Dropdown height: fixed, not caller-configurable
+### Dropdown height: not caller-configurable
 
-There is no `maxOptionsToDisplay` (or any other height-related) parameter. The
-desktop overlay's option list is capped at a fixed 300 logical pixels and scrolls
-past that — the same rule applied to `LayrzSelectInput`'s and `LayrzDurationInput`'s
-overlays. A caller that needs the panel taller or shorter than 300px cannot ask for
-it; this is a deliberate capability trade against a parameter that previously
-produced an incorrect panel height for any value other than its own default.
+There is no `maxOptionsToDisplay` (or any other height-related) parameter. Unlike
+`LayrzSelectInput` (which re-applies an explicit 300px `ConstrainedBox` cap around its surface at
+the `LayrzEndDrawer` call site), `LayrzComboBoxInput`'s surface applies no height cap of its own —
+[`LayrzEndDrawer`](LayrzEndDrawer)/`LayrzBottomSheet` each already scroll their own content, and
+combobox option counts are expected to stay small. A caller cannot ask for a taller or shorter
+surface; this is a deliberate capability trade against a parameter that previously produced an
+incorrect panel height for any value other than its own default.
 
 ### Selection callbacks: `onChanged` tracks text, `onSubmit` tracks commits
 
@@ -333,10 +350,13 @@ class LayrzComboBoxInput {
 
 ---
 
-**Last updated**: 2026-08-26 (v0.0.13 — documented the shipped implementation: `LayrzAnchoredPanel`
-with `coverAnchor: true`, the panel's first row as the same live field reparented from the closed
-anchor, removal of the `Use "…"` confirmation row (BREAKING), and label/error text hoisted outside
-the anchor; ff72bec on 2026-08-25 previously documented the removal of `maxOptionsToDisplay` and
-the fixed 300px overlay height, which stands unchanged; the remaining pre-implementation sections
-are unchanged and still need a full documentation pass)  
-**Related documents**: [`Input Contract`](Input-Contract), [`Flutter 347 Audit`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/flutter-347-audit.md), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md)
+**Last updated**: 2026-09-02 (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values) —
+desktop moved from `LayrzAnchoredPanel` to `LayrzEndDrawer`; the live-field-reparenting trick is
+retired in favor of an independent surface on both platforms; the surface gained a bold
+custom-value row and rebuilt keyboard navigation; the fixed 300px overlay height cap no longer
+applies (the drawer/sheet scroll unconstrained); corrected the Metadata section's stale
+`RawAutocomplete` SDK Primitive claim to `LayrzInputChrome` + the shared editable field primitive,
+per D63). **2026-08-26 (v0.0.13)**: documented removal of the `Use "…"` confirmation row (BREAKING)
+and label/error text hoisted outside the anchor; the remaining pre-implementation sections are
+unchanged and still need a full documentation pass.  
+**Related documents**: [`Input Contract`](Input-Contract), [`LayrzEndDrawer`](LayrzEndDrawer), [`Flutter 347 Audit`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/flutter-347-audit.md), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Decisions`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D76

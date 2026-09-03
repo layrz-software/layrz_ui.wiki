@@ -1,7 +1,7 @@
 # LayrzDateTimeInput
 
-A Material-free single-datetime input field. Combines a day grid and a time-fields panel inside
-one anchored panel, in either of two arrangements selected by `presentation`.
+A Material-free single-datetime input field. Combines a day grid and a time-fields panel, stacked
+together in one scroll, inside a single end-drawer/bottom-sheet surface.
 
 ## Metadata
 
@@ -12,29 +12,38 @@ one anchored panel, in either of two arrangements selected by `presentation`.
 
 ---
 
-## `LayrzDateTimeInputPresentation` — DESIGN-51 Collapsed In
+## `LayrzDateTimeInputPresentation` — Deprecated and Fully Inert (DESIGN-98)
 
-There is no separate `LayrzDateTimeSteppedInput` class. DESIGN-51 (the old layrz_theme
-"stepped" picker — calendar first, then a separate time dialog) collapsed into DESIGN-49 as a
-`presentation` enum on this widget:
+**There is no separate `LayrzDateTimeSteppedInput` class**, and as of DESIGN-98 the `presentation`
+parameter itself no longer changes anything. `LayrzDateTimeInputPresentation` is marked
+`@Deprecated` and accepted-but-ignored by `LayrzDateTimeSurface`; passing either value compiles
+but has no visible effect.
 
-- `LayrzDateTimeInputPresentation.tabbed` (default) — the date grid and time fields sit behind two
-  selectable tab headers inside the same panel. Only one half is visible at a time; switching tabs
-  never commits or closes the panel.
-- `LayrzDateTimeInputPresentation.stepped` — the date grid is shown first; selecting a date
-  advances to the time step within the same panel. A back affordance returns to the date step
-  without discarding the chosen date. There is no way to reach the time step before a date has
-  been picked.
+Historically (DESIGN-51 collapsed into DESIGN-49, then superseded by DESIGN-98):
 
-Both values share the **identical commit model** (in-panel Cancel/Save) and fire `onChanged` at
-the same moment — on Save. What differs between them is purely *how the two parts are reached*,
-not what happens when they are.
+- `LayrzDateTimeInputPresentation.tabbed` (default) — the date grid and time fields sat behind two
+  selectable tab headers inside the same panel.
+- `LayrzDateTimeInputPresentation.stepped` — the date grid was shown first; selecting a date
+  advanced to a separate time step.
+
+Both arrangements existed because the old `LayrzAnchoredPanel` container was too cramped to show
+the date grid and the time fields at once. [`LayrzEndDrawer`](LayrzEndDrawer)'s extra vertical room
+removed that constraint entirely: `LayrzDateTimeSurface` now always renders both parts stacked, in
+that fixed order, in one scroll — there is no remaining tab strip or step sequence to select
+between. The enum is kept, not removed, purely so an existing caller passing `presentation:`
+explicitly does not hit a breaking removal with no migration signal.
 
 ## Composition and Container
 
 Composes `LayrzInputChrome` directly, label/error text hoisted outside the chrome. Opens through
-`LayrzAnchoredPanel` at `>= 960px` or `LayrzBottomSheet` below that — no dialog variant, in either
-presentation.
+[`LayrzEndDrawer`](LayrzEndDrawer) at `>= 960px` or `LayrzBottomSheet` below that — no dialog
+variant.
+
+**Container history (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)):**
+before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop instead of
+`LayrzEndDrawer`; Cancel/Save were already in-panel before this move and are unchanged by it. The
+drawer's extra vertical room is what let the `tabbed`/`stepped` split above collapse into a single
+always-both-parts-visible layout.
 
 ## Commit Model — In-Panel Save, Despite Being Single-Valued
 
@@ -46,16 +55,20 @@ range's two endpoints. The rule that decides Save-vs-commit-on-tap is **"one ato
 multiple coordinated parts," not "single-valued vs. range."** A reader who infers the commit model
 from the value type alone gets this widget wrong.
 
-Committing on the date tap (as `LayrzDateInput` does) would emit a datetime whose time half the
-user never chose, and in `stepped` presentation it would close the panel before the time step was
-even reached. `onChanged` fires only once, on Save, with both parts combined — never with a
-half-chosen datetime.
+Committing on the date tap (as `LayrzDateInput` does) would close the drawer before the user ever
+reached the time fields. `onChanged` fires only once, on Save, with both parts combined — never
+before the date part is set (see the midnight note below for what "both parts" now actually
+requires).
 
-**No midnight default.** The time part seeds from `value`'s own time when `value` is non-null.
-When `value` is `null`, the time part starts genuinely unset, never defaulted to `00:00` — the old
-layrz_theme midnight default was removed for the same reason the `LayrzTimeRangeInput` `9:00`–
-`17:00` default was removed: defaulting a value the user never chose defeats the purpose of the
-Save boundary.
+**Midnight is a valid, committable value.** The time part seeds from `value`'s own time when
+`value` is non-null; when `value` is `null`, the time part seeds to midnight (`00:00`) rather than
+staying unset. Save's enablement follows the **date** part alone
+(`LayrzDateTimeSurfaceState.canSave => _date != null`) — it never checks whether the time was
+independently touched. This reverses D75's original "no midnight default, Save disabled until both
+parts are genuinely set" ruling, superseded by
+[D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values):
+picking a date and pressing Save without ever touching the time fields commits that date at
+midnight, which is a genuine, intentional value, not a placeholder for "unset."
 
 Each picker is visually self-consistent about its commit model from the first frame — a user never
 has to guess whether a tap already committed a value.
@@ -65,8 +78,8 @@ has to guess whether a tap already committed a value.
 | Parameter | Type | Description |
 |---|---|---|
 | `value` | `DateTime?` | The currently selected datetime. |
-| `onChanged` | `ValueChanged<DateTime>?` | Called with the combined date and time once the user presses Save. Never called with a value whose time half the user never touched. |
-| `presentation` | `LayrzDateTimeInputPresentation` | `tabbed` (default) or `stepped` — see above. |
+| `onChanged` | `ValueChanged<DateTime>?` | Called with the combined date and time once the user presses Save. Never called before the date part is set; the time part may be the seeded midnight default if the user never touched it. |
+| `presentation` | `LayrzDateTimeInputPresentation` | **Deprecated, fully inert (DESIGN-98).** Accepted for migration continuity only — see the section above. |
 | `labelText` | `String?` | The label text displayed above the field. |
 | `hintText` | `String?` | Placeholder shown when empty. |
 | `isRequired` | `bool` | Whether the field is marked as required. |
@@ -103,9 +116,11 @@ own zone.
 
 Date grid: same arrow/`Home`/`End`/`PageUp`/`PageDown`/`Enter`/`Space` contract as
 [LayrzDateInput](LayrzDateInput). Time fields: `Up`/`Down` step the value, `Left`/`Right` keep
-caret behavior, `Tab` moves between fields — and, in `tabbed` presentation, between the tab
-headers. This lands concurrently with this documentation pass (unit `U10`); the shipped handler is
-authoritative if it differs from this summary.
+caret behavior, `Tab` moves between fields in source order (date grid, then hour, minute, optional
+second, meridiem) since both parts render stacked in one scroll — see the `presentation` section
+above for why there are no tab headers to navigate between any longer. This lands concurrently with
+this documentation pass (unit `U10`); the shipped handler is authoritative if it differs from this
+summary.
 
 ## Validation vs. Selection
 
@@ -133,7 +148,6 @@ class _ExampleFormState extends State<ExampleForm> {
     return LayrzDateTimeInput(
       labelText: 'Appointment',
       value: _value,
-      presentation: LayrzDateTimeInputPresentation.stepped,
       onChanged: (value) => setState(() => _value = value),
     );
   }
@@ -142,16 +156,19 @@ class _ExampleFormState extends State<ExampleForm> {
 
 ## Migration from layrz_theme
 
-- `ThemedDateTimePicker` → `LayrzDateTimeInput` with `presentation: LayrzDateTimeInputPresentation.tabbed` (the default).
-- `ThemedDateTimeSteppedPicker` → `LayrzDateTimeInput` with `presentation: LayrzDateTimeInputPresentation.stepped`. There is no separate widget class for the stepped variant — see the collapse note above.
-- The midnight (`00:00`) default for an unset time part is gone — Save stays disabled until both
-  parts are genuinely set.
+- `ThemedDateTimePicker`/`ThemedDateTimeSteppedPicker` → `LayrzDateTimeInput`. `presentation` still
+  accepts either enum value but is fully inert (DESIGN-98) — there is no separate widget class for
+  the stepped variant, and no remaining tabbed/stepped layout distinction either.
+- The time part now seeds to midnight (`00:00`) when unset, and Save is gated on the date part
+  alone — see the Commit Model section above. This reverses the D75-era "Save disabled until both
+  parts are genuinely set" behavior.
 - `pattern` carries over unchanged.
 
 ## Related Documents
 
 - [Input Contract](Input-Contract)
+- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
 - [LayrzDateInput](LayrzDateInput) — date-only variant
 - [LayrzTimeInput](LayrzTimeInput) — time-only variant
 - [LayrzDateTimeRangeInput](LayrzDateTimeRangeInput) — the range counterpart
-- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D75
+- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D75, D76

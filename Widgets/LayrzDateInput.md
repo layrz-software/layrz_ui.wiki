@@ -21,31 +21,38 @@ selection surface anchors to that rect, not to the label above it.
 
 The selection surface (`LayrzDateSurface`) opens through:
 
-- `LayrzAnchoredPanel` at viewports `>= 960px`
+- [`LayrzEndDrawer`](LayrzEndDrawer) at viewports `>= 960px`
 - `LayrzBottomSheet` below `960px` (`context.isCompact`)
 
 There is **no dialog variant** — every picker in this family uses the same adaptive
-anchored-panel/bottom-sheet container.
+end-drawer/bottom-sheet container.
 
-## Commit Model — Commit on Tap
+**Container history (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)):**
+before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop instead of
+`LayrzEndDrawer`. The maintainer's own instruction — *"All of the date related inputs ... must use
+the LayrzEndDrawer with actions"* — moved every date/time picker onto the drawer, which is also
+what made Cancel/Save (below) possible in the first place: an anchored panel had nowhere to pin a
+persistent action row.
 
-`LayrzDateInput` is one of the three widgets in this batch that commit immediately: `onChanged`
-fires the moment a day cell is tapped, and the panel/sheet closes on that same gesture. There is
-no Save button and no in-panel draft state. This works for `LayrzDateInput` because a single date
-is one atomic value with nothing else to coordinate — contrast this with `LayrzDateTimeInput`,
-which is also single-valued by type but still requires a Save step because it must coordinate a
-date part and a time part together (see that page's own commit-model section).
+## Commit Model — Cancel/Save (no longer commit-on-tap)
 
-Closing the panel involuntarily (tap-outside, Escape) never commits a value — it simply closes.
-Reopening always shows the calendar seeded from the current `value`, not from wherever the user
-last browsed to.
+`LayrzDateInput` used to be one of three widgets in this family that committed immediately on tap,
+with no Save step at all (D75). **DESIGN-98 retired that** ([D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)):
+tapping a day cell now only updates the drawer's in-progress draft; `onChanged` fires exactly once,
+when the user presses Save, with the drafted date. Cancel discards the draft and closes without
+reporting anything. There is **no Clear action** — a single date has nothing to reset to empty
+independently of Cancel, so the `actions` row is Cancel/Save only.
+
+Escape and a barrier tap (tapping outside the drawer) both behave exactly like Cancel — they
+discard the draft and close, never committing a value. Reopening always re-seeds the drawer from
+the current `value`, not from wherever the user last browsed to or drafted without saving.
 
 ## Parameters
 
 | Parameter | Type | Description |
 |---|---|---|
 | `value` | `DateTime?` | The currently selected date. |
-| `onChanged` | `ValueChanged<DateTime>?` | Called with the newly selected date on commit (tap). |
+| `onChanged` | `ValueChanged<DateTime>?` | Called with the drafted date once the user presses Save. |
 | `labelText` | `String?` | The label text displayed above the field. |
 | `hintText` | `String?` | Placeholder shown when empty and no `labelText` is set. |
 | `isRequired` | `bool` | Whether the field is marked as required. |
@@ -150,6 +157,7 @@ class _ExampleFormState extends State<ExampleForm> {
 ## Related Documents
 
 - [Input Contract](Input-Contract) — the shared contract every `Layrz*Input` conforms to
+- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
 - [LayrzDateRangeInput](LayrzDateRangeInput) — the range counterpart
 - [LayrzDateTimeInput](LayrzDateTimeInput) — combined date+time, single-valued but Save-gated
-- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D74, D75
+- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D74, D75, D76
