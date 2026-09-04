@@ -209,7 +209,7 @@ class LayrzNavigatorLabel extends LayrzNavigatorItem {
 ### Drawer (sm/xs)
 
 - **Top bar**: 56px fixed height, full width, displaying logo on the left and user block on the right
-- **Drawer trigger**: A 40×40 icon button (`MdiIcons.menu`) in the top bar's leading edge, expands/collapses the navigation drawer. The button tints to `surface3` on hover and `surface2` on press, with no geometry changes (decision D15)
+- **Drawer trigger**: A 40×40 icon button (`MdiIcons.menu`) in the top bar's leading edge, expands/collapses the navigation drawer. The button tints to `sf3` on hover and `sf2` on press, with no geometry changes (decision D15)
 - **User block**: Right side of top bar, dropdown menu showing user avatar and name
 - **Navigation drawer**: Off-canvas 260px drawer revealed by a floating-page transition. When the drawer opens, the page scales down to 0.88 (anchored at `Alignment.centerLeft`) and translates right by 260px, revealing the drawer as a flat backdrop behind it. The page gets rounded corners (`r3`, 16 logical pixels) and an elevation shadow (elevation4) while the drawer behind remains flat. Closes when tapping the visible page sliver, using the back button (via `PopScope`), or selecting a navigator page; also responds to edge drag (20px strip opens when closed, full page sliver drags to close). Fling velocity above 365 px/s settles the drawer; below that threshold, position at ≥50% opens, otherwise closes (see **Drawer Interaction** below)
 - **Content area**: Full width below top bar

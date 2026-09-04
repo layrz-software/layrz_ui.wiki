@@ -8,6 +8,7 @@
 ### Buttons
 - [LayrzButton](LayrzButton)
 - [LayrzButtonGroup](LayrzButtonGroup)
+- [LayrzTappable](LayrzTappable)
 
 ### Display
 - [LayrzAvatar](LayrzAvatar)
@@ -27,6 +28,7 @@
 - [Grid](Grid)
 - [LayrzLayout](LayrzLayout)
 - [LayrzScaffoldShell](LayrzScaffoldShell)
+- [LayrzScaffoldItem](LayrzScaffoldItem)
 - [LayrzScrollbar](LayrzScrollbar)
 
 ### Navigation
@@ -57,6 +59,7 @@
 - [LayrzNumberInput](LayrzNumberInput)
 - [LayrzPasswordInput](LayrzPasswordInput)
 - [LayrzCheckboxInput](LayrzCheckboxInput)
+- [LayrzSwitchInput](LayrzSwitchInput)
 - [LayrzRadioInput](LayrzRadioInput)
 - [LayrzSelectInput](LayrzSelectInput)
 - [LayrzMultiSelectInput](LayrzMultiSelectInput)

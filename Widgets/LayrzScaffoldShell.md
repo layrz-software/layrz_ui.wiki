@@ -1,28 +1,29 @@
 # LayrzScaffoldShell
 
-A generic, adaptive list-detail shell supporting two-pane desktop and single-pane mobile presentations. Container-driven via `LayoutBuilder` breakpoints. Consumer owns filtering, detail header, and state management.
+A generic, adaptive list-detail shell supporting two-pane desktop and single-pane mobile presentations. Container-driven via `LayoutBuilder` breakpoints. The shell owns list rendering and search filtering internally; the consumer owns the detail content and the opened-item state.
 
 **Metadata**  
 Mirrors: `ThemedScaffoldView` (layrz_theme)  
 Phase: M5 (Layout, navigation, feedback)  
 Domain: Scaffolds  
-Primitive: Hand-rolled (two columns on desktop, single pane with back affordance on mobile)  
-**Status: Confirmed scope (D37).**
+Primitive: Hand-rolled (two columns on desktop, single pane + modal sheet on mobile)  
+**Status: Shipped.**
 
 ---
 
 ## Overview
 
-`LayrzScaffoldShell<T>` is a generic scaffold for displaying a list and a detail view side-by-side (desktop) or toggled (mobile). It is **not** a router or navigator; the consumer owns routing, state management, and filtering.
+`LayrzScaffoldShell<T>` is a generic scaffold for displaying a list and a detail view side-by-side (desktop) or as a modal sheet layered over the list (mobile). It is **not** a router or navigator; the consumer owns routing and the detail content, and owns the opened-item state via `LayrzScaffoldController`.
 
 ### Design Principles
 
-- **Generic over item type `T`**: Lists and detail views work with any domain object.
-- **Container-driven presentations**: Breakpoints resolve via `LayoutBuilder` constraints, not viewport dimensions. Allows responsive nesting in sub-windows.
-- **Consumer-owned filtering**: The shell reports search text via `onSearch(String)` callback; the consumer filters and returns the new list. The shell does not filter.
-- **Tile abstraction**: `LayrzScaffoldTile` is an abstract base class with `titleRichText`, `subtitleRichText`, and `actions` getters. Consumers subclass it or use the provided `LayrzScaffoldValueTile` for simple cases.
-- **No tile keying**: Rows are not keyed by tile; consumer owns key strategy.
-- **State is caller-owned**: `LayrzScaffoldController<T>` holds the opened item. Consumer creates, owns, and disposes the controller.
+- **Generic over item type `T`**: the list and detail view work with any domain object.
+- **Container-driven presentations**: breakpoints resolve via `LayoutBuilder` constraints, not viewport dimensions. Allows responsive nesting in sub-windows.
+- **Shell-owned filtering**: each `LayrzScaffoldItem` carries its own `searchableStrings`; the shell's internal list panel renders a search field (when `searchable` is true) and filters against those strings itself. The consumer does not filter and is not notified of the search text.
+- **Item abstraction**: `LayrzScaffoldItem<T>` pairs an identity `key`, the underlying data `item`, a pre-built `tile` widget, and `searchableStrings` for filtering. There is no separate rich-text tile base class — the caller supplies any widget as `tile`.
+- **Keyed selection**: rows are tracked by `LayrzScaffoldItem.key`, not by item instance, so selection survives the list being rebuilt with new instances (e.g. refetched from an API) as long as keys match.
+- **State is caller-owned**: `LayrzScaffoldController` (non-generic) holds the opened item's key. The consumer creates, owns, and disposes the controller.
+- **Foldable-hinge awareness**: on a device reporting a genuine vertical fold/hinge, the shell can force a side-by-side split at the seam, independent of the breakpoint band — see [Foldable (hinge-aware)](#foldable-hinge-aware) below.
 
 ---
 
@@ -32,22 +33,20 @@ Primitive: Hand-rolled (two columns on desktop, single pane with back affordance
 
 ```dart
 class LayrzScaffoldShell<T> extends StatefulWidget {
-  /// The items to display in the list. Each entry wraps the caller's domain
-  /// object [T] with a key and the searchable strings the list panel filters
-  /// against — see [LayrzScaffoldItem].
+  /// The items to display in the list.
   final List<LayrzScaffoldItem<T>> items;
 
   /// Callback to build the detail content for an opened item.
   ///
-  /// Called with the currently selected item's value (resolved from
-  /// [LayrzScaffoldController.openedKey] back to its item). The detail area
-  /// is opaque to the shell; the consumer owns the entire layout.
+  /// Called with the opened item's underlying data [T] (resolved from
+  /// [LayrzScaffoldController.openedKey] back to its item). The detail
+  /// area is opaque to the shell; the consumer owns the entire layout.
   final Widget Function(T) onDetailsBuild;
 
   /// Controller for managing the opened item.
   ///
   /// The consumer creates, owns, and disposes this controller. It holds
-  /// [LayrzScaffoldController.openedKey], which the shell toggles when a list
+  /// [LayrzScaffoldController.openedKey], which the shell sets when a list
   /// row is tapped, and exposes [LayrzScaffoldController.isOpen],
   /// [LayrzScaffoldController.open], and [LayrzScaffoldController.close].
   final LayrzScaffoldController controller;
@@ -57,7 +56,9 @@ class LayrzScaffoldShell<T> extends StatefulWidget {
 
   /// Whether the search field is visible.
   ///
-  /// Defaults to true.
+  /// Defaults to true. Filtering against [LayrzScaffoldItem.searchableStrings]
+  /// happens inside the shell's own list panel — the consumer is not notified
+  /// of the search text and does not filter [items] itself.
   final bool searchable;
 
   /// Optional title widget rendered above the search field in the list panel.
@@ -91,10 +92,47 @@ class LayrzScaffoldShell<T> extends StatefulWidget {
 
 ---
 
+## LayrzScaffoldItem
+
+Each entry in `items` wraps the caller's domain object with an identity key, a pre-built tile widget, and search metadata.
+
+```dart
+class LayrzScaffoldItem<T> {
+  /// The unique identity key for this item.
+  ///
+  /// Used to track selection state independently of the item's data instance.
+  /// When the list is rebuilt with new item instances (e.g. refetched from an
+  /// API), the selection state persists if the key remains the same.
+  final Key key;
+
+  /// The underlying data item represented by this scaffold item.
+  final T item;
+
+  /// The widget to display for this scaffold item in the list.
+  final Widget tile;
+
+  /// The set of strings that can be searched to find this item.
+  ///
+  /// Matched case-insensitively as substrings. An empty set makes the item
+  /// unsearchable. Defaults to the empty set.
+  final Set<String> searchableStrings;
+
+  const LayrzScaffoldItem({
+    required this.key,
+    required this.item,
+    required this.tile,
+    this.searchableStrings = const {},
+  });
+}
+```
+
+There is no separate rich-text tile base class (`LayrzScaffoldTile`) — `tile` accepts any widget, so the caller builds its own row presentation directly.
+
+---
+
 ## LayrzScaffoldController
 
-A `ChangeNotifier` tracking selection **by item key**, not by item instance — so selection survives
-the list being rebuilt with new instances (e.g. refetched from an API) as long as the keys match.
+A non-generic `ChangeNotifier` tracking selection **by item key**, not by item instance — so selection survives the list being rebuilt with new instances (e.g. refetched from an API) as long as the keys match.
 
 ```dart
 class LayrzScaffoldController extends ChangeNotifier {
@@ -104,81 +142,18 @@ class LayrzScaffoldController extends ChangeNotifier {
   /// Whether the detail pane is currently open (i.e. [openedKey] is non-null).
   bool get isOpen => _openedKey != null;
 
-  /// Opens the detail pane with the item at the given key. No-op if already open.
+  /// Opens the detail pane with the item at the given key. No-op if already open on that key.
   void open(Key key) { /* ... */ }
 
   /// Closes the detail pane. No-op if already closed.
   void close() { /* ... */ }
+
+  /// Creates a new [LayrzScaffoldController] with an optional initial opened key.
+  LayrzScaffoldController({Key? initialOpenedKey});
 }
 ```
 
-**Ownership:** the consuming app creates and disposes the controller; the shell listens and rebuilds.
-The shell does **not** dispose the controller it receives, and remains functional (does not throw) if
-the controller is disposed out from under it.
-
----
-
-## LayrzScaffoldTile Abstraction
-
-An abstract base class describing a list row.
-
-```dart
-abstract class LayrzScaffoldTile {
-  /// The primary text for this row, rendered as a [RichText].
-  RichText get titleRichText;
-
-  /// Secondary text for this row, rendered as a [RichText]. Nullable.
-  RichText? get subtitleRichText => null;
-
-  /// Optional action buttons or icons to display on the right side of the row.
-  /// List of [LayrzButton] or similar.
-  List<Widget> get actions => const [];
-}
-```
-
-### LayrzScaffoldValueTile
-
-A concrete implementation for simple cases.
-
-```dart
-class LayrzScaffoldValueTile extends LayrzScaffoldTile {
-  /// Primary text.
-  final String title;
-
-  /// Secondary text (optional).
-  final String? subtitle;
-
-  /// Action buttons (optional).
-  final List<Widget> actions;
-
-  /// Equality override for precise change detection.
-  @override
-  bool operator ==(Object other) => identical(this, other) ||
-      other is LayrzScaffoldValueTile &&
-          title == other.title &&
-          subtitle == other.subtitle &&
-          actions.length == other.actions.length;
-
-  @override
-  int get hashCode => Object.hash(title, subtitle, actions.length);
-
-  const LayrzScaffoldValueTile({
-    required this.title,
-    this.subtitle,
-    this.actions = const [],
-  });
-
-  @override
-  RichText get titleRichText => RichText(
-    text: TextSpan(text: title),
-  );
-
-  @override
-  RichText? get subtitleRichText => subtitle == null
-      ? null
-      : RichText(text: TextSpan(text: subtitle));
-}
-```
+**Ownership:** the consuming app creates and disposes the controller; the shell listens and rebuilds. The shell does **not** dispose the controller it receives.
 
 ---
 
@@ -186,7 +161,7 @@ class LayrzScaffoldValueTile extends LayrzScaffoldTile {
 
 ### Expanded (md/lg/xl)
 
-- **List pane**: Left side, a fixed **300px** width (`ListPanel`'s `width` parameter, `list_panel.dart:117`; defaults to `300` when not overridden — a fold-aware split is the one caller that overrides it, sizing the leading pane to the mapped hinge position instead, see [Foldable (hinge-aware)](#foldable-hinge-aware) below)
+- **List pane**: Left side, a fixed **300px** width (`ListPanel`'s `width` parameter, `list_panel.dart`; defaults to `300` when not overridden — a fold-aware split is the one caller that overrides it, sizing the leading pane to the mapped hinge position instead, see [Foldable (hinge-aware)](#foldable-hinge-aware) below)
 - **Detail pane**: Right side, grows to fill remaining space
 - **Both panes visible simultaneously**
 - **Selecting a row in the list updates the detail pane without navigation**
@@ -251,13 +226,10 @@ full reasoning. `resolveFoldSplit` (`lib/src/scaffold/src/fold_split.dart`) deci
 ### Narrow (sm/xs)
 
 - **List pane always visible**: The list is never hidden or replaced
-- **Detail in modal sheet**: Opening an item presents the detail in a [LayrzBottomSheet](LayrzBottomSheet) layered over the still-visible list, initially occupying half the screen
-- **Sheet defaults**: 50% initialSize, snaps to 50% and 95%, maxSize 95%, drag handle on
-- **Dismissing the sheet**: Dragging the handle down past the 50% snap point, a barrier tap, Escape, or system back all call `controller.close()`, de-highlighting the list row
+- **Detail in modal sheet**: Opening an item presents the detail in a [LayrzBottomSheet](LayrzBottomSheet) layered over the still-visible list
+- **Dismissing the sheet**: A barrier tap, drag-to-dismiss, or system back all close the controller, de-highlighting the list row — unless the shell itself initiated the dismissal for a band-transition reason (see below), in which case the selection is preserved
 - **Selection persistence**: Selection survives a breakpoint crossing (narrow → wide pops the sheet but keeps the detail; wide → narrow auto-opens the sheet for the already-selected item)
-- **Navigator requirement**: The narrow band now pushes a route, so the shell requires a `Navigator` ancestor (e.g. inside `LayrzApp`). A debug assert fires if missing; no release crash
-- **Detail sheet is presented on the root navigator (`useRootNavigator: true`), not the nearest one.** This matters under a `go_router` `ShellRoute`, which builds its own nested `Navigator` for the routes it hosts. Presenting on that nested Navigator instead put the sheet's `Overlay` entry inside the page's own `LayrzLayout` `SelectableRegion` and bounded by `LayrzLayout`'s body rather than the full screen — with two consequences: a gesture on the sheet's own text could resolve against a list row on the page behind it instead of the sheet, and the sheet's barrier could not cover `LayrzLayout`'s own chrome (e.g. the narrow-mode top bar), so a tap there reached the chrome's controls instead of being blocked. Pushing to the root navigator puts the sheet genuinely above the app's chrome and outside the page's selection scope, fixing both.
-- **Detail pane content is independently selectable.** `DetailPane` wraps its content in its own `SelectableRegion`, scoped so a selection there cannot reach the page behind it — in both the side-by-side (expanded) layout and the narrow sheet presentation alike.
+- **Navigator requirement**: The narrow band pushes a route on the **root** Navigator (`useRootNavigator: true`), so the shell requires a `Navigator` ancestor (e.g. inside `LayrzApp`). A debug assert fires if missing; no release crash. Presenting on the root navigator (rather than the nearest one) matters under a `go_router` `ShellRoute`, which builds its own nested `Navigator` for the routes it hosts — pushing to the root instead keeps the sheet's `Overlay` entry genuinely outside the page's own `LayrzLayout` chrome and selection scope
 
 ---
 
@@ -270,100 +242,65 @@ full reasoning. `resolveFoldSplit` (`lib/src/scaffold/src/fold_split.dart`) deci
 Widget build(BuildContext context) {
   return LayrzScaffoldShell<User>(
     controller: _controller,
-    items: _users, // Filtered by consumer based on _searchQuery
-    onBuild: (user) => LayrzScaffoldValueTile(
-      title: user.name,
-      subtitle: user.email,
-    ),
+    itemExtent: 56,
+    items: _users
+        .map(
+          (user) => LayrzScaffoldItem<User>(
+            key: ValueKey(user.id),
+            item: user,
+            tile: ListTileLikeRow(title: user.name, subtitle: user.email),
+            searchableStrings: {user.name, user.email},
+          ),
+        )
+        .toList(),
     onDetailsBuild: (user) => Column(
       children: [
-        Text(user.name, style: TextStyle(fontSize: 18)),
+        Text(user.name, style: tokens.typography.h6),
         Text('Email: ${user.email}'),
         Text('Phone: ${user.phone}'),
       ],
     ),
-    onSearch: (query) => setState(() => _searchQuery = query),
   );
 }
 ```
 
-### Custom Tile with Rich Text
+### Tapping a Row
+
+The shell does not expose an `onTap`/`onBuild` callback for row selection — tapping a row calls
+`LayrzScaffoldController.open(key)` internally, driven by the item's own `key`. The consumer reacts
+to selection changes by listening to the controller (e.g. via `ListenableBuilder` or `AnimatedBuilder`)
+if it needs to know which item is open outside of `onDetailsBuild`.
 
 ```dart
-class UserTile extends LayrzScaffoldTile {
-  final User user;
+final controller = LayrzScaffoldController();
 
-  UserTile(this.user);
-
-  @override
-  RichText get titleRichText => RichText(
-    text: TextSpan(
-      children: [
-        TextSpan(text: user.name, style: TextStyle(fontWeight: FontWeight.bold)),
-        TextSpan(text: ' (${user.role})', style: TextStyle(color: Colors.grey)),
-      ],
-    ),
-  );
-
-  @override
-  RichText? get subtitleRichText => RichText(
-    text: TextSpan(text: user.email),
-  );
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is UserTile &&
-          user.id == other.user.id;
-
-  @override
-  int get hashCode => user.id.hashCode;
-}
-
-// Usage:
-onBuild: (user) => UserTile(user),
-```
-
-### With Consumer-Owned Filtering
-
-```dart
-@override
-Widget build(BuildContext context) {
-  final filtered = _users.where(
-    (user) => user.name.toLowerCase().contains(_searchQuery.toLowerCase()),
-  ).toList();
-
-  return LayrzScaffoldShell<User>(
-    controller: _controller,
-    items: filtered,
-    onBuild: (user) => LayrzScaffoldValueTile(
-      title: user.name,
-      subtitle: user.email,
-    ),
-    onDetailsBuild: _buildUserDetail,
-    onSearch: (query) => setState(() => _searchQuery = query),
-  );
-}
+// Elsewhere, e.g. to know the opened item without waiting for onDetailsBuild:
+ListenableBuilder(
+  listenable: controller,
+  builder: (context, _) {
+    final openedKey = controller.openedKey;
+    // ...
+  },
+);
 ```
 
 ---
 
 ## Accessibility
 
-- **Keyboard navigation**: Tab cycles through list rows; Enter selects; Arrow keys navigate
-- **Screen readers**: Each row is announced with title and subtitle
-- **Back affordance (mobile)**: Clear and reachable; no gesture confusion
+- **Screen readers**: Each row's semantics come from whatever `Widget` the caller supplies as `tile` — the shell adds no separate announcement layer of its own beyond the tappable row semantics.
+- **Detail pane content is independently selectable**: `DetailPane` wraps its content in its own `SelectableRegion`, scoped so a selection there cannot reach the page behind it — in both the side-by-side (expanded) layout and the narrow sheet presentation alike.
 
 ---
 
 ## Constraints and Limitations
 
-- **No automatic grouping**: Consumer provides a flat list; grouping is done externally
-- **No built-in sorting**: Consumers sort before passing [items]
-- **No detail-pane tabs, docked inspector, or breadcrumbs**: Consumer owns the entire detail area
-- **Navigator requirement**: Narrow band (sm/xs) requires a `Navigator` ancestor; missing one fires a debug assert and renders only the list without detail capability
-- **No automatic state restoration**: App backgrounding does not preserve sheet scroll or selection; consumer owns restoration via `StateNotifier` or equivalent
-- **Sheet is not customizable**: Narrow band always uses [LayrzBottomSheet](LayrzBottomSheet) defaults; no public parameters control sheet size, snaps, or drag handle
+- **No automatic grouping**: Consumer provides a flat list; grouping is done externally.
+- **No built-in sorting**: Consumers sort before passing `items`.
+- **No detail-pane tabs, docked inspector, or breadcrumbs**: Consumer owns the entire detail area.
+- **Navigator requirement**: Narrow band (sm/xs) requires a `Navigator` ancestor; missing one fires a debug assert and renders only the list without detail capability.
+- **No automatic state restoration**: App backgrounding does not preserve sheet scroll or selection; consumer owns restoration via its own persistence layer.
+- **Search is shell-owned and not customizable**: filtering matches `LayrzScaffoldItem.searchableStrings` with a fixed case-insensitive substring rule; there is no `filter` callback and no way for the consumer to intercept the query.
 
 ---
 
@@ -379,5 +316,5 @@ Widget build(BuildContext context) {
 
 ---
 
-**Last updated**: 2026-08-31  
-**Status**: Implementation underway (M5)
+**Last updated**: 2026-09-03 (DESIGN-158) — rewrote the API sections to match the shipped code: removed the fictional `onBuild`/`onSearch` callbacks and the generic `LayrzScaffoldController<T>`, the fictional `LayrzScaffoldTile`/`LayrzScaffoldValueTile` rich-text abstraction, and corrected the constructor to `onDetailsBuild` + non-generic `LayrzScaffoldController`; documented the real `LayrzScaffoldItem` shape (`key`, `item`, `tile`, `searchableStrings`) and that filtering is shell-owned, not consumer-owned.  
+**Status**: Shipped

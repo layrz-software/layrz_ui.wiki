@@ -3,20 +3,8 @@
 Single-value selection field with searchable dropdown list surface.
 
 > **Specification Status**: `LayrzSelectInput` has **shipped** and is implemented at
-> `lib/src/inputs/src/select/select_input.dart` (+ `select_input_surface.dart`). The sections
-> below marked **Shipped behavior** describe the actual, current implementation and were
-> corrected as part of DESIGN-40 (dropdown height rule), DESIGN-144 (focus node wiring), DESIGN-98
-> (container change to `LayrzEndDrawer`), and the **BREAKING** field-as-searcher redesign below.
->
-> Everything below that, starting at "Deltas from the Input Contract", is the **original
-> pre-implementation design sketch** carried over from the `layrz_theme` migration plan. It
-> predates the actual implementation and **does not match the shipped API** in several places
-> (for example: the shipped surface is [`LayrzEndDrawer`](LayrzEndDrawer) on desktop / `LayrzBottomSheet` on
-> mobile, not `RawDialog`; there is no `dialogConstraints`, `itemExtent`, `overrideHeightDialog`,
-> `autoclose`, `autoSelectFirst`, or `returnNullOnClose`; `LayrzSelectItem<T>` now has only
-> `value`, `child`, and `searchableStrings` — see the item-reduction section below — no `label`,
-> `icon`, `leading`, `onTap`, or `isRemoved`). Reconciling the rest of this legacy sketch with the
-> shipped widget is out of scope for DESIGN-40/144 and is left for a dedicated documentation pass.
+> `lib/src/inputs/src/select/select_input.dart` (+ `select_input_surface.dart`,
+> `select_item.dart`). Every section below describes the actual, current implementation.
 
 ## Shipped behavior: container (DESIGN-98)
 
@@ -72,53 +60,44 @@ the label and the error/counter footer together, conditionally, so a field with 
 `labelText` showed no error text at all. The label row alone is now conditional on `labelText`; the
 footer always renders when it has something to show.
 
-## Shipped behavior: the field is the searcher (BREAKING spec change)
+## Shipped behavior: the field is never the searcher, on either `enableSearch` value (DESIGN-145)
 
-**This is a deliberate, maintainer-directed change to the contract, not a bug fix.**
-`LayrzSelectInput` was behaving correctly as specified before this change: it was a strictly
-*controlled* component whose field rendered `value` directly, and a caller that did not feed an
-updated `value` back after `onChanged` saw no visible update — the contract working as designed,
-not a defect. The maintainer chose to change that contract anyway. See the CHANGELOG for the full
-migration note.
+**This revises and supersedes an earlier DESIGN-40/144 design** in which the field itself became
+editable and hosted the search query directly. That design shipped briefly and was reverted:
+DESIGN-98's move of the desktop surface from an "elevated field" `LayrzAnchoredPanel` overlay to a
+[`LayrzEndDrawer`](LayrzEndDrawer) removed the reason the field needed to double as the searcher in
+the first place, and DESIGN-145 reverted the field to read-only across the board.
 
-**What changed:**
+**Current, shipped behavior:**
 
-- **The field is now editable and is the searcher**, when `enableSearch` is `true` (the default).
-  There is no longer a separate search box inside the opened surface — typing directly into the
-  field filters the list live. The panel's own search field and its controllers are gone.
-- **The field self-displays from internal state**, on both `enableSearch` values. A pick updates
-  the field's own display immediately, whether or not the caller feeds an updated `value` back on
-  the next build. A caller-supplied `value` change is still honored — it reconciles the internal
-  state — but is no longer required for the pick to be visible.
-- **`enableSearch: false` is still a pure picker** — not editable — but it now also self-displays
-  from internal state rather than rendering `value` directly. It needs no mode logic of its own
-  (not editable ⇒ no query ⇒ no idle/typing distinction), only the same self-display as the
-  searchable path.
-- **The dropdown chevron moved out of `suffixSlot` to an external sibling**, following
-  `LayrzNumberInput`'s step-button composition (chrome with `showBorder: false` /
-  `borderRadius: BorderRadius.zero`, plus an outer container drawing the unified border). Before
-  this, a caller-supplied `suffixIcon`/`suffix`/`suffixText` silently displaced the chevron (and
-  vice versa) — both slots are now always free for the caller, and the chevron always renders
-  alongside whatever the caller supplies.
-- **`LayrzInputChrome.readOnly` is now always `false`.** It was already inert before this change —
-  its only consequence anywhere was the lock icon, itself suppressed via
-  `suppressReadOnlyLock: true` — so this is a documentation correction as much as a behavior
-  change. Non-editability (for `enableSearch: false`) now comes from the field's own `readOnly`
-  configuration, not the chrome's.
+- **The field is always read-only**, on both `enableSearch: true` and `enableSearch: false`. It
+  never accepts typed input and never hosts a query itself.
+- **Search lives entirely in the opened surface** (`LayrzSelectInputSurface`), not in the field.
+  When `enableSearch` is `true` (the default), the surface renders its own internal search field
+  above the item list; typing there filters the list live. When `enableSearch` is `false`, the
+  surface has no search field at all — arrow keys alone navigate its list.
+- **The field self-displays from internal state.** A pick updates the field's own displayed value
+  (`_displayedValue`) immediately, whether or not the caller feeds an updated `value` back on the
+  next build. A caller-supplied `value` change is still honored — it reconciles the internal
+  display state — but is no longer required for a pick to be visible.
+- **The dropdown chevron renders as an external sibling to the chrome**, never inside `suffixSlot`,
+  following `LayrzNumberInput`'s step-button composition (chrome with `showBorder: false` /
+  `borderRadius: BorderRadius.zero`, plus an outer container drawing the unified border). A
+  caller-supplied `suffixIcon`/`suffix`/`suffixText` never displaces the chevron and vice versa —
+  both always render together.
+- **When `canUnselect` is true and an item is selected**, a clear ("unselect") affordance
+  renders between the field's content and the dropdown chevron. Tapping it clears the selection
+  directly and calls `onChanged` with `null`, independent of whether `items` contains an explicit
+  null-value entry.
 
-**The field's display has four modes** (idle, typing, blur-revert, external-reconcile) when
-`enableSearch` is `true`:
+**The field's display has exactly two states:**
 
-1. **Idle** — renders the selected item's own [`LayrzSelectItem.child`](#shipped-behavior-layrzselectitem-reduced-to-three-fields-breaking)
+1. **Nothing selected** — renders `hintText` (if set) via the shared chrome's own hint rendering.
+2. **An item selected** — renders the selected item's own [`LayrzSelectItem.child`](#shipped-behavior-layrzselectitem-reduced-to-three-fields-breaking)
    widget — icon, formatting, and all. Not a degraded plain-text label: whatever the item renders
-   in the list, it renders identically in the field.
-2. **Typing** — shows the user's query as live `EditableText`, and filters the opened list by it.
-3. **Blur with nothing picked** — reverts to rendering the selected item's `child`. This is the
-   mode people forget: a query the user abandons without picking anything does not linger in
-   the field.
-4. **A caller-supplied `value` arriving mid-query** — reconciles the internal selection silently,
-   without overwriting what the user is actively typing. The new value's `child` renders once the
-   query resolves (a pick, or a blur-revert).
+   in the list, it renders identically in the field. This is overlaid on top of the (always-empty)
+   `LayrzEditableField`, which stays present only because the shared chrome plumbing requires a
+   controller; it is never fed the item's text.
 
 ## Shipped behavior: `LayrzSelectItem` reduced to three fields (BREAKING)
 
@@ -196,208 +175,62 @@ handles.
 
 `LayrzSelectInput` conforms to the [Input Contract](Input-Contract). It composes `LayrzInputChrome`
 and the shared `LayrzEditableField` primitive directly (the same primitive `LayrzComboBoxInput` and
-`LayrzNumberInput` use) — editable when `enableSearch` is `true`, read-only when `false` — and opens
-a selection surface on tap. The entire contract applies: labels, prefix/suffix, help affordance,
-focus management, padding, and validation error display.
+`LayrzNumberInput` use) — always read-only, on every `enableSearch` value — and opens a selection
+surface on tap. The entire contract applies: labels, prefix/suffix, help affordance, focus
+management, padding, and validation error display.
 
 ## Value Type and Selection Surface
 
 - **Value type**: Generic `T` — any comparable type
-- **Selection surface**: A list, filterable by the field's own query when `enableSearch` is true
+- **Selection surface**: A list, filterable by the surface's own internal query when `enableSearch`
+  is true (see the read-only-field section above — search never lives in the field itself)
 - **Summary display**: The field self-displays the selected item's `child` widget from its own
-  internal state (see the field-as-searcher section above); unselected state shows the hint
+  internal state; unselected state shows the hint
 - **Item support type**: `LayrzSelectItem<T>` — `value`, `child`, `searchableStrings` (see the
   item-reduction section above; no relation to layrz_theme's `ThemedSelectItem<T>` shape anymore)
 
-## Deltas from the Input Contract
+## Constructor Parameters
 
-### Item Definition: LayrzSelectItem<T>
-
-`LayrzSelectInput` introduces a support type, `LayrzSelectItem<T>`, to represent each selectable item:
-
-```dart
-// Design sketch — illustrative only
-class LayrzSelectItem<T> {
-  /// Human-readable label displayed in the dropdown list.
-  final String label;
-
-  /// The value returned when this item is selected.
-  final T? value;
-
-  /// Optional icon displayed in the list and/or prefix.
-  final IconData? icon;
-
-  /// Optional custom widget displayed in the list (overrides icon and label).
-  final Widget? content;
-
-  /// Optional custom leading widget (e.g., avatar, thumbnail).
-  final Widget? leading;
-
-  /// Callback invoked when this item is tapped in the list.
-  final VoidCallback? onTap;
-
-  /// Attributes to include in search filtering (e.g., category, code).
-  final Set<String> searchableAttributes;
-
-  const LayrzSelectItem({
-    required this.label,
-    required this.value,
-    this.icon,
-    this.content,
-    this.leading,
-    this.onTap,
-    this.searchableAttributes = const {},
-  });
-}
-```
-
-### Selection Behavior
-
-```dart
-// Design sketch — illustrative only
-class LayrzSelectInput<T> extends StatefulWidget {
-  /// List of items available for selection.
-  final List<LayrzSelectItem<T>> items;
-
-  /// Callback invoked when user selects an item.
-  /// Receives the selected item or null if unselected.
-  final void Function(LayrzSelectItem<T>?)? onChanged;
-
-  /// Currently selected value (matched against LayrzSelectItem.value).
-  final T? value;
-
-  /// Whether to enable search filtering in the dropdown.
-  final bool enableSearch;
-
-  /// Whether to automatically close the dropdown after selection.
-  final bool autoclose;
-
-  /// Whether the user can deselect the current item (uncheck it).
-  final bool canUnselect;
-
-  /// Custom filter function for search.
-  /// If null, performs case-insensitive label search.
-  final bool Function(String searchText, LayrzSelectItem<T>)? filter;
-
-  /// Text displayed when the filtered list is empty.
-  final String? emptyListText;
-
-  /// Constraints for the dropdown dialog size.
-  final BoxConstraints dialogConstraints;
-
-  /// Height of each list item (affects scrollable area).
-  final double itemExtent;
-
-  const LayrzSelectInput({
-    required this.items,
-    this.onChanged,
-    this.value,
-    this.enableSearch = true,
-    this.autoclose = true,
-    this.canUnselect = false,
-    this.filter,
-    this.emptyListText,
-    this.dialogConstraints = const BoxConstraints(maxWidth: 500, maxHeight: 500),
-    this.itemExtent = 50,
-    // ... shared contract parameters (label, placeholder, prefix, suffix, etc.)
-  });
-}
-```
-
-### Inherits from Input Contract
-
-All of the following are inherited from `LayrzTextInput`:
-- **labelText** and **label** (mutually exclusive)
-- **placeholder**
-- **prefixIcon**, **prefixWidget**, **onPrefixTap** (mutually exclusive icon and widget)
-- **suffixIcon**, **suffixWidget**, **onSuffixTap** (mutually exclusive icon and widget)
-- **helpTitleText**, **helpContentText** (two-part help tooltip)
-- **readOnly** — no longer accurate as "always true": see the field-as-searcher section above.
-  The field is editable when `enableSearch` is true (the default) and read-only when false.
-- **onTap** (opens the dropdown; can be overridden by caller if needed)
-- **focusNode**, **controller** (focus and value management)
-- **dense** (bool, default false) — `pd2`/10px by default, `pd1`/6px when true, identically on every viewport (`isCompact` no longer varies this). No `padding` override (D66)
-- **disabled** and error display
-
-## Reference: Current layrz_theme API
-
-`ThemedSelectInput<T>` (source: `lib/src/inputs/src/general/select_input.dart`):
+`LayrzSelectInput<T>({...})`:
 
 | Parameter | Type | Notes |
 |---|---|---|
-| `labelText` | `String?` | Label text (or use `label` Widget instead) |
-| `label` | `Widget?` | Label widget (mutually exclusive with `labelText`) |
-| `items` | `List<ThemedSelectItem<T>>` | List of selectable items |
-| `value` | `T?` | Currently selected value |
-| `onChanged` | `void Function(ThemedSelectItem<T>?)?` | Callback when item selected |
-| `prefixIcon` | `IconData?` | Icon in prefix slot |
-| `prefixText` | `String?` | Text in prefix slot |
-| `onPrefixTap` | `VoidCallback?` | Prefix tap handler |
-| `enableSearch` | `bool` | Enable search in dropdown (default: true) |
-| `autoclose` | `bool` | Close after selection (default: true) |
-| `canUnselect` | `bool` | Allow deselection (default: false) |
-| `disabled` | `bool` | Disable the field (default: false) |
-| `errors` | `List<String>` | Error messages (default: []) |
-| `hideDetails` | `bool` | Hide error/helper text (default: false) |
-| `hideTitle` | `bool` | Hide title in dropdown dialog (default: false) |
-| `isRequired` | `bool` | Mark field as required (default: false) |
-| `padding` | `EdgeInsets?` | Field padding |
-| `filter` | `bool Function(String, ThemedSelectItem<T>)?` | Custom search filter |
-| `dialogConstraints` | `BoxConstraints` | Dropdown dialog size |
-| `itemExtent` | `double` | Height of each list item (default: 50) |
-| `overrideHeightDialog` | `double?` | Override computed dialog height |
-| `customChild` | `Widget?` | Replace entire input with custom widget |
-| `returnNullOnClose` | `bool` | Return null if dialog closed without selection (default: false) |
-| `autoSelectFirst` | `bool` | Auto-select first item on first render (default: false) |
-| `translations` | `Map<String, String>` | i18n strings (cancel, save, search, empty messages) |
-| `overridesLayrzTranslations` | `bool` | Use custom translations over defaults (default: false) |
+| `items` | `List<LayrzSelectItem<T>>` | Required. |
+| `value` | `T?` | Currently selected value. |
+| `onChanged` | `void Function(LayrzSelectItem<T>?)?` | Fires on pick or clear. |
+| `enableSearch` | `bool` | Default `true`. See the read-only-field section above. |
+| `canUnselect` | `bool` | Default `false`. Shows a clear affordance when true and something is selected. |
+| `filter` | `bool Function(String query, LayrzSelectItem<T> item)?` | Overrides `LayrzSelectItem.matches`. |
+| `emptyListText` | `String?` | Falls back to `LayrzUiL10n.selectEmpty`. |
+| `labelText`, `hintText`, `isRequired` | — | Standard [Input Contract](Input-Contract) fields. |
+| `prefixIcon`/`prefix`/`prefixText`, `onPrefixTap` | — | Mutually exclusive prefix slot. |
+| `suffixIcon`/`suffix`/`suffixText`, `onSuffixTap` | — | Mutually exclusive suffix slot — always free of the dropdown chevron (see above). |
+| `helpTitleText`, `helpContentText` | `String?` | Two-part help tooltip. |
+| `disabled` | `bool` | Default `false`. |
+| `errors` | `List<String>` | Default `[]`. |
+| `hideDetails` | `bool` | Default `false`. |
+| `focusNode` | `FocusNode?` | Internal node created/disposed when omitted. |
+| `dense` | `bool` | Default `false`. 10px padding compact / 6px otherwise; drops one level when `true`. |
+| `itemExtent` | `double` | **Required.** Expected height of each row in the opened list. |
 
-`ThemedSelectItem<T>`:
-- `label` (String): Item display label
-- `value` (T?): Item value
-- `icon` (IconData?): Icon to display
-- `leading` (Widget?): Custom leading widget
-- `content` (Widget?): Custom content (overrides label/icon/leading)
-- `onTap` (VoidCallback?): Item tap callback
-- `searchableAttributes` (Set<String>): Additional searchable text
-- `isRemoved` (bool): Marks item as removed (for `canUnselect` flow)
-
-## Dependencies and Blockers
-
-- **LayrzTextInput** — must ship first; LayrzSelectInput composes it.
-- **LayrzTooltip** — required for help affordances if using `helpTitleText` / `helpContentText`.
-- **Material-free TextSelectionControls** — if LayrzTextInput requires copy/paste in read-only mode, this blocker applies.
-
-## Open Questions
-
-1. **Naming**: Is `LayrzSelectItem<T>` the correct name, or should it follow a different pattern (e.g., `SelectOption<T>`, `MenuItem<T>`)?
-
-2. **Value update semantics**: When `value` changes externally, does the field automatically find and display the matching `LayrzSelectItem`, or is the caller responsible for keeping the value in sync with the items list?
-
-3. **Dialog positioning**: Should the dropdown be smart-positioned (above/below based on available space), or always below the field?
-
-4. **Custom item rendering**: Does `LayrzSelectItem.content` take precedence over `icon`, `leading`, and `label`, or are there specific rendering priorities?
-
-5. **Search filtering**: If `filter` is not supplied, does it search all attributes (label + searchableAttributes), or label only?
-
-6. **Unselect UI**: When `canUnselect` is true, how is the unselect action presented — a separate button, toggle behavior on the selected item, or both?
-
-7. **Empty state text**: Is there a default empty-list message, or must the caller provide one?
-
-8. **Keyboard navigation**: Are arrow keys, Enter, and Escape supported in the dropdown list for desktop?
+There is no `dialogConstraints`, `overrideHeightDialog`, `autoclose`, `autoSelectFirst`, or
+`returnNullOnClose` — none of those parameters exist on the shipped widget.
 
 ---
 
-**Last updated**: 2026-08-25 (DESIGN-142, BREAKING — `LayrzSelectItem<T>` reduced to `value`,
-`child`, `searchableStrings`; `labelText` is gone and `child` is now required as the item's only
-presentation, rendered in the field itself while idle as well as in the surface's list; search now
-matches only `searchableStrings`; also documents the `RichText`-vs-`Text.rich` trap and the radio
-accessibility migration note. Field-as-searcher redesign (the field is now the searcher,
-self-displays from internal state on both `enableSearch` values, the dropdown chevron moved to an
-external sibling, and `LayrzInputChrome.readOnly` is now always `false`) and DESIGN-40 / DESIGN-144's
-selection surface height rule and focus node wiring remain as previously corrected; the remaining
-pre-implementation sections are unchanged and still need a full documentation pass). **2026-08-26
-(v0.0.13)**: documented that the error footer is never gated on `labelText` being non-null.
+**Last updated**: 2026-09-03 (DESIGN-156) — deleted the entire fictional pre-implementation
+legacy section (the old "Deltas from the Input Contract" sketch's `LayrzSelectItem` fields `label`/
+`icon`/`content`/`leading`/`onTap`/`searchableAttributes`, the constructor's `dialogConstraints`/
+`itemExtent`/`overrideHeightDialog`/`autoclose`/`autoSelectFirst`/`returnNullOnClose`, and the
+`ThemedSelectItem<T>` reference table) — none of it exists in the shipped widget. Also corrected the
+"field is the searcher" section, which documented a DESIGN-40/144 design that DESIGN-145 reverted:
+the field is always read-only on every `enableSearch` value; search lives entirely in the opened
+surface, never in the field. **2026-08-25 (DESIGN-142, BREAKING)**: `LayrzSelectItem<T>` reduced to
+`value`, `child`, `searchableStrings`; `labelText` is gone and `child` is now required as the item's
+only presentation, rendered in the field itself while idle as well as in the surface's list; search
+now matches only `searchableStrings`; also documents the `RichText`-vs-`Text.rich` trap and the radio
+accessibility migration note. **2026-08-26 (v0.0.13)**: documented that the error footer is never
+gated on `labelText` being non-null.
 **2026-09-02 (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values))**:
 desktop moved from `LayrzAnchoredPanel` to `LayrzEndDrawer` (no `actions` row — picking an item is
 still the decision); the DESIGN-40 height cap is now re-applied at the `LayrzEndDrawer` call site

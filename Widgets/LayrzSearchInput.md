@@ -2,7 +2,9 @@
 
 Text search field with optional inline or overlay presentation.
 
-> **Specification Status**: Derived from `layrz_theme.ThemedSearchInput`. This documentation reflects the current layrz_theme API and is **NOT YET CONFIRMED** as the design for layrz_ui. Team review and design sign-off are required before implementation.
+> **Specification Status**: `LayrzSearchInput` has **shipped** and is implemented at
+> `lib/src/inputs/src/search/search_input.dart`. The sections below describe the actual,
+> current API.
 
 ## Metadata
 
@@ -11,103 +13,57 @@ Text search field with optional inline or overlay presentation.
 | **Mirror** | `ThemedSearchInput` |
 | **Phase** | M3 Inputs |
 | **Domain** | Inputs |
-| **SDK Primitive** | `EditableText` (with optional `Overlay` for expansion) |
+| **SDK Primitive** | `LayrzInputChrome` directly (see D63); `LayrzAnchoredPanel` for the icon-mode overlay |
 
-## Conformance Status
+## Conformance
 
-> **Open question**: LayrzSearchInput does NOT obviously compose `LayrzTextInput` like the picker-style inputs. In overlay form, the search surface appears in an overlay above the button; in field form, it is an inline field. Should both forms compose a read-only `LayrzTextInput` as a display surface? See open questions below.
+`LayrzSearchInput` composes `LayrzInputChrome` directly (not `LayrzTextInput` — see D63) and offers
+**three distinct presentation modes** via `LayrzSearchInputMode`, chosen at construction time:
+
+- **`LayrzSearchInputMode.auto`** (default) — picks between field and icon based on viewport width:
+  icon mode below 960px, field mode at or above it.
+- **`LayrzSearchInputMode.field`** — always renders as an inline field with a magnifier prefix and
+  a clear suffix.
+- **`LayrzSearchInputMode.icon`** — always renders as a magnifier button that opens an anchored
+  panel containing the field.
 
 ## Value Type and Selection Surface
 
 - **Value type**: `String` — the search query text
-- **Interaction pattern**: 
-  - **Overlay form** (compact icon button): A magnifying glass icon; on tap, expands into an overlay with a text input field
-  - **Field form** (inline): A full-width text field with a search icon prefix
+- **Interaction pattern**: **icon mode** shows a magnifying-glass trigger button; tapping it opens
+  an anchored panel containing the field. **field mode** shows a full-width inline field with a
+  magnifier prefix and a clear suffix that appears once text is present.
 - **Summary display**: The field displays the current search query (or empty if not searching)
 
-## Deltas from the Input Contract
+## Constructor Parameters
 
-LayrzSearchInput differs from the picker-style inputs in that it offers **two distinct presentation modes**, not one. The choice is made at construction time:
-
-```dart
-// Design sketch — illustrative only
-class LayrzSearchInput extends StatefulWidget {
-  /// The current search query text.
-  final String value;
-
-  /// Callback invoked when the search query changes.
-  /// Debounce can be applied (see [debounce] parameter).
-  final void Function(String)? onSearch;
-
-  /// Label or placeholder text for the search field.
-  final String labelText;
-
-  /// Presentation mode: field (inline) or button (overlay).
-  final LSearchPosition position;
-
-  /// Whether to render as an inline field (true) or compact button (false).
-  final bool asField;
-
-  /// Maximum width of the search field/overlay.
-  final double maxWidth;
-
-  /// Debounce duration for search callbacks.
-  /// If null, no debounce is applied.
-  /// Defaults to 300 milliseconds.
-  final Duration? debounce;
-
-  /// Whether the search is disabled.
-  final bool disabled;
-
-  /// Custom widget to replace the entire search UI.
-  final Widget? customChild;
-
-  const LayrzSearchInput({
-    required this.value,
-    required this.onSearch,
-    this.labelText = 'Search',
-    this.position = .left,
-    this.asField = false,
-    this.maxWidth = 300,
-    this.debounce = const Duration(milliseconds: 300),
-    this.disabled = false,
-    this.customChild,
-  });
-}
-
-enum LSearchPosition {
-  /// Overlay expands to the left of the button.
-  left,
-
-  /// Overlay expands to the right of the button.
-  right,
-}
-```
-
-### Inherits from Input Contract?
-
-**Shipped**: `LayrzSearchInput` composes `LayrzInputChrome` directly and exposes `helpTitleText`/`helpContentText`, `controller`, `focusNode`, and a `bool dense` (default `false`) that selects the chrome's density ramp, same as every other chrome-owning input. Default padding is `pd2`/10px; `dense: true` gives `pd1`/6px — identically on every viewport (`isCompact` no longer varies this). There is no public `padding` override — density is expressed only through `dense` (D66). This section previously described an open design question; the constructor sketch above predates the shipped API and should not be relied on for the full parameter list.
-
-## Reference: Current layrz_theme API
-
-`ThemedSearchInput` (source: `lib/src/inputs/src/general/search_input.dart`):
+`LayrzSearchInput({...})`:
 
 | Parameter | Type | Notes |
 |---|---|---|
-| `value` | `String` | Current search query |
-| `onSearch` | `OnSearch` (void Function(String)) | Search callback |
-| `maxWidth` | `double` | Max width of field/overlay (default: 300) |
-| `labelText` | `String` | Field label/placeholder (default: "Search") |
-| `customChild` | `Widget?` | Replace entire search UI with custom widget |
-| `disabled` | `bool` | Disable the search (default: false) |
-| `position` | `ThemedSearchPosition` | Overlay direction: left or right (default: left) |
-| `asField` | `bool` | Render as field instead of button (default: false) |
-| `inputPadding` | `EdgeInsets` | Padding for field form only (default: EdgeInsets.zero) |
-| `debounce` | `Duration?` | Debounce delay for onSearch (default: 300ms) |
+| `mode` | `LayrzSearchInputMode` | Default `.auto`. |
+| `value` | `String?` | Starting query; null starts empty. |
+| `onSearch` | `ValueChanged<String>?` | Fires per [debounce] timing. Ignored when disabled. |
+| `debounce` | `Duration?` | Default `300ms`. Null fires on every keystroke instead. |
+| `hintText` | `String?` | Falls back to a localized "Search" string. |
+| `disabled` | `bool` | Default `false`. |
+| `readOnly` | `bool` | Default `false`. Renders a lock affordance; the clear button is driven solely by whether the field has text. |
+| `errors` | `List<String>` | Default `[]`. |
+| `helpTitleText`, `helpContentText` | `String?` | Two-part help tooltip. |
+| `controller` | `TextEditingController?` | Internal one created/disposed when omitted. |
+| `focusNode` | `FocusNode?` | Internal one created/disposed when omitted. |
+| `dense` | `bool` | Default `false`. See below. |
+| `maxWidth` | `double?` | Field-mode only; ignored in icon mode. |
+| `preferredSide` | `LayrzPreferredSide` | Default `.right`. Icon-mode panel side — see DESIGN-143 below. |
 
-`ThemedSearchPosition` enum:
-- `left`: Overlay appears to the left
-- `right`: Overlay appears to the right
+There is no `labelText`, `position`, `asField`, `customChild`, or `inputPadding` — none of those
+parameters exist on the shipped widget. `isRequired` was also removed: `LayrzSearchInput` never had
+a `labelText`, so a required marker had nothing to mark.
+
+`LayrzSearchInput` exposes a `bool dense` (default `false`) that selects the chrome's density ramp,
+same as every other chrome-owning input. Default padding is `pd2`/10px; `dense: true` gives
+`pd1`/6px — identically on every viewport (`isCompact` no longer varies this). There is no public
+`padding` override — density is expressed only through `dense` (D66).
 
 ## layrz_ui Additions Beyond the Mirror
 
@@ -152,37 +108,22 @@ disappears again once the field is cleared. The listener is removed in `dispose`
 widget's own conditional controller disposal, so a caller-supplied `controller` is still never
 disposed by this widget.
 
-## Dependencies and Blockers
+## Dependencies
 
-- **LayrzTextInput** — only if redesigned to always compose it (see open questions)
-- **Material-free TextSelectionControls** — required for copy/paste in the search field
+- **`LayrzAnchoredPanel`** — hosts the icon-mode overlay.
+- **`LayrzPreferredSide`** — the four-value side vocabulary shared with tooltips (DESIGN-143).
 
-## Implementation Notes from layrz_theme
+## Implementation Notes
 
-- **Overlay positioning**: The overlay is smart-positioned based on available screen space. If `position` is `left` but there isn't enough space on the left, the overlay is repositioned to the right.
-- **Escape key handling**: Pressing Escape closes the overlay.
-- **Debounce**: If `debounce` is null, `onSearch` is invoked immediately on every keystroke. Otherwise, it fires after the debounce duration.
-- **Form vs. button rendering**: `asField: true` renders the search input inline with a specified `inputPadding`. `asField: false` renders as a 40×40 icon button.
-
-## Open Questions
-
-1. **Composition pattern**: Should LayrzSearchInput be redesigned to always compose `LayrzTextInput`, bringing it into the input family contract? Or is the current minimal surface appropriate for layrz_ui?
-
-2. **Form support**: If redesigned to compose LayrzTextInput, does it inherit the full contract (label, placeholder, prefix/suffix, help affordances)?
-
-3. **Overlay vs. field naming**: If both forms are kept, should they be:
-   - Factory constructors (e.g., `LayrzSearchInput()` for overlay, `LayrzSearchInput.field()` for inline)?
-   - Or a single constructor with a boolean flag?
-
-4. **Position parameter purpose**: In the overlay form, `position` is used to indicate which side of the button the overlay expands toward. In the field form, does this parameter have any meaning?
-
-5. **Keyboard management**: Are Tab, Shift+Tab, Enter, and Escape supported for keyboard navigation and submission?
-
-6. **Search trigger**: Is there a "search" or "clear" button in the overlay/field, or only auto-trigger on debounce?
-
-7. **Accessibility**: Does the overlay escape key behavior work with screen readers? Should there be a close button visible?
+- **Debounce**: If `debounce` is null, `onSearch` is invoked immediately on every keystroke. Otherwise, it fires once after the debounce duration elapses, regardless of keystroke count.
+- **Escape key handling**: In icon mode, the panel closes via its own dismissal handling.
+- **A pending debounce timer is always cancelled in `dispose`** to prevent a fire after unmount.
 
 ---
 
-**Last updated**: 2026-08-13  
+**Last updated**: 2026-09-03 (DESIGN-158) — removed the stale "NOT YET CONFIRMED" banner (the widget
+has long shipped) and replaced the fictional constructor sketch and `ThemedSearchInput` reference
+table with the real, shipped `LayrzSearchInput` API: `mode` (`LayrzSearchInputMode`), not
+`position`/`asField`; no `labelText`, `customChild`, or `inputPadding`. The "layrz_ui Additions Beyond
+the Mirror" and `preferredSide` sections below were already accurate and are unchanged.  
 **Related documents**: [`Input Contract`](Input-Contract), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md)
