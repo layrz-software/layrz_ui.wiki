@@ -30,6 +30,7 @@
 - [LayrzScaffoldShell](LayrzScaffoldShell)
 - [LayrzScaffoldItem](LayrzScaffoldItem)
 - [LayrzScrollbar](LayrzScrollbar)
+- [LayrzAccordion](LayrzAccordion)
 
 ### Navigation
 - [LayrzAnchoredPanel](LayrzAnchoredPanel)
@@ -46,6 +47,8 @@
 - [LayrzTooltip](LayrzTooltip)
 - [LayrzProgressBar](LayrzProgressBar)
 - [LayrzRefreshIndicator](LayrzRefreshIndicator)
+- [LayrzAiMarker](LayrzAiMarker)
+- [LayrzSkeleton](LayrzSkeleton)
 
 ### Inputs
 - [LayrzTextInput](LayrzTextInput)
@@ -68,6 +71,7 @@
 - [LayrzDurationInput](LayrzDurationInput)
 - [LayrzSlider](LayrzSlider)
 - [LayrzStepper](LayrzStepper)
+- [LayrzForm](LayrzForm)
 
 ### Pickers
 - [LayrzDateInput](LayrzDateInput)
