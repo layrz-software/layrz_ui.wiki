@@ -1,15 +1,17 @@
 # LayrzImageInput
 
-A Material-free, single-image drop-zone with a live preview. A box-shaped click/drop target —
-**not** built on `LayrzInputChrome` — restricted to exactly one image, always outputting base64.
+A Material-free, single-image **avatar-style tile** with a live preview. A compact, tappable
+rounded-square click/drop target — **not** built on `LayrzInputChrome` — restricted to exactly one
+image, always outputting base64.
 
 ## Metadata
 
 - **New widget** — no direct layrz_theme predecessor (closest relative is `ThemedAvatarPicker`, which
-  this widget does not wrap or extend).
+  this widget does not wrap or extend, though it follows the same avatar-picker tile ergonomics
+  after a user-testing-driven redesign away from its original wide drop-box presentation).
 - **Milestone**: M4 (Pickers)
 - **Module**: `lib/src/pickers/src/image/`
-- **Composition**: `LayrzFileInput`-shaped — a box-shaped click/drop target, restricted to
+- **Composition**: `LayrzFileInput`-shaped — a rounded-square tap/drop target, restricted to
   `maxFiles: 1` semantics, augmented with a live preview. Genuinely different from the plural
   [LayrzFileInput](LayrzFileInput): singular value, singular preview, no gallery.
 
@@ -46,8 +48,8 @@ not queue the rest.
 
 - **A `value` that fails to load or decode** (a broken URL, a malformed `data:` URI, unparseable
   base64) renders a visible "couldn't load image" fallback — an icon plus localized text — never a
-  blank box, which reads as "did my upload even register?" and invites a needless re-upload. The box
-  keeps the exact same square footprint in this state as a healthy preview (per
+  blank tile, which reads as "did my upload even register?" and invites a needless re-upload. The
+  tile keeps the exact same square footprint in this state as a healthy preview (per
   [D15](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d15) — no
   geometry change between states).
 - **A picked or dropped file exceeding `maxFileSizeBytes`** is rejected **before** the base64 encode,
@@ -58,15 +60,29 @@ not queue the rest.
 
 Click-to-browse via `file_picker`, drag-and-drop via `LayrzFileInputDropTarget` (`desktop_drop`), and
 base64 encoding via `LayrzFileInputResult.dataUri` are the exact same machinery
-[LayrzFileInput](LayrzFileInput) already has — this widget is a thin box+preview specialization of
+[LayrzFileInput](LayrzFileInput) already has — this widget is a thin tile+preview specialization of
 that pattern, not a parallel implementation of it.
+
+## Avatar-Style Tile, Always Tappable
+
+Unlike the original wide drop-box presentation (whose populated state hosted separate
+"Replace"/"Clear" text rows below the box), the tile is tappable in **both** states — empty or
+populated, tapping anywhere on it opens the system picker to pick or replace the image. Two overlay
+badges sit on top of the tile itself:
+
+- A small **camera-icon edit badge**, bottom-right, on the populated state only — a visual
+  "this is editable" affordance with no semantics or gesture of its own, since the whole tile is
+  already the tap target.
+- An independently tappable, focusable **circular clear (X) badge**, top-right, on the populated
+  state only — matching `ThemedAvatarPicker`'s own clear-badge convention. This is a second, separate
+  tap target from the tile's own "open picker" tap.
 
 ## Self-Display
 
-The box renders from its own internal displayed-value state, updated immediately on pick/drop/clear
+The tile renders from its own internal displayed-value state, updated immediately on pick/drop/clear
 — mirroring [LayrzSelectInput](LayrzSelectInput)/[LayrzFileInput](LayrzFileInput)'s self-display
 convention — independent of whether the caller feeds an updated `value` back on the next build. A
-caller-supplied `value` change is still honored and reconciles the box's display.
+caller-supplied `value` change is still honored and reconciles the tile's display.
 
 ## Parameters
 
@@ -78,14 +94,14 @@ caller-supplied `value` change is still honored and reconciles the box's display
 | `maxFileSizeLabel` | `String?` | A caller-formatted, human-readable label for `maxFileSizeBytes` (e.g. `'5 MB'`), used to fill in the default oversized-rejection message. Formatting bytes into a unit label is the caller's responsibility. Ignored when `maxFileSizeBytes` is `null`, or when `rejectionMessage` is supplied directly. |
 | `allowedExtensions` | `List<String>?` | File extensions this field accepts, without the leading dot (e.g. `['png', 'jpg']`). Defaults to `kDefaultImageInputExtensions` (`png, jpg, jpeg, gif, webp, bmp, svg`) — the raster/vector formats `LayrzImage` can render. Applied to both the system picker and drag-and-drop. |
 | `rejectionMessage` | `String?` | The message shown, persistently, when a picked or dropped file is rejected (wrong extension or exceeds `maxFileSizeBytes`). Defaults to a localized message when `null`. |
-| `labelText` | `String?` | The label text displayed above the drop-zone box. |
-| `hintText` | `String?` | Text shown inside the empty-state box, inviting the user to click or drop an image. Defaults to a localized hint when `null`. |
+| `labelText` | `String?` | The label text displayed above the tile. |
+| `hintText` | `String?` | Text announced for the empty tile's semantics label and accessible hint, inviting the user to tap or drop an image. Defaults to a localized hint when `null`. Unlike the previous drop-box presentation, this text is not painted inside the tile itself — the tile is compact and shows only an icon in its empty state — but when `labelText` is absent, the visible label row above the tile falls back to showing this text so sighted users retain the same instruction. |
 | `isRequired` | `bool` | Whether the field is marked as required. |
-| `disabled` | `bool` | Whether the field is disabled. A disabled box does not open the picker on tap, does not accept drops, and its clear/replace affordances are not focusable. |
-| `errors` | `List<String>` | Error messages displayed below the box. |
+| `disabled` | `bool` | Whether the field is disabled. A disabled tile does not open the picker on tap, does not accept drops, and its clear affordance is not focusable. |
+| `errors` | `List<String>` | Error messages displayed below the tile. |
 | `hideDetails` | `bool` | Whether to hide the error message block. |
-| `focusNode` | `FocusNode?` | The focus node for the drop-zone box itself. Created and disposed internally if omitted. |
-| `height` | `double` | The fixed height of the drop-zone box, in logical pixels. Defaults to `200` — taller than `LayrzFileInput`'s `160` default, since the populated state shows a larger square preview rather than a row of small file chips. The box always occupies this height regardless of state (D15). |
+| `focusNode` | `FocusNode?` | The focus node for the tile itself. Created and disposed internally if omitted. |
+| `size` | `double` | The width and height of the square tile, in logical pixels. Defaults to `100` — matching the `ThemedAvatarPicker` convention this redesign follows, rather than the original wide drop-box's `200`px height. **Breaking rename**: this parameter was previously named `height`. The tile always occupies this footprint regardless of state (empty, populated, error), per D15. |
 
 ## Example
 
