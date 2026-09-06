@@ -1,154 +1,147 @@
 # LayrzMultiSelectInput
 
-Multiple-value selection field with searchable dropdown list and checkboxes.
-
-> **Specification Status**: Derived from `layrz_theme.ThemedMultiSelectInput`. This documentation reflects the current layrz_theme API and is **NOT YET CONFIRMED** as the design for layrz_ui. Team review and design sign-off are required before implementation.
+A Material-free, adaptive multiple-value picker input. Anchors a read-only field showing the
+selected items' labels comma-joined, and opens a searchable, checkbox-style selection surface on
+tap, resolving to a `List<T>`.
 
 ## Metadata
 
-| Property | Value |
-|---|---|
-| **Mirror** | `ThemedMultiSelectInput<T>` |
-| **Phase** | M3 Inputs |
-| **Domain** | Inputs |
-| **SDK Primitive** | Composes `LayrzTextInput` (read-only) + `RawDialog` for dropdown surface with checkboxes |
-
-## Conformance
-
-`LayrzMultiSelectInput` conforms to the [Input Contract](Input-Contract). Like all picker-style inputs, it composes `LayrzTextInput` internally in read-only mode and opens a selection surface on tap. The entire contract applies: labels, prefix/suffix, help affordance, focus management, padding, and validation error display.
-
-## Value Type and Selection Surface
-
-- **Value type**: `List<T>` — a list of comparable values, one per selected item
-- **Selection surface**: Searchable dropdown dialog with checkbox-enabled list for multiple selection
-- **Summary display**: The field displays a summary of selected items (e.g., "3 items selected"); unselected state shows placeholder or empty
-- **Item support type**: `LayrzSelectItem<T>` (same as `LayrzSelectInput`, see [LayrzSelectInput](LayrzSelectInput))
-
-## Deltas from the Input Contract
-
-### Multi-Selection Behavior
-
-```dart
-// Design sketch — illustrative only
-class LayrzMultiSelectInput<T> extends StatefulWidget {
-  /// List of items available for selection.
-  final List<LayrzSelectItem<T>> items;
-
-  /// Callback invoked when user changes selection.
-  /// Receives the list of selected items.
-  final void Function(List<LayrzSelectItem<T>>)? onChanged;
-
-  /// Currently selected values (matched against LayrzSelectItem.value).
-  final List<T>? value;
-
-  /// Whether to enable search filtering in the dropdown.
-  final bool enableSearch;
-
-  /// Whether to automatically close the dropdown after each selection.
-  /// When false, user must manually close the dialog.
-  final bool autoclose;
-
-  /// Whether to defer calling onChanged until the dialog is closed.
-  /// When true, selections are accumulated but onChanged fires only on close.
-  final bool waitUntilClosedToSubmit;
-
-  /// Custom filter function for search.
-  /// If null, performs case-insensitive label search.
-  final bool Function(String searchText, LayrzSelectItem<T>)? filter;
-
-  /// Constraints for the dropdown dialog size.
-  final BoxConstraints dialogConstraints;
-
-  /// Height of each list item (affects scrollable area).
-  final double itemExtent;
-
-  const LayrzMultiSelectInput({
-    required this.items,
-    this.onChanged,
-    this.value,
-    this.enableSearch = true,
-    this.autoclose = false,
-    this.waitUntilClosedToSubmit = false,
-    this.filter,
-    this.dialogConstraints = const BoxConstraints(maxWidth: 500, maxHeight: 500),
-    this.itemExtent = 50,
-    // ... shared contract parameters (label, placeholder, prefix, suffix, etc.)
-  });
-}
-```
-
-### Inherits from Input Contract
-
-All of the following are inherited from `LayrzTextInput`:
-- **labelText** and **label** (mutually exclusive)
-- **placeholder**
-- **prefixIcon**, **prefixWidget**, **onPrefixTap** (mutually exclusive icon and widget)
-- **suffixIcon**, **suffixWidget**, **onSuffixTap** (mutually exclusive icon and widget)
-- **helpTitleText**, **helpContentText** (two-part help tooltip)
-- **readOnly** (always true for multi-select input)
-- **onTap** (opens the dropdown)
-- **focusNode**, **controller** (focus and value management)
-- **padding** (defaults to spacing tokens)
-- **disabled** and error display
-
-## Reference: Current layrz_theme API
-
-`ThemedMultiSelectInput<T>` (source: `lib/src/inputs/src/general/multiselect_input.dart`):
-
-| Parameter | Type | Notes |
-|---|---|---|
-| `labelText` | `String?` | Label text (or use `label` Widget instead) |
-| `label` | `Widget?` | Label widget (mutually exclusive with `labelText`) |
-| `items` | `List<ThemedSelectItem<T>>` | List of selectable items |
-| `value` | `List<T>?` | Currently selected values |
-| `onChanged` | `void Function(List<ThemedSelectItem<T>>)?` | Callback when selection changes |
-| `prefixIcon` | `IconData?` | Icon in prefix slot |
-| `prefixText` | `String?` | Text in prefix slot |
-| `onPrefixTap` | `VoidCallback?` | Prefix tap handler |
-| `enableSearch` | `bool` | Enable search in dropdown (default: true) |
-| `autoclose` | `bool` | Close after each selection (default: false) |
-| `waitUntilClosedToSubmit` | `bool` | Defer onChanged until dialog closes (default: false) |
-| `disabled` | `bool` | Disable the field (default: false) |
-| `errors` | `List<String>` | Error messages (default: []) |
-| `hideDetails` | `bool` | Hide error/helper text (default: false) |
-| `hideTitle` | `bool` | Hide title in dropdown dialog (default: false) |
-| `isRequired` | `bool` | Mark field as required (default: false) |
-| `padding` | `EdgeInsets?` | Field padding |
-| `filter` | `bool Function(String, ThemedSelectItem<T>)?` | Custom search filter |
-| `dialogConstraints` | `BoxConstraints` | Dropdown dialog size |
-| `itemExtent` | `double` | Height of each list item (default: 50) |
-| `customChild` | `Widget?` | Replace entire input with custom widget |
-| `autoselectFirst` | `bool` | Auto-select first item on first render (default: false) |
-| `translations` | `Map<String, String>` | i18n strings (cancel, save, search, empty, select-all, unselect-all) |
-| `overridesLayrzTranslations` | `bool` | Use custom translations over defaults (default: false) |
-
-## Dependencies and Blockers
-
-- **LayrzTextInput** — must ship first; LayrzMultiSelectInput composes it.
-- **LayrzTooltip** — required for help affordances if using `helpTitleText` / `helpContentText`.
-- **Material-free TextSelectionControls** — if LayrzTextInput requires copy/paste in read-only mode, this blocker applies.
-
-## Open Questions
-
-1. **Summary display format**: How is the list of selected items summarized in the field? Is it "3 items selected", the list of labels, a truncated list with overflow indicator, or customizable?
-
-2. **Select all / Unselect all**: Should there be buttons or checkboxes to select/unselect all items at once? Are these shown in the dropdown header or footer?
-
-3. **Value update semantics**: When `value` changes externally, does the field automatically find and display the matching items, or is the caller responsible for keeping values in sync?
-
-4. **Dialog positioning**: Should the dropdown be smart-positioned (above/below based on available space), or always below the field?
-
-5. **Checkbox visibility**: Are checkboxes always shown, or only when items are clickable/selectable?
-
-6. **Search filtering**: If `filter` is not supplied, does it search all attributes (label + searchableAttributes), or label only?
-
-7. **Keyboard navigation**: Are arrow keys, Enter, and Space (for toggling checkboxes) supported for desktop?
-
-8. **Empty state text**: Is there a default empty-list message, or must the caller provide one?
-
-9. **Order preservation**: When items are selected, are they returned in selection order, item order, or should order be preserved separately?
+- **Replaces**: `ThemedMultiSelectInput<T>` from layrz_theme
+- **Milestone**: M4 (Pickers)
+- **Module**: `lib/src/pickers/src/multi_select/`
+- **Composition**: `LayrzInputChrome` directly (see [D63](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d63-no-input-wraps-another-input--every-field-composes-layrzinputchrome-directly)), through the same `pickers/shared/picker_anchor.dart` helpers [LayrzSelectInput](LayrzSelectInput) uses — **not** `LayrzTextInput`
 
 ---
 
-**Last updated**: 2026-08-13  
-**Related documents**: [`Input Contract`](Input-Contract), [`LayrzSelectInput`](LayrzSelectInput), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md)
+## Composition and Container
+
+`LayrzMultiSelectInput<T>` mirrors [LayrzSelectInput](LayrzSelectInput)'s adaptive-surface,
+searchable-list pattern — desktop/wide (`>= 960px`) opens the selection surface in a
+[`LayrzEndDrawer`](LayrzEndDrawer), compact (`< 960px`) opens it in a `LayrzBottomSheet` — but
+resolves to a **`List<T>`** of selected values instead of a single one.
+
+**Closed field display: comma-joined labels, not a count, not chips.** When one or more items are
+selected, the field renders their `LayrzSelectItem.child` text content joined with `", "` (e.g.
+`"Apple, Banana, Cherry"`), truncated with an ellipsis when it overflows the field's width. This is
+deliberate: a count ("3 selected") loses which three, and per-item chips need unbounded vertical
+room this field's fixed height does not have. The label is extracted by inspecting each item's
+`child` widget for a `Text`/`RichText` — an item whose `child` renders no text at all (a bare icon
+or swatch) contributes an empty string to the joined output rather than being silently dropped; a
+caller relying on this display for a non-textual item should supply `searchableStrings` with the
+intended label text instead.
+
+## Commit Model — Staged-with-Save (Diverges from layrz_theme's Default)
+
+**This is a deliberate divergence from `ThemedMultiSelectInput`, not an oversight.**
+`ThemedMultiSelectInput` commits on every tap by default — `waitUntilClosedToSubmit` is an opt-in
+flag to batch changes until close. `LayrzMultiSelectInput` does the **opposite, unconditionally**:
+there is no equivalent flag, and the behavior below is the only behavior.
+
+The opened surface carries a Cancel / Select-All (Unselect-All) / Save actions row:
+
+- Tapping a row toggles it in the surface's own internal draft only — `onChanged` is **not** called
+  and the surface does **not** close.
+- "Select all" / "Unselect all" mutate that same draft only, exactly like a row tap — no callback, no
+  close. The middle button's label swaps between the two based on whether the current draft has any
+  selection.
+- **Save** is the only action that calls `onChanged`, with the full drafted list, and closes the
+  surface.
+- **Cancel** closes the surface without calling `onChanged` at all, discarding every tap made since
+  the surface was opened.
+
+This matches the convention every other `pickers/` widget in this module already follows (date,
+time, month all commit on Save, not on tap), rather than the tap-commits default
+[LayrzSelectInput](LayrzSelectInput) itself uses for a *single* value — committing on tap is
+uncontroversial there because there is nothing left to also decide afterward.
+
+**A caller migrating from `ThemedMultiSelectInput`'s default tap-commit behavior should expect
+`onChanged` to fire once, on Save, with the full drafted list — not once per tap.**
+
+## Self-Display
+
+The field renders from its own internal displayed-values state, updated immediately when Save
+commits, independent of whether the caller feeds an updated `value` back on the next build. A
+caller-supplied `value` change is still honored and reconciles the field's internal display.
+
+## Parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `items` | `List<LayrzSelectItem<T>>` | The list of items to choose from. Each combines a typed value, a required presentation `child` widget, and search metadata (`searchableStrings`) — shared verbatim with `LayrzSelectItem` used by [LayrzSelectInput](LayrzSelectInput). |
+| `value` | `List<T>` | The currently selected values. Defaults to `[]`. May be empty to represent no selection. |
+| `onChanged` | `ValueChanged<List<T>>?` | Called once, when the user presses Save, with the full drafted list of selected values (see Commit Model). Never called for a row tap, Select All, Unselect All, or Cancel. |
+| `itemExtent` | `double` | **Required.** The expected height of each item in the opened surface's list. |
+| `enableSearch` | `bool` | Whether the opened surface renders its own search field. Defaults to `true`. When `false`, arrow keys alone navigate the list. |
+| `filter` | `bool Function(String query, LayrzSelectItem<T> item)?` | Optional custom filter for search results. When `null`, uses `LayrzSelectItem.matches`. |
+| `emptyListText` | `String?` | Text shown when the search finds no matching items. Defaults to localized `LayrzUiL10n.selectEmpty`. |
+| `labelText` | `String?` | The label text displayed above the field. |
+| `hintText` | `String?` | Placeholder shown when the field has no selection. |
+| `isRequired` | `bool` | Whether the field is marked as required. |
+| `helpTitleText` | `String?` | Title text for the help affordance tooltip. |
+| `helpContentText` | `String?` | Content text for the help affordance tooltip. |
+| `disabled` | `bool` | Whether the field is disabled. A disabled field does not open the selection surface on tap. |
+| `errors` | `List<String>` | Error messages displayed below the field. |
+| `hideDetails` | `bool` | Whether to hide the error/help detail block. |
+| `controller` | `TextEditingController?` | The anchor field's text controller. Never fed the joined label text — the chrome reads it only for its own hint-visibility bookkeeping. Created and disposed internally if omitted. |
+| `focusNode` | `FocusNode?` | The anchor field's focus node. Created and disposed internally if omitted. |
+| `dense` | `bool` | Whether the field uses the dense density variant. |
+
+At least one of `labelText`/`hintText` must be non-null.
+
+## Example
+
+```dart
+import 'package:layrz_ui/layrz_ui.dart';
+
+class ExampleForm extends StatefulWidget {
+  const ExampleForm({super.key});
+
+  @override
+  State<ExampleForm> createState() => _ExampleFormState();
+}
+
+class _ExampleFormState extends State<ExampleForm> {
+  List<String> _selected = [];
+
+  static final _fruits = [
+    LayrzSelectItem<String>(value: 'apple', child: const Text('Apple')),
+    LayrzSelectItem<String>(value: 'banana', child: const Text('Banana')),
+    LayrzSelectItem<String>(value: 'cherry', child: const Text('Cherry')),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return LayrzMultiSelectInput<String>(
+      labelText: 'Favorite fruits',
+      items: _fruits,
+      value: _selected,
+      itemExtent: 50,
+      onChanged: (values) => setState(() => _selected = values),
+    );
+  }
+}
+```
+
+## Migration from layrz_theme
+
+- `ThemedMultiSelectInput<T>` → `LayrzMultiSelectInput<T>`.
+- **BREAKING — commit model changed unconditionally.** `waitUntilClosedToSubmit` no longer exists as
+  a flag; the staged-with-Save behavior it opted into is now the *only* behavior. A caller that
+  relied on the tap-commits default (`onChanged` firing per tap) must adapt to `onChanged` firing
+  once, on Save, with the whole list.
+- `autoclose` is removed — closing behavior is tied to Save/Cancel, not a per-tap auto-close flag.
+- `dialogConstraints` is removed — sizing is handled by the adaptive `LayrzEndDrawer`/`LayrzBottomSheet`
+  hosts, not a caller-supplied `BoxConstraints`.
+- `hideTitle`, `translations`, `overridesLayrzTranslations`, `autoselectFirst`, and `customChild` are
+  all removed — localization goes through `LayrzUiL10n`, and there is no arbitrary custom-child
+  escape hatch.
+- `itemExtent` remains, but is now **required** rather than defaulting to `50`.
+- Composition changed from `LayrzTextInput`-based chrome to `LayrzInputChrome` directly.
+
+## Related Documents
+
+- [Input Contract](Input-Contract) — the shared contract every `Layrz*Input` conforms to
+- [LayrzSelectInput](LayrzSelectInput) — the single-value counterpart this widget mirrors for its
+  adaptive surface and `LayrzSelectItem` type, but diverges from on commit timing
+- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
+- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63

@@ -1,259 +1,138 @@
 # LayrzColorInput
 
-A color selection field that composes `LayrzTextInput` and opens a color picker dialog to set a `Color` value.
+A Material-free single-color input field. Anchors a read-only field with a swatch + hex readout and
+opens a two-tab (Palette / Wheel) color picker surface on tap.
 
-**Metadata**  
-Mirrors: `ThemedColorPicker` (layrz_theme)  
-Phase: M4 (Pickers)  
-Domain: Pickers  
-Primitive: Custom implementation (color wheel and palette pickers hand-rolled)  
-**Status: Derived from layrz_theme. Not yet team-confirmed.**
+## Metadata
 
----
-
-## ⚠️ IMPORTANT: Specification Status
-
-This page is derived from analysis of `ThemedColorPicker` in layrz_theme and represents **planning assumptions only**. The specification has **not been reviewed or confirmed** by the team. Implementation details, parameter names, and behavior may change during the M4 design phase.
-
-**All details below are subject to revision.**
+- **Replaces**: `ThemedColorPicker` from layrz_theme
+- **Milestone**: M4 (Pickers)
+- **Module**: `lib/src/pickers/src/color/`
+- **Composition**: `LayrzInputChrome` directly (see [D63](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d63-no-input-wraps-another-input--every-field-composes-layrzinputchrome-directly)) — **not** `LayrzTextInput`
 
 ---
 
-## Overview
+## Composition and Container
 
-`LayrzColorInput` renders a read-only `LayrzTextInput` with a circular color swatch in the prefix slot. Tapping the field opens a color picker dialog where the user can select a color using either a color wheel or a palette picker (or both, depending on configuration). The selected color is displayed as hex code in the text field.
+`LayrzColorInput` composes `LayrzInputChrome` directly, like every other input in the library — it
+never wraps or extends `LayrzTextInput`. The closed field shows a circular swatch of the current
+color plus its hex code (e.g. `#FF0000`), truncated with an ellipsis if it overflows.
 
-### Composition
+The selection surface (`LayrzColorSurface`) opens through:
 
-`LayrzColorInput` is **not** a standalone widget; it is a thin wrapper over `LayrzTextInput` configured as read-only with a color affordance in the prefix. The entire input family follows this pattern (see [`Input Contract`](Input-Contract)).
+- [`LayrzEndDrawer`](LayrzEndDrawer) at viewports `>= 960px`
+- `LayrzBottomSheet` below `960px` (`context.isCompact`)
 
----
+There is no dialog variant, matching every other picker in this family.
 
-## Blocking Dependency
+## Two Tabs, No `enabledTypes` Parameter
 
-### flex_color_picker Material Coupling
+Unlike `ThemedColorPicker`'s `enabledTypes` (a caller-configurable list of picker types),
+`LayrzColorSurface` always offers exactly two, fixed tabs:
 
-**Status**: ❌ **Cannot be used**
+- **Palette** — a grid of swatches rendered from the caller-supplied `palette` (`Set<Color>`). Hidden
+  entirely when `palette` is empty — the surface opens on Wheel instead of showing a dead empty grid.
+- **Wheel** — a from-scratch HSV color wheel disc plus a value/brightness slider, hand-rolled because
+  `flex_color_picker` (layrz_theme's dependency) is architecturally Material-coupled and cannot be
+  used here (see [Dependencies](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/dependencies.md)).
 
-layrz_theme depends on `flex_color_picker 3.8.0` to provide the color wheel and palette picker UI. This package is **architecturally Material-built**:
-- 23 files import `package:flutter/material.dart`
-- 2 files import `package:flutter/cupertino.dart`
-- Material widgets (dialogs, buttons, theming) are the public API
+Both tabs, plus a HEX readout and a visible **Paste** button, live in the same surface beneath the
+tab switcher.
 
-**Consequence**: layrz_ui **cannot** wrap or depend on flex_color_picker. Both the color wheel picker and the color palette picker must be implemented from scratch as Material-free, hand-rolled components.
+### Paste — always a visible button, never an ambient read
 
-See [`Dependencies`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/dependencies.md) for the full audit.
+The surface never reads the clipboard on its own (on open, on tab switch, or on any timer) — only in
+direct response to the Paste button being pressed. This is deliberate: a bare icon-only clipboard
+affordance is a discoverability problem, so the button always carries a visible text label, not just
+an icon. A paste that fails to parse as a `#RRGGBB`/`RRGGBB` hex color is a silent no-op — the draft
+and hex readout are left exactly as they were.
 
----
+## Commit Model — Staged-with-Save
 
-## Conformance
+Tapping a palette swatch, dragging the wheel, or a successful paste only updates the surface's own
+draft — `onChanged` is **not** called and the surface does not close. Only pressing **Save** commits
+the drafted color via `onChanged` and closes the surface. **Cancel** discards the draft entirely.
 
-`LayrzColorInput` conforms to the `Layrz*Input` family contract defined in [`Input Contract`](Input-Contract). Inherited parameters:
+**No Clear action.** A color field's only content is the one color currently selected — there is no
+"nothing selected" state to clear back to (unlike a date, which can be genuinely unset) — so the
+`actions` row is Cancel/Save only.
 
-- **labelText** (String) — the only label representation; a `label` Widget parameter is not supported.
-- **placeholder** — shown inside the field when no color is selected.
-- **prefixIcon** / **prefixWidget** / **onPrefixTap** — mutually exclusive icon or widget in the leading slot.
-- **suffixIcon** / **suffixWidget** / **onSuffixTap** — mutually exclusive icon or widget in the trailing slot.
-- **helpTitleText** / **helpContentText** — help affordance (tooltip).
-- **onChanged** — callback when the color value changes.
-- **onSubmit** — callback when the user submits the input.
-- **onTap** — callback when the field is tapped (opens the picker).
-- **readOnly** — always true for `LayrzColorInput` (displayed, not directly editable).
-- **focusNode** / **controller** — standard lifecycle management.
-- **padding** — customizable per-field; defaults to M1 spacing tokens.
+Escape and a barrier tap (tapping outside the drawer/sheet) both behave like Cancel.
 
-See the input contract for the complete shared API and disposal guarantees.
+## Parameters
 
----
+| Parameter | Type | Description |
+|---|---|---|
+| `value` | `Color` | The currently selected color. |
+| `onChanged` | `ValueChanged<Color>?` | Called with the drafted color once the user presses Save. Never called on mount, and never called merely by opening the surface. |
+| `palette` | `Set<Color>` | The caller-supplied set of swatches rendered by the Palette tab. Defaults to `{}` (empty), which hides the Palette tab entirely and opens the surface on Wheel. |
+| `labelText` | `String?` | The label text displayed above the field. |
+| `hintText` | `String?` | Placeholder shown when no `labelText` describes the field. |
+| `isRequired` | `bool` | Whether the field is marked as required. |
+| `errors` | `List<String>` | Error messages displayed below the field. |
+| `hideDetails` | `bool` | Whether to hide the error/help detail block. |
+| `disabled` | `bool` | Whether the field is non-interactive. |
+| `controller` | `TextEditingController?` | The anchor field's text controller. Created and disposed internally if omitted. |
+| `focusNode` | `FocusNode?` | The anchor field's focus node. Created and disposed internally if omitted. |
+| `dense` | `bool` | Whether the field uses the dense density variant. |
+| `helpTitleText` | `String?` | Title text for the help affordance tooltip. |
+| `helpContentText` | `String?` | Content text for the help affordance tooltip. |
 
-## Value Type and Selection Surface
+At least one of `labelText`/`hintText` must be non-null.
 
-### Value Type
+## Example
 
 ```dart
-// Design sketch — illustrative only
-class LayrzColorInput extends LayrzTextInput {
-  /// The currently selected color.
-  /// If null, the field displays no color swatch and the text field is empty.
-  final Color? value;
+import 'package:layrz_ui/layrz_ui.dart';
 
-  // ...
+class ExampleForm extends StatefulWidget {
+  const ExampleForm({super.key});
+
+  @override
+  State<ExampleForm> createState() => _ExampleFormState();
+}
+
+class _ExampleFormState extends State<ExampleForm> {
+  Color _color = const Color(0xFF2196F3);
+
+  static const _brandPalette = <Color>{
+    Color(0xFFEF5350),
+    Color(0xFF66BB6A),
+    Color(0xFF2196F3),
+    Color(0xFFFFCA28),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return LayrzColorInput(
+      labelText: 'Accent color',
+      value: _color,
+      palette: _brandPalette,
+      onChanged: (value) => setState(() => _color = value),
+    );
+  }
 }
 ```
 
-Stores a single `Color` value.
+## Migration from layrz_theme
 
-### Selection Surface
+- `ThemedColorPicker` → `LayrzColorInput`; the `*Picker` suffix is retired.
+- `enabledTypes` (a `List<ColorPickerType>`) is **removed**. The surface always shows Palette +
+  Wheel, with Palette auto-hidden when `palette` is empty — there is no way to force wheel-only or
+  palette-only when a palette is supplied.
+- Commit model changed from `ThemedColorPicker`'s dialog Save/OK to this family's staged-with-Save
+  drawer/sheet pattern — behaviorally similar (both gate on an explicit confirm step), but the
+  container is now `LayrzEndDrawer`/`LayrzBottomSheet`, never a Material dialog.
+- The palette source changed from any theme-provided default swatches to a caller-supplied `Set<Color>`
+  — there is no built-in default palette; a caller who wants pre-populated swatches must pass them
+  explicitly via `palette`.
+- Composition changed from `LayrzTextInput`-based chrome to `LayrzInputChrome` directly.
 
-**Type**: Modal dialog  
-**Content**: Color picker with both wheel and palette picker options (see Open Questions for configuration).  
-**Buttons**: Cancel and Save/OK buttons to confirm or discard the selection.
+## Related Documents
 
-When the user taps the field:
-1. A dialog opens with the current color selected.
-2. The user adjusts the color using the wheel or palette picker.
-3. Cancel discards the change; Save/OK confirms and closes the dialog.
-4. `onChanged` is invoked with the new color.
-
----
-
-## Deltas from Base Contract
-
-`LayrzColorInput` adds the following to the base `LayrzTextInput` contract:
-
-```dart
-// Design sketch — illustrative only
-class LayrzColorInput extends LayrzTextInput {
-  /// The currently selected color.
-  /// If null, defaults to a theme color (e.g., primary color).
-  final Color? value;
-
-  /// Callback invoked when the user selects a new color.
-  final ValueChanged<Color>? onChanged;
-
-  /// Text displayed on the Save/OK button in the picker dialog.
-  /// Defaults to "OK" or a localized equivalent.
-  final String saveText;
-
-  /// Text displayed on the Cancel button in the picker dialog.
-  /// Defaults to "Cancel" or a localized equivalent.
-  final String cancelText;
-
-  /// Which color picker types are enabled in the dialog.
-  /// 
-  /// Options may include:
-  /// - Wheel picker (continuous spectrum)
-  /// - Palette picker (predefined colors)
-  /// - Both (tabs or combined view)
-  /// See [enabledTypes] section below.
-  final List<ColorPickerType> enabledTypes;
-
-  /// Callback to format the color for display text.
-  /// 
-  /// Called to convert the Color value to a human-readable string.
-  /// If not supplied, defaults to hex code (e.g., "#FF0000").
-  final String Function(Color)? valueFormatter;
-
-  /// Callback to render a color swatch preview in the prefix slot.
-  /// 
-  /// If not supplied, a standard circular swatch (20×20 pixels) is rendered.
-  final Widget Function(Color)? valueAffordanceBuilder;
-
-  // ...
-}
-```
-
-### Picker Types (enabledTypes)
-
-The color picker dialog can support multiple selection modes. Verify in layrz_theme which are exposed:
-
-- **Wheel picker**: Continuous HSV/HSL color wheel for fine-grained selection.
-- **Palette picker**: Grid of predefined colors.
-- **Both**: Tabbed or dual-pane view offering both.
-
-Open question: Does layrz_theme expose any additional picker types (e.g., Material color swatches, custom palettes)?
-
----
-
-## Reference: layrz_theme API
-
-`ThemedColorPicker` exposes these parameters (simplified):
-
-```dart
-class ThemedColorPicker extends StatefulWidget {
-  final String? labelText;
-  final Widget? label;
-  final void Function(Color)? onChanged;
-  final Color? value;
-  final bool disabled;
-  final List<String> errors;
-  final bool hideDetails;
-  final EdgeInsets? padding;
-  final String? placeholder;
-  final String saveText;      // "OK"
-  final String cancelText;    // "Cancel"
-  final List<ColorPickerType> enabledTypes;  // .both, .wheel by default
-  final Widget? customChild;
-  // ... Material-specific color/focus/splash parameters
-}
-```
-
-Differences for layrz_ui:
-- Remove all Material-specific color/focus/splash parameters.
-- Inherit from base `LayrzTextInput` contract rather than re-declare shared parameters.
-- `dense` parameter is not supported (removed from the entire input family; see decision D47).
-- Remove `customChild` (M1 foundation does not support arbitrary wrapping).
-
----
-
-## Dependencies
-
-- **M1 Theme System** (`LayrzTheme`, `LayrzThemeData`) — primary and semantic colors.
-- **M2 Tooltip Component** (`LayrzTooltip`) — for help affordance.
-- **M3 LayrzTextInput** — base field chrome and behavior.
-- **M4 Color Picker Implementations** (hand-rolled):
-  - **Wheel Picker**: HSV or HSL color wheel rendering. Must support:
-    - Continuous spectrum selection.
-    - Saturation and brightness/lightness sliders.
-    - Current color indicator.
-    - Hex code display and manual input.
-  - **Palette Picker**: Grid of predefined colors from the M1 design tokens.
-- **material_color_utilities** (transitive, clean) — color math (tonal palette generation, color harmony).
-
----
-
-## Implementation Notes
-
-### Color Representation
-
-layrz_theme stores colors as hex codes internally and converts between Color and hex for display. Verify whether layrz_ui should:
-- Store Color objects natively (recommended).
-- Convert to/from hex code for serialization only.
-
-### Palette Picker Source
-
-Where do palette colors come from?
-- M1 design tokens (`LayrzThemeData`)?
-- Material 3 color system tonal palettes?
-- Custom palette defined in a separate data file?
-
-### Hex Code Input
-
-layrz_theme allows manual hex code entry in the color field. Should layrz_ui support this?
-
----
-
-## Open Questions
-
-- **Picker types configuration**: Does layrz_ui expose the same `ColorPickerType` enum as layrz_theme? What are the exact options (`.wheel`, `.palette`, `.both`, `.primary`, `.accent`, `.custom`, `.bw`)?
-
-- **Default enabledTypes**: What is the sensible default? layrz_theme defaults to `[.both, .wheel]` — reasonable for layrz_ui?
-
-- **Color formatting**: Should the default formatter display hex code, RGB, HSL, or something else? Does the user have a preference?
-
-- **Swatch size and appearance**: Is the default 20×20 circular swatch correct, or should it be configurable? What border radius?
-
-- **Dialog size constraints**: What are the max-width and max-height for the picker dialog?
-
-- **Opacity support**: Should the color picker allow alpha channel adjustment, or is it locked to fully opaque?
-
-- **Copy-paste support**: layrz_theme's flex_color_picker supports copy/paste of hex codes. Should this be hand-rolled into the custom picker?
-
----
-
-## Design Reference Gap
-
-**Critical path item**: A design reference (Figma, spec, or annotated screenshot) must be provided before M4 implementation begins, specifying:
-
-- Color wheel appearance (radius, gradient, indicator style).
-- Saturation/brightness/lightness slider placement and appearance.
-- Palette grid layout (columns, spacing, item size).
-- Hex code input field placement and styling.
-- Dialog chrome (padding, buttons, title).
-- Light and dark theme variants.
-- Accessibility: keyboard navigation, screen reader labels for sliders and grid.
-
----
-
-**Last updated**: 2026-08-13  
-**Related documents**: [`Input Contract`](Input-Contract), [`Dependencies`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/dependencies.md), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/roadmap.md), [`Decisions`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md)
+- [Input Contract](Input-Contract) — the shared contract every `Layrz*Input` conforms to
+- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
+- [LayrzDateInput](LayrzDateInput) — the canonical reference for this module's staged-with-Save,
+  adaptive-surface pattern
+- [Dependencies](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/dependencies.md) — the `flex_color_picker` Material-coupling audit that ruled out reusing layrz_theme's picker
+- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63
