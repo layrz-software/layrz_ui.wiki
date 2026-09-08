@@ -30,7 +30,7 @@ LayrzSnackbarMessenger.of(context).show(
 Design highlights (DESIGN-60, "Snackbar Directions"):
 
 - **White-card treatment** — the card surface stays white/light regardless of severity; the icon and title are painted in the semantic (or custom) accent color, and the description stays a neutral grey. This supersedes an earlier filled/full-color build of the same component.
-- **Duration-driven dismissal** — `duration` is the single source of truth for whether a toast auto-dismisses: non-null (default 10s) shows a top-edge progress bar and a close button and auto-dismisses on timeout; explicit `null` makes the toast persistent, with no bar, no close button, and no auto-dismiss.
+- **Duration-driven dismissal** — `duration` is the single source of truth for whether a toast auto-dismisses: non-null (default 10s) shows a bottom-edge progress bar and a close button and auto-dismisses on timeout; explicit `null` makes the toast persistent, with no bar, no close button, and no auto-dismiss.
 - **Action buttons below the content** — an optional row of caller-supplied `LayrzButton`s, wrapping on compact viewports.
 - **Accordion deck at rest, fans out on hover** — at rest, toasts sit in a compact deck: the newest card is fully visible, older ones peek a slim sliver behind it. Hovering fans the deck out so every card's full content is readable with no overlap, and pauses the drain for every visible card; moving away collapses it back.
 - **Placement: top-center on every breakpoint** (not top-right, not bottom), inset below the safe area / status bar on compact viewports.
@@ -65,7 +65,7 @@ LayrzSnackbarMessenger.of(context).show(
 
 Each card is a white/light `Container` (rounded corners, subtle neutral border, soft drop shadow), laid out top to bottom as:
 
-1. **Progress bar** — only rendered when `duration != null` (auto-dismiss); flush against the top edge, filled in the accent color, draining from full width to zero as `duration` elapses. A persistent toast (`duration == null`) renders no bar at all.
+1. **Progress bar** — only rendered when `duration != null` (auto-dismiss); flush against the bottom edge, filled in the accent color, draining from full width to zero as `duration` elapses. A persistent toast (`duration == null`) renders no bar at all.
 2. **Content row** — `[semantic icon, accent-colored] [title (accent) + description (neutral grey), stacked] [close LayrzButton — aside slot, auto-dismiss only]`.
 3. **Actions row** (only when `actions` is non-empty) — a wrapping row of the caller's `LayrzButton`s, laid out below the content row.
 
@@ -161,7 +161,7 @@ For every non-custom type, the icon and title are painted in the resolved accent
 
 `duration` is the **single source of truth** for whether a toast auto-dismisses — there is no separate `isDismissible` field:
 
-- **Non-null (default `Duration(seconds: 10)`, flat across every `type` — no severity scaling):** the toast **auto-dismisses**. The card shows the draining top-edge progress bar, runs the drain timer, auto-dismisses on timeout, and shows the close `LayrzButton`. `isAutoDismiss` is `true`.
+- **Non-null (default `Duration(seconds: 10)`, flat across every `type` — no severity scaling):** the toast **auto-dismisses**. The card shows the draining bottom-edge progress bar, runs the drain timer, auto-dismisses on timeout, and shows the close `LayrzButton`. `isAutoDismiss` is `true`.
 - **Explicit `null`:** the toast is **persistent**. No progress bar, no drain timer, no auto-dismiss, and no close button. It can only be removed programmatically — `dismissAll()`, an `actions` button's `onTap`, or the whole-card `onTap` if set. `isPersistent` is `true`.
 
 ```dart

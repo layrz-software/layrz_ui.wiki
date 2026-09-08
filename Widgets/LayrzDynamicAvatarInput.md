@@ -1,335 +1,217 @@
 # LayrzDynamicAvatarInput
 
-A flexible avatar selection field that composes `LayrzTextInput` and offers four avatar types: URL, base64-encoded image, icon, or emoji. The user chooses which type via a tabbed dialog, then selects the value within that type.
+A Material-free, composed avatar picker field. Anchors a read-only field previewing the current
+selection via `LayrzAvatar`, and opens a single tabbed dialog on tap offering four fixed avatar
+types — URL, Upload, Icon, and Emoji — in one surface.
 
-**Metadata**  
-Mirrors: `ThemedDynamicAvatarInput` (layrz_theme)  
-Phase: M4 (Pickers)  
-Domain: Pickers  
-Primitive: Composite (composes LayrzAvatarInput, LayrzIconInput, LayrzEmojiInput, and standard text inputs)  
-**Status: Derived from layrz_theme. Not yet team-confirmed.**
+## Metadata
 
----
-
-## ⚠️ IMPORTANT: Specification Status
-
-This page is derived from analysis of `ThemedDynamicAvatarInput` in layrz_theme and represents **planning assumptions only**. The specification has **not been reviewed or confirmed** by the team. Implementation details, parameter names, and behavior may change during the M4 design phase.
-
-**All details below are subject to revision.**
+- **Replaces**: `ThemedDynamicAvatarInput` from layrz_theme
+- **Milestone**: M4 (Pickers)
+- **Module**: `lib/src/pickers/src/dynamic_avatar/`
+- **Composition**: `LayrzInputChrome` directly (see [D63](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d63-no-input-wraps-another-input--every-field-composes-layrzinputchrome-directly)), through the `pickers/shared/picker_anchor.dart` helpers — **not** `LayrzTextInput`
+- **Composed of**: [LayrzIconInput](LayrzIconInput)'s icon registry (`flutter_mdi_remap`), [LayrzEmojiInput](LayrzEmojiInput)'s emoji source (`package:emojis`), and [LayrzImageInput](LayrzImageInput) hosted inline for the Upload tab — see [Composition and Container](#composition-and-container) for why these are re-implemented as tabs rather than the standalone input widgets embedded wholesale
 
 ---
 
-## Overview
+## Composition and Container
 
-`LayrzDynamicAvatarInput` renders a read-only `LayrzTextInput` with a thumbnail preview of the selected avatar in the prefix slot. Tapping the field opens a tabbed dialog offering four avatar types:
+`LayrzDynamicAvatarInput` composes `LayrzInputChrome` directly, like every other input in this
+module. The selection surface (`LayrzDynamicAvatarSurface`) opens through
+[`LayrzResponsiveModal.show`](LayrzResponsiveModal), which resolves to:
 
-1. **URL** — enter an image URL that layrz_ui will fetch and display.
-2. **Upload** — upload an image file (uses `LayrzAvatarInput` internally).
-3. **Icon** — pick an icon from layrz_icons (uses `LayrzIconInput` internally).
-4. **Emoji** — pick an emoji (uses `LayrzEmojiInput` internally).
+- a centered `LayrzDialog` at viewports `>= 960px`
+- a `LayrzBottomSheet` below `960px` (`context.isCompact`), configured with
+  `LayrzBottomSheetConfig(scrollable: false, initialSize: 0.75, maxSize: 0.95, snapSizes: [0.75,
+  0.95])`
 
-The user selects a type and then provides the value within that type. The field displays a thumbnail and stores both the type and value as an `AvatarInput` object.
+**One dialog, one header — not four nested pickers.** The surface does not embed the standalone
+`LayrzIconInput`/`LayrzEmojiInput`/`LayrzImageInput` *input* widgets (each of which would open its
+own nested dialog on tap), and it does not reuse `LayrzIconSurface`/`LayrzEmojiSurface` wholesale
+(both carry their own header and close ("X"), which would double up with this surface's single
+header). Instead:
 
-### Composition
+- The **Icon** and **Emoji** tabs render their grids **inline**, via the same shared
+  `LayrzGlyphGrid` primitive `LayrzIconInput`/`LayrzEmojiInput` use internally, each with its own
+  search field (and, for Emoji, a group-filter chip row) reimplemented locally for this surface.
+- The **Upload** tab hosts `LayrzImageInput` directly — it already renders its own drop/tap tile
+  inline without opening a modal of its own, so nesting it here is safe.
 
-`LayrzDynamicAvatarInput` is a composite widget that builds a tabbed dialog composed of four separate selection surfaces. It follows the input family pattern (see [`Input Contract`](Input-Contract)).
+A single `LayrzPickerDialogHeader` (the field's `labelText` as the title, plus one close ("X")
+affordance) sits above a `LayrzTabView` with four tabs: URL, Upload, Icon, Emoji.
 
-### Dependency Ordering
+## Value Type — `LayrzAvatarSource?`
 
-**Critical**: `LayrzDynamicAvatarInput` must be implemented **after** the following components are complete:
-- `LayrzAvatarInput` (M4)
-- `LayrzIconInput` (M4)
-- `LayrzEmojiInput` (M4)
+`value` and `onChanged` are typed as [`LayrzAvatarSource?`](LayrzAvatar) — the same sealed value
+type [`LayrzAvatar`](LayrzAvatar) renders — **not** a bespoke `AvatarInput`/`AvatarType` pair.
+`LayrzAvatarSource` is a sealed hierarchy with exactly four variants:
 
-It cannot ship until all three dependencies are complete.
+| Variant | Carries | Selected by tab |
+|---|---|---|
+| `LayrzAvatarUrl(String url)` | An `http(s)` URL, data-URI, or bare base64 string | URL |
+| `LayrzAvatarBase64(String base64)` | A raw base64-encoded image string | Upload |
+| `LayrzAvatarIcon(MdiRemapIcon icon)` | An `MdiRemapIcon` from the `flutter_mdi_remap` registry | Icon |
+| `LayrzAvatarEmoji(String emoji)` | A Unicode emoji character (or grapheme sequence) | Emoji |
+
+**`null` means "no avatar."** There is no separate "none" variant in the sealed hierarchy — a
+`null` source already expresses that state, both for this field's own `value`/`onChanged` and for
+what `LayrzAvatar` falls back to (initials, or the field's own `hintText` for this widget's closed
+preview).
+
+Because switching on `LayrzAvatarSource` is exhaustive (it is `sealed`), a caller pattern-matching
+on the value gets a compile error if a new variant is ever added, rather than a silent fallthrough.
+
+## The Four Tabs Are Fixed — No `enabledTypes`
+
+**Unlike a caller-configurable subset, every `LayrzDynamicAvatarSurface` always offers all four
+tabs.** There is no `enabledTypes` parameter. A picker built from a narrower subset of
+`LayrzAvatarSource` variants would be a different widget, not a configuration of this one.
+
+## Commit Behavior — Different Per Tab
+
+Each tab commits differently, and every commit path closes the hosting surface immediately via
+`LayrzModalRoute.popIfCurrent` — there is no separate Save/Cancel footer on the surface as a whole:
+
+- **Icon and Emoji commit on tap**, mirroring [LayrzIconInput](LayrzIconInput)/
+  [LayrzEmojiInput](LayrzEmojiInput)'s own "picking IS the decision" contract for a single glyph.
+  Tapping a cell in either grid fires the commit and closes the surface immediately — there is no
+  intermediate staged state.
+- **URL commits on submit.** The inline `LayrzTextInput` on the URL tab commits when the user
+  presses Enter/Done (or the field's own submit action), not on every keystroke.
+- **Upload commits on emit.** `LayrzImageInput` on the Upload tab commits the moment it emits a
+  non-null base64 string — a clear (`null`) emission from the tile's own clear badge only resets
+  that tile's local preview and is **not** forwarded as a commit to this field.
+
+**Clearing emits `null`.** A None/clear text affordance renders beneath the header on every tab
+(styled in `tokens.colors.danger`); tapping it calls `onChanged(null)` and closes the surface —
+this is the only way `onChanged` is ever called with `null`.
+
+**Opening on the matching tab.** When the surface opens, it selects the tab matching the current
+`value`'s variant (`LayrzAvatarUrl`/`LayrzAvatarBase64`/`LayrzAvatarIcon`/`LayrzAvatarEmoji` → URL/
+Upload/Icon/Emoji respectively); a `null` value opens on the URL tab, since there is no "None" tab
+to select instead.
+
+## Upload Constraint
+
+The Upload tab constrains `LayrzImageInput` more tightly than that widget's own configurable
+defaults: only **`.gif`, `.png`, `.jpg`** extensions are accepted, and the file must be **at most
+1 MiB** (`1024 * 1024` bytes). This constraint is specific to this surface, not a change to
+`LayrzImageInput` itself.
+
+## Self-Display
+
+`_LayrzDynamicAvatarInputState` keeps its own `_displayedValue` synchronized with `value` (via
+`initState`/`didUpdateWidget`, and via `setState` immediately on a fresh commit or clear), so the
+closed field reflects a freshly committed pick immediately even when the caller does not
+immediately feed an updated `value` back in — the same self-display convention every other picker
+in this module follows. The closed field renders a `LayrzAvatar` preview (sized to
+`tokens.typography.body.fontSize! * 1.8`) beside the field's `hintText` when a value is selected,
+or just `hintText` when `value` is `null`.
+
+## Parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `value` | `LayrzAvatarSource?` | `null` | The currently selected avatar source, or `null` for "no avatar". |
+| `onChanged` | `ValueChanged<LayrzAvatarSource?>?` | `null` | Called when the selection changes as a direct result of user action — a commit on any of the four tabs, or the None/clear affordance. Carries `null` only from the None/clear affordance; every tab commit carries a non-null `LayrzAvatarSource`. Never called on mount, and never called for an incoming `value` the user has not touched. |
+| `labelText` | `String?` | `null` | The label text displayed above the input field. |
+| `hintText` | `String?` | `null` | Hint text displayed as placeholder when the field is empty and no `labelText` describes it. |
+| `isRequired` | `bool` | `false` | Whether the field is marked as required. |
+| `errors` | `List<String>` | `[]` | The list of error messages to display below the field. |
+| `hideDetails` | `bool` | `false` | Whether to hide the error message block and other detail text. |
+| `disabled` | `bool` | `false` | Whether the field is disabled (not interactive). Tapping the field while disabled does nothing. |
+| `controller` | `TextEditingController?` | `null` | The text editing controller for the anchor field. If `null`, one is created and disposed by the widget. Display-only — the anchor never accepts direct text entry; it exists only so the shared chrome machinery, which keys off a controller's state, behaves consistently with every sibling picker anchor in this module. |
+| `focusNode` | `FocusNode?` | `null` | The focus node for the anchor field. If `null`, one is created and disposed by the widget. |
+| `dense` | `bool` | `false` | Whether the field uses the dense density variant. |
+| `helpTitleText` | `String?` | `null` | The title text for the help affordance tooltip. |
+| `helpContentText` | `String?` | `null` | The content text for the help affordance tooltip. |
+
+At least one of `labelText`/`hintText` must be non-null — an assertion enforces this at
+construction.
+
+There is no `enabledTypes`, `heightFactor`, or `maxHeight` parameter — the four tabs are always all
+present (see above), and sizing goes through `LayrzResponsiveModal`'s own dialog/sheet
+configuration rather than a caller-supplied height factor.
 
 ---
 
-## Conformance
-
-`LayrzDynamicAvatarInput` conforms to the `Layrz*Input` family contract defined in [`Input Contract`](Input-Contract). Inherited parameters:
-
-- **labelText** (String) — the only label representation.
-- **placeholder** — shown inside the field when no avatar is selected.
-- **prefixIcon** / **prefixWidget** / **onPrefixTap** — mutually exclusive icon or widget in the leading slot.
-- **suffixIcon** / **suffixWidget** / **onSuffixTap** — mutually exclusive icon or widget in the trailing slot.
-- **helpTitleText** / **helpContentText** — help affordance (tooltip).
-- **onTap** — callback when the field is tapped (opens the avatar picker).
-- **readOnly** — always true for `LayrzDynamicAvatarInput`.
-- **focusNode** / **controller** — standard lifecycle management.
-- **padding** — customizable per-field; defaults to M1 spacing tokens.
-
-See the input contract for the complete shared API and disposal guarantees.
-
----
-
-## Value Type and Selection Surface
-
-### Value Type
+## Example
 
 ```dart
-// Design sketch — illustrative only
-class LayrzDynamicAvatarInput extends LayrzTextInput {
-  /// The currently selected avatar.
-  ///
-  /// An AvatarInput object that encodes:
-  /// - type: AvatarType (none, url, base64, icon, emoji)
-  /// - value: The raw value (URL string, base64 string, LayrzIcon, or emoji string)
-  /// 
-  /// Null if no avatar is selected.
-  final AvatarInput? value;
+import 'package:layrz_ui/layrz_ui.dart';
 
-  // ...
+class ExampleForm extends StatefulWidget {
+  const ExampleForm({super.key});
+
+  @override
+  State<ExampleForm> createState() => _ExampleFormState();
+}
+
+class _ExampleFormState extends State<ExampleForm> {
+  LayrzAvatarSource? _avatar;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayrzDynamicAvatarInput(
+      labelText: 'Avatar',
+      hintText: 'Pick an avatar',
+      value: _avatar,
+      onChanged: (value) => setState(() => _avatar = value),
+    );
+  }
 }
 ```
 
-Stores an `AvatarInput` object that bundles both the avatar type and the value for that type.
+To render a persisted `LayrzAvatarSource` elsewhere in the UI (e.g. a summary card or list row),
+pass it directly to [`LayrzAvatar`](LayrzAvatar):
 
 ```dart
-// Design sketch — illustrative only
-class AvatarInput {
-  /// The type of avatar selected.
-  final AvatarType type;
-
-  /// The value for this type.
-  /// 
-  /// Interpretation depends on type:
-  /// - AvatarType.url → String (URL)
-  /// - AvatarType.base64 → String (base64 data URI)
-  /// - AvatarType.icon → LayrzIcon
-  /// - AvatarType.emoji → String (emoji character)
-  /// - AvatarType.none → null
-  final dynamic value;
-
-  // Constructor and methods omitted for brevity
-}
-
-enum AvatarType {
-  none,     // No avatar selected
-  url,      // Image from URL
-  base64,   // Image uploaded and encoded as base64
-  icon,     // Icon from layrz_icons
-  emoji,    // Single emoji character
-}
-```
-
-### Selection Surface
-
-**Type**: Modal dialog with tabs  
-**Tabs**: Four tabs, one for each avatar type  
-**Content**: Each tab displays the appropriate selection surface:
-
-1. **URL Tab**: A text input field for entering an image URL + preview of the fetched image.
-2. **Upload Tab**: `LayrzAvatarInput` component for system image picker.
-3. **Icon Tab**: `LayrzIconInput` component for icon selection.
-4. **Emoji Tab**: `LayrzEmojiInput` component for emoji selection.
-
-When the user taps the field:
-1. A dialog opens with four tabs.
-2. The tab corresponding to the current avatar type is active.
-3. The user can switch tabs to change the avatar type.
-4. Within each tab, the user selects or enters the value.
-5. Cancel closes the dialog without changing the selection; Save/OK confirms.
-6. `onChanged` is invoked with the new `AvatarInput`.
-
----
-
-## Deltas from Base Contract
-
-`LayrzDynamicAvatarInput` adds the following to the base `LayrzTextInput` contract:
-
-```dart
-// Design sketch — illustrative only
-class LayrzDynamicAvatarInput extends LayrzTextInput {
-  /// The currently selected avatar.
-  /// Null if no avatar is selected.
-  final AvatarInput? value;
-
-  /// Callback invoked when the user selects a new avatar.
-  final ValueChanged<AvatarInput?>? onChanged;
-
-  /// Which avatar types are enabled for selection.
-  ///
-  /// If empty (default), all types are enabled: [.url, .base64, .icon, .emoji].
-  /// Supply a filtered list to hide certain types.
-  /// (AvatarType.none is always available as a "clear selection" option.)
-  final List<AvatarType> enabledTypes;
-
-  /// Height factor for the dialog content.
-  ///
-  /// Defaults to 0.7 (dialog takes 70% of screen height).
-  /// Used to calculate responsive dialog sizing.
-  final double heightFactor;
-
-  /// Maximum height of the dialog in logical pixels.
-  ///
-  /// Defaults to 350 logical pixels.
-  /// The dialog height is calculated as min(screen.height * heightFactor, maxHeight).
-  final double maxHeight;
-
-  // ... (inherits all other LayrzTextInput parameters)
-}
+LayrzAvatar(source: _avatar, size: 40);
 ```
 
 ---
 
-## Reference: layrz_theme API
+## Migration from layrz_theme
 
-`ThemedDynamicAvatarInput` exposes these parameters (simplified):
+- `ThemedDynamicAvatarInput` → `LayrzDynamicAvatarInput`; the `*Input` suffix on `layrz_ui` names
+  replaces layrz_theme's inconsistent naming.
+- **Value type changed.** `ThemedDynamicAvatarInput.value` was a bespoke `AvatarInput` bundling an
+  `AvatarType` enum and a `dynamic` value. `LayrzDynamicAvatarInput.value` is the sealed
+  [`LayrzAvatarSource?`](LayrzAvatar) shared with `LayrzAvatar` — see [Value
+  Type](#value-type--layrzavatarsource) above.
+- `enabledTypes` (a caller-filtered subset of avatar types) is **removed** — all four tabs are
+  always present; there is no way to restrict the picker to a subset. See [The Four Tabs Are
+  Fixed](#the-four-tabs-are-fixed--no-enabledtypes) above.
+- `heightFactor`/`maxHeight` are **removed** — surface sizing goes through
+  `LayrzResponsiveModal`/`LayrzBottomSheetConfig` instead of a caller-supplied height factor.
+- The Icon tab's underlying source changed along with [LayrzIconInput](LayrzIconInput)'s own
+  migration: `flutter_mdi_remap`'s ~7,447-entry Material Design Icons registry
+  (`MdiRemapIcon`/`LayrzAvatarIcon`) rather than layrz_theme's `layrz_icons`-backed `LayrzIcon`.
+- The URL tab no longer fetches and previews the image inline before commit — it commits the typed
+  URL directly on submit; any invalid-URL/broken-image handling is the same as
+  [`LayrzAvatar`](LayrzAvatar)'s own rendering of a `LayrzAvatarUrl`, not a separate validation step
+  in this field.
+- Composition changed from a Material-based field to `LayrzInputChrome` directly.
+- Commit-on-tap for Icon/Emoji, commit-on-submit for URL, and commit-on-emit for Upload replace
+  layrz_theme's single dialog-wide Cancel/Save footer — see [Commit Behavior](#commit-behavior--different-per-tab)
+  above.
 
-```dart
-class ThemedDynamicAvatarInput extends StatefulWidget {
-  final String? labelText;
-  final Widget? label;
-  final AvatarInput? value;
-  final void Function(AvatarInput?)? onChanged;
-  final bool disabled;
-  final List<String> errors;
-  final bool hideDetails;
-  final EdgeInsets? padding;
-  final List<AvatarType> enabledTypes;  // default: [.url, .base64, .icon, .emoji]
-  final double heightFactor;             // default: 0.7
-  final double maxHeight;                // default: 350
-}
-```
+## Related Documents
 
-Differences for layrz_ui:
-- Remove all Material-specific parameters.
-- Inherit from base `LayrzTextInput` contract rather than re-declare shared parameters.
-
----
-
-## URL Tab Behavior
-
-The URL tab allows entering an image URL:
-
-- **Input field**: A text input for the URL.
-- **Preview**: Below the input, display a preview of the image fetched from the URL (if valid and accessible).
-- **Validation**: Provide feedback if the URL is invalid or the image fails to load (e.g., "Invalid URL", "Image not found").
-
-**Open question**: How should the preview handle slow or non-responsive servers? Should there be a timeout for image fetching?
-
----
-
-## Upload Tab Behavior
-
-The Upload tab renders an `LayrzAvatarInput` component. The user can:
-- Tap the thumbnail area to open the system image picker.
-- Select an image.
-- The image is converted to base64.
-- The base64 data URI is stored in the `AvatarInput.value` field.
+- [Input Contract](Input-Contract) — the shared contract every `Layrz*Input` conforms to
+- [LayrzAvatar](LayrzAvatar) — renders `LayrzAvatarSource`; the same value type this field edits
+- [LayrzIconInput](LayrzIconInput) — the standalone icon picker; shares the Icon tab's registry and commit-on-tap contract
+- [LayrzEmojiInput](LayrzEmojiInput) — the standalone emoji picker; shares the Emoji tab's source and commit-on-tap contract
+- [LayrzImageInput](LayrzImageInput) — hosted inline for the Upload tab, constrained to `.gif`/`.png`/`.jpg` and 1 MiB for this surface specifically
+- [LayrzResponsiveModal](LayrzResponsiveModal) — the dialog/bottom-sheet container this widget opens
+- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63
 
 ---
 
-## Icon Tab Behavior
-
-The Icon tab renders an `LayrzIconInput` component. The user can:
-- Tap the field to open the icon picker dialog.
-- Search and select an icon.
-- The selected `LayrzIcon` is stored in the `AvatarInput.value` field.
-
----
-
-## Emoji Tab Behavior
-
-The Emoji tab renders an `LayrzEmojiInput` component. The user can:
-- Tap the field to open the emoji picker dialog.
-- Search and select an emoji.
-- The emoji character is stored in the `AvatarInput.value` field.
-
----
-
-## Thumbnail Display
-
-A thumbnail preview appears in the prefix slot of the main field, showing:
-- **URL avatar**: The fetched image (or a placeholder if loading or failed).
-- **Base64 avatar**: The uploaded image.
-- **Icon avatar**: The selected icon.
-- **Emoji avatar**: The emoji character.
-- **No avatar**: A generic avatar placeholder or the label text.
-
----
-
-## Dependencies
-
-- **M1 Theme System** (`LayrzTheme`, `LayrzThemeData`) — colors and text styling.
-- **M2 Tooltip Component** (`LayrzTooltip`) — for help affordance.
-- **M3 LayrzTextInput** — base field chrome and behavior.
-- **M4 LayrzAvatarInput** — for the Upload tab.
-- **M4 LayrzIconInput** — for the Icon tab.
-- **M4 LayrzEmojiInput** — for the Emoji tab.
-
----
-
-## Implementation Notes
-
-### Tab State Management
-
-When the dialog opens, which tab should be active?
-- If `value.type` is set, open to that tab.
-- If no avatar is selected, open to the first enabled type (or a default like URL).
-
-### Type Enabling/Disabling
-
-If a type is disabled via `enabledTypes`, its tab should be hidden or grayed out. If no types are enabled, an error should be raised in debug mode.
-
-### Image Fetching for URL Tab
-
-When the user enters a URL in the URL tab:
-- Validate the URL format.
-- Attempt to fetch the image.
-- Display a loading indicator while fetching.
-- Show the image on success; show an error message on failure.
-- Cache the fetched image so it doesn't need to be re-fetched on dialog reopen.
-
-**Open question**: Should the cached image be cleared when the dialog closes, or retained?
-
----
-
-## Open Questions
-
-- **AvatarType enum location**: Where should `AvatarType` and `AvatarInput` be defined? In a separate models file, or in the input components module?
-
-- **Icon thumbnail rendering**: When an icon is selected, how should it be displayed in the thumbnail? As the icon itself, or in an avatar circle with background color?
-
-- **Emoji thumbnail rendering**: Same question for emojis.
-
-- **URL image caching**: Should fetched images be cached, or re-fetched on each dialog reopen? If cached, where and for how long?
-
-- **Tab completion flow**: When the user selects a value in a tab (e.g., selects an icon), does the dialog immediately close, or do they need to click OK/Save to confirm?
-
-- **Switching tabs with unsaved changes**: If the user enters a URL, then switches to the Icon tab, what happens to the URL? (Store it and restore if they switch back, or discard it?)
-
----
-
-## Design Reference Gap
-
-**Critical path item**: A design reference (Figma, spec, or annotated screenshot) must be provided before M4 implementation begins, specifying:
-
-- Dialog chrome (padding, buttons, title, size).
-- Tab layout (horizontal tabs above content, or another layout).
-- Content layout for each tab (spacing, alignment).
-- URL tab: text input field and image preview layout and sizing.
-- Upload/Icon/Emoji tab: integration with their respective pickers.
-- Thumbnail display in the main field (size, border radius, background).
-- Loading state for URL image fetching.
-- Error state and error message styling.
-- Light and dark theme variants.
-- Responsive behavior on phone, tablet, and desktop.
-- Keyboard navigation (Tab to switch tabs, Tab/arrow keys to navigate within tab content).
-
----
-
-## Ordering Dependency
-
-**CRITICAL**: This component cannot be started until the following are complete and stable:
-- `LayrzAvatarInput` (fully implemented and tested)
-- `LayrzIconInput` (fully implemented and tested)
-- `LayrzEmojiInput` (fully implemented and tested)
-
-List this as an explicit blocker in the M4 project plan.
-
----
-
-**Last updated**: 2026-08-13  
-**Related documents**: [`Input Contract`](Input-Contract), [`Dependencies`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/dependencies.md), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/roadmap.md), [`l_avatar_input.md`](./l_avatar_input.md), [`l_icon_input.md`](./l_icon_input.md), [`l_emoji_input.md`](./l_emoji_input.md)
+**Last updated**: 2026-09-08 — rewritten to describe the shipped implementation. The previous
+version of this page was a pre-implementation planning sketch built from `ThemedDynamicAvatarInput`
+analysis (a bespoke `AvatarInput`/`AvatarType` value type, `enabledTypes`/`heightFactor`/`maxHeight`
+parameters, image-fetch preview and caching on the URL tab, a single Cancel/Save dialog footer);
+none of that matches the shipped widget, which reuses the sealed `LayrzAvatarSource` value type
+already shared with `LayrzAvatar`, always offers all four tabs, and commits per-tab with no
+dialog-wide footer.
