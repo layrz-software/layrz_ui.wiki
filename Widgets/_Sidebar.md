@@ -42,6 +42,7 @@
 - [LayrzDropdownMenu](LayrzDropdownMenu)
 - [LayrzResponsiveModal](LayrzResponsiveModal)
 - [LayrzPageTransition](LayrzPageTransition)
+- [LayrzShortcut](LayrzShortcut)
 
 ### Feedback
 - [LayrzAlert](LayrzAlert)
