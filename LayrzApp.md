@@ -116,6 +116,12 @@ Parameters [`routerConfig`], [`routerDelegate`], [`routeInformationParser`], [`r
 | `actions` | `Map<Type, Action<Intent>>?` | `null` | A map of `Intent` types to `Action`s. |
 | `restorationScopeId` | `String?` | `null` | The identifier for state restoration. |
 
+### Find-in-Page
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `enableFindInPage` | `bool` | `true` | Whether the browser-style, in-page Ctrl/Cmd+F find feature is installed. Opt-**out**, not opt-in — find-in-page ships on for every app unless explicitly disabled. When `true`, `LayrzApp` wraps its content in a [`LayrzFindInPageHost`](Widgets/LayrzFindInPageHost), which registers Ctrl+F (Cmd+F on macOS) via the ambient [`LayrzShortcut`](Widgets/LayrzShortcut) registry and, on web only, additionally suppresses the browser's own native find dialog so this themed one opens instead. Idle cost is negligible — the host holds no `SemanticsHandle` until find is actually opened. Set to `false` to opt a specific app (or customer build) out entirely. |
+
 ---
 
 ## Theme Installation
@@ -186,6 +192,25 @@ In a release build this `banner` is inert — no watermark, no corner banner. In
 
 ---
 
+## Find-in-Page (`enableFindInPage`)
+
+Every `LayrzApp` ships with a browser-style, in-page Ctrl+F (Cmd+F on macOS) find feature on by default — pressing the chord opens a floating find bar over the current page, searches its visible content, and lets the user cycle matches with Enter/Shift+Enter or the bar's own previous/next buttons. Closing (Escape, the bar's close button, or the chord again) leaves the app exactly where it was; nothing about find touches navigation.
+
+Set `enableFindInPage: false` to disable this for a specific app or customer build:
+
+```dart
+LayrzApp(
+  title: 'My Application',
+  theme: LayrzThemeData.light(),
+  home: const HomePage(),
+  enableFindInPage: false, // Opt this build out of find-in-page entirely
+)
+```
+
+`Text`/`RichText` content is found automatically. Custom-painted text (chart labels, canvas-drawn annotations) needs an explicit [`LayrzSearchable`](Widgets/LayrzSearchable) wrapper to become findable — see that page and [`LayrzFindInPageHost`](Widgets/LayrzFindInPageHost) for the full mechanism.
+
+---
+
 ## Example: Full App Setup
 
 ```dart
@@ -251,4 +276,4 @@ The `theme` parameter is immutable. If you need to change the app's theme at run
 ---
 
 **Last updated**: 2026-09-08  
-**Related pages**: [`Theming`](Theming), [`Getting-Started`](Getting-Started), [`Design-Tokens`](Design-Tokens)
+**Related pages**: [`Theming`](Theming), [`Getting-Started`](Getting-Started), [`Design-Tokens`](Design-Tokens), [`LayrzFindInPageHost`](Widgets/LayrzFindInPageHost), [`LayrzShortcut`](Widgets/LayrzShortcut)

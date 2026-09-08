@@ -44,6 +44,11 @@
 - [LayrzPageTransition](LayrzPageTransition)
 - [LayrzShortcut](LayrzShortcut)
 
+### Search & Find
+- [LayrzFindInPageHost](LayrzFindInPageHost)
+- [LayrzFindBar](LayrzFindBar)
+- [LayrzSearchable](LayrzSearchable)
+
 ### Feedback
 - [LayrzAlert](LayrzAlert)
 - [LayrzSnackbar](LayrzSnackbar)

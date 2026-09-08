@@ -115,6 +115,21 @@ final customTheme = theme.copyWith(
 );
 ```
 
+### Customizing the Selection Color
+
+Text selection (`EditableText`/`SelectableRegion`) and the [find-in-page](Widgets/LayrzFindInPageHost) highlight both derive from the same `LayrzColorTokens.selectionColor` swatch, so overriding it changes both consumers together:
+
+```dart
+final theme = LayrzThemeData.light(
+  // Overrides tokens.colors.selectionColor and re-derives the selection/cursor
+  // defaults that depend on it.
+  selectionColor: const Color(0xFF7E57C2).withValues(alpha: 0.2),
+  cursorColor: const Color(0xFF7E57C2),
+);
+```
+
+`LayrzThemeData.selectionColor` and `LayrzThemeData.cursorColor` are the two first-class fields `LayrzApp` installs as the app-wide `DefaultSelectionStyle` — `selectionColor` paints behind selected text (and defaults to `tokens.colors.selectionColor.shade500` tinted by `tokens.colors.tonalOpacity`, so selected text stays legible underneath it), while `cursorColor` paints the blinking caret (defaulting to `tokens.colors.primary.shade500`). Overriding the token swatch itself, instead — via `tokens.colors.copyWith(selectionColor: ...)` — additionally changes the find-in-page highlight's tint, since both derive from the same swatch's `shade500`/`shade100`.
+
 ---
 
 ## LayrzTokens: The Complete Token Set
@@ -295,5 +310,5 @@ When you call `setState`, `LayrzApp` rebuilds with the new theme, and all descen
 
 ---
 
-**Last updated**: 2026-08-13  
-**Related pages**: [`Design-Tokens`](Design-Tokens), [`LayrzTokenizer`](LayrzTokenizer), [`LayrzApp`](LayrzApp), [`Getting-Started`](Getting-Started)
+**Last updated**: 2026-09-08  
+**Related pages**: [`Design-Tokens`](Design-Tokens), [`LayrzTokenizer`](LayrzTokenizer), [`LayrzApp`](LayrzApp), [`Getting-Started`](Getting-Started), [`LayrzFindInPageHost`](Widgets/LayrzFindInPageHost)

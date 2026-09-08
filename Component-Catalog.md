@@ -166,6 +166,16 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 
 ---
 
+## Domain: Search & Find
+
+| layrz_theme | layrz_ui | M | Built On | Notes |
+|---|---|---|---|---|
+| (no predecessor) | LayrzFindInPageHost | M2 | Overlay (root) + SemanticsOwner walk + LayrzShortcut | Invisible, app-wide host for browser-style Ctrl/Cmd+F find-in-page; installed automatically by LayrzApp via `enableFindInPage` (default `true`); in-page find on the current page only, never navigation; idle cost negligible (SemanticsHandle held only while open) |
+| (no predecessor) | LayrzFindBar | M2 | LayrzTextInput + LayrzButton + LayrzProgressBar | Floating, top-right find bar shown by LayrzFindInPageHost while find is open; query field, live match counter, previous/next/close, local Enter/Shift+Enter/Escape handling |
+| (no predecessor) | LayrzSearchable | M2 | Semantics + ExcludeSemantics | Escape hatch making custom-painted text (chart labels, canvas text) findable by LayrzFindInPageHost's semantics-tree walk; `Text`/`RichText`/`EditableText` need no wrapper |
+
+---
+
 ## Domain: Display and Text
 
 | layrz_theme | layrz_ui | M | Built On | Notes |
@@ -289,6 +299,7 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 - LayrzText (selectable text)
 - LayrzDropdownMenu (menu with sealed items)
 - LayrzAvatar, LayrzImage
+- LayrzFindInPageHost, LayrzFindBar, LayrzSearchable (browser-style Ctrl/Cmd+F find-in-page, DESIGN-109)
 
 ### Milestone 3: Input Fields (12 components)
 
@@ -454,4 +465,4 @@ For each milestone, the following criteria must be satisfied before shipping:
 
 ---
 
-**Last updated**: 2026-08-17
+**Last updated**: 2026-09-08

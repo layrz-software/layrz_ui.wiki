@@ -55,6 +55,19 @@ A numbered ramp of four surface steps for layered composition, from lightest (ca
 | `divider` | Light gray | `#E0E0E0` | Borders, dividers, separator lines |
 | `overlay` | Black @ 50% | `#00000080` | Modal scrims, overlay backgrounds |
 
+### Selection Color
+
+| Token | Value | Hex (shade500) | Usage |
+|-------|-------|-----------------|-------|
+| `selectionColor` | Light blue swatch (`LayrzColors.lightBlue`) | `#03A9F4` | Tint swatch behind app-wide text selection and the [find-in-page](Widgets/LayrzFindInPageHost) highlight |
+
+`selectionColor` is a full `LayrzColorSwatch` (ten tonal shades, 50–900), not a single `Color` — two shades are consumed directly by name:
+
+- **`shade500`** — the primary selection tone. `LayrzThemeData.selectionColor` derives the app-wide text-selection highlight from it (tinted by `tonalOpacity`), and the find-in-page highlight painter uses it for the "current match" tint.
+- **`shade100`** — the secondary tone, used by the find-in-page highlight painter for the "other matches" tint.
+
+Keeping both consumers on one swatch means text selection and find-in-page highlighting always read as the same visual language rather than two independently-tuned colors. It is first-class themeable — overriding this one swatch (via `LayrzColorTokens.copyWith(selectionColor: ...)`) changes both consumers together.
+
 ### Tonal Opacity
 
 | Token | Value | Usage |
