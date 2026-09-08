@@ -1,7 +1,7 @@
 # LayrzDateTimeInput
 
-A Material-free single-datetime input field. Combines a day grid and a time-fields panel, stacked
-together in one scroll, inside a single end-drawer/bottom-sheet surface.
+A Material-free single-datetime input field. Combines a day grid and a digital-clock time panel as
+two `LayrzTabView` tabs ("Date" / "Time") inside a single dialog/bottom-sheet surface.
 
 ## Metadata
 
@@ -27,23 +27,30 @@ Historically (DESIGN-51 collapsed into DESIGN-49, then superseded by DESIGN-98):
   advanced to a separate time step.
 
 Both arrangements existed because the old `LayrzAnchoredPanel` container was too cramped to show
-the date grid and the time fields at once. [`LayrzEndDrawer`](LayrzEndDrawer)'s extra vertical room
-removed that constraint entirely: `LayrzDateTimeSurface` now always renders both parts stacked, in
-that fixed order, in one scroll — there is no remaining tab strip or step sequence to select
-between. The enum is kept, not removed, purely so an existing caller passing `presentation:`
-explicitly does not hit a breaking removal with no migration signal.
+the date grid and the time panel at once. The now-deleted `LayrzEndDrawer`'s extra vertical room
+removed that constraint, and for a time `LayrzDateTimeSurface` rendered both parts stacked in one
+scroll — that stacked layout has since been replaced in turn by a `LayrzTabView` with two tabs,
+"Date" and "Time" (see Composition and Container below), because the stacked column read as
+visually heavy once the picker header was added on top of it. Either way, this is a distinct,
+later layout choice, unrelated to this deprecated, fully-inert `presentation` (tabbed/stepped)
+split — that split was about *separate screens*, this is about tabs within one screen. The enum is
+kept, not removed, purely so an existing caller passing `presentation:` explicitly does not hit a
+breaking removal with no migration signal.
 
 ## Composition and Container
 
 Composes `LayrzInputChrome` directly, label/error text hoisted outside the chrome. Opens through
-[`LayrzEndDrawer`](LayrzEndDrawer) at `>= 960px` or `LayrzBottomSheet` below that — no dialog
-variant.
+[`LayrzResponsiveModal.show`](LayrzResponsiveModal), which resolves to a centered `LayrzDialog` at
+`>= 960px` or a `LayrzBottomSheet` below that. Both branches carry a `LayrzPickerDialogHeader` (the
+field's `labelText` as the title, plus a single close "X") above the "Date"/"Time" `LayrzTabView`.
 
 **Container history (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)):**
-before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop instead of
-`LayrzEndDrawer`; Cancel/Save were already in-panel before this move and are unchanged by it. The
-drawer's extra vertical room is what let the `tabbed`/`stepped` split above collapse into a single
-always-both-parts-visible layout.
+before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop. DESIGN-98 moved it
+onto the now-deleted `LayrzEndDrawer`; Cancel/Save were already in-panel before that move and are
+unchanged by later changes. The desktop container is now `LayrzResponsiveModal`'s dialog branch,
+which keeps the same Cancel/Save row and adds the header described above. The drawer's extra
+vertical room is what first let the `tabbed`/`stepped` `presentation` split above collapse into a
+single stacked layout, which was itself later replaced by the "Date"/"Time" tabs described above.
 
 ## Commit Model — In-Panel Save, Despite Being Single-Valued
 
@@ -114,13 +121,13 @@ own zone.
 
 ## Keyboard Navigation (WCAG 2.1.1 Level A)
 
-Date grid: same arrow/`Home`/`End`/`PageUp`/`PageDown`/`Enter`/`Space` contract as
-[LayrzDateInput](LayrzDateInput). Time fields: `Up`/`Down` step the value, `Left`/`Right` keep
-caret behavior, `Tab` moves between fields in source order (date grid, then hour, minute, optional
-second, meridiem) since both parts render stacked in one scroll — see the `presentation` section
-above for why there are no tab headers to navigate between any longer. This lands concurrently with
-this documentation pass (unit `U10`); the shipped handler is authoritative if it differs from this
-summary.
+Date grid (the "Date" tab): same arrow/`Home`/`End`/`PageUp`/`PageDown`/`Enter`/`Space` contract as
+[LayrzDateInput](LayrzDateInput). Time panel (the "Time" tab): each digit box accepts direct digit
+entry, clamped on blur/submit, with `Tab` moving through hour → minute → optional second →
+meridiem in source order — see [LayrzTimeInput](LayrzTimeInput)'s own keyboard section for the full
+digit-box contract. The two tabs themselves are switched via the `LayrzTabView` tab headers, not by
+tabbing through one continuous scroll. This lands concurrently with this documentation pass (unit
+`U10`); the shipped handler is authoritative if it differs from this summary.
 
 ## Validation vs. Selection
 
@@ -167,7 +174,7 @@ class _ExampleFormState extends State<ExampleForm> {
 ## Related Documents
 
 - [Input Contract](Input-Contract)
-- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
+- [LayrzResponsiveModal](LayrzResponsiveModal) — the dialog/bottom-sheet container this widget opens
 - [LayrzDateInput](LayrzDateInput) — date-only variant
 - [LayrzTimeInput](LayrzTimeInput) — time-only variant
 - [LayrzDateTimeRangeInput](LayrzDateTimeRangeInput) — the range counterpart

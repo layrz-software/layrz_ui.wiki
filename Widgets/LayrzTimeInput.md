@@ -15,12 +15,15 @@ dial, or spinner of any kind.
 ## Composition and Container
 
 Composes `LayrzInputChrome` directly, with the label/error text hoisted outside the chrome.
-Opens through [`LayrzEndDrawer`](LayrzEndDrawer) at `>= 960px` or `LayrzBottomSheet` below that —
-no dialog variant.
+Opens through [`LayrzResponsiveModal.show`](LayrzResponsiveModal), which resolves to a centered
+`LayrzDialog` at `>= 960px` or a `LayrzBottomSheet` below that. Both branches carry a
+`LayrzPickerDialogHeader` (the field's `labelText` as the title, plus a single close "X") as the
+first thing inside the surface's content.
 
 **Container history (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)):**
-before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop instead of
-`LayrzEndDrawer`.
+before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop. DESIGN-98 moved it
+onto the now-deleted `LayrzEndDrawer`; the desktop container is now `LayrzResponsiveModal`'s dialog
+branch.
 
 ## Commit Model — Cancel/Save (no longer live-committing)
 
@@ -38,25 +41,26 @@ committable time — there is no "has the user touched this" gate the way `Layrz
 `LayrzMonthInput` gate Save on a genuine selection. Escape and a barrier tap both behave like
 Cancel — they discard the draft and close without reporting anything.
 
-## Time Entry — Fields Only
+## Time Entry — Digital Clock, Not Field Rows
 
-**Zero clock, dial, or spinner affordance anywhere in this widget.** Hour, minute, and (when
-`showSeconds` is true) second are each a plain text field (`LayrzNumberInput` under the hood).
-This was an explicit, emphatic requirement from the maintainer: "fields, not a clock, fields
-please."
+**Digital-clock layout.** The picker surface renders big editable `HH : MM` digit boxes (plus an
+optional `: SS` group when `showSeconds` is true), each a bare, chrome-free editable text box —
+not `LayrzNumberInput`, not `LayrzTextInput`. In 12-hour mode a horizontal AM/PM toggle renders
+below the digit row. This replaced the earlier `LayrzNumberInput`-backed field-row layout this page
+used to describe.
 
-- `showSeconds` toggles the seconds field's visibility **without any layout reflow** — the
-  seconds column is always present in the layout and rendered as an invisible placeholder of the
-  same size when hidden.
+- `showSeconds` shows or hides the seconds digit group; when hidden, only the hour and minute
+  groups (plus their colon separator) render.
 - `use24HourFormat` defaults to `true` — a deliberate reversal of the old layrz_theme picker's
-  12-hour default. Setting it to `false` adds a meridiem (AM/PM) toggle control.
+  12-hour default. Setting it to `false` switches the hour group to a `1`–`12` range and renders
+  the AM/PM toggle below the digits.
 - No interval snapping — any minute/second value 0–59 is accepted; there is no stepping to
   multiples of 5 or similar.
-- Below roughly 280px per field, the shared time-fields panel switches each field's full label
-  (e.g. "Hours") to a short form (e.g. "h"). At extreme narrow widths, the meridiem control wraps
-  to a second row below the three time fields rather than the fields themselves reflowing.
-- Out-of-range typed input is **clamped, not dropped** — the field's own `LayrzNumberInput` bounds
-  enforce this.
+- Each digit group lets the user type freely while it holds focus; the typed value is only clamped
+  into range and reported when the field loses focus or the user submits it (Enter / the keyboard's
+  "done" action) — not on every keystroke, so typing a second digit is never fought by an
+  in-progress clamp.
+- Out-of-range typed input is **clamped on blur/submit, not dropped**.
 
 ## Parameters
 
@@ -93,12 +97,12 @@ Formats through the house `strftime`-style formatter — `%H`, `%I`, `%M`, `%S`,
 
 ## Keyboard Navigation (WCAG 2.1.1 Level A)
 
-Inside the time text fields: `Up`/`Down` step the focused field's value; `Left`/`Right` retain
-normal text-caret movement (the fields already own standard text-field key handling —
-`LayrzNumberInput` — so only the vertical arrows are overridden). `Tab` moves between the hour,
-minute, (optional) second, and meridiem fields in that order. This lands concurrently with this
-documentation pass (unit `U10`); the shipped keyboard handler is authoritative if it differs from
-this summary.
+Each digit box accepts direct digit entry (digits only; two characters max) with normal text-caret
+movement. `Tab` moves between the hour, minute, (optional) second, and meridiem control in that
+order — this is Flutter's own default focus traversal in source order, with no custom
+`FocusTraversalPolicy` needed. There is no arrow-key up/down stepping on the digit boxes
+themselves. This lands concurrently with this documentation pass (unit `U10`); the shipped
+keyboard handler is authoritative if it differs from this summary.
 
 ## Validation vs. Selection
 
@@ -136,13 +140,15 @@ class _ExampleFormState extends State<ExampleForm> {
 ## Migration from layrz_theme
 
 - `ThemedTimePicker` → `LayrzTimeInput`.
-- The old picker's clock/dial UI is gone entirely — text fields only.
+- The old picker's clock/dial UI is gone; time entry is now the digital-clock digit-box layout
+  described above (an earlier revision of this widget briefly used `LayrzNumberInput` field rows
+  instead — that layout is also gone).
 - `use24HourFormat` default flipped from 12-hour to 24-hour.
 - `pattern` carries over unchanged.
 
 ## Related Documents
 
 - [Input Contract](Input-Contract)
-- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
+- [LayrzResponsiveModal](LayrzResponsiveModal) — the dialog/bottom-sheet container this widget opens
 - [LayrzTimeRangeInput](LayrzTimeRangeInput) — the start/end counterpart
 - [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D75, D76

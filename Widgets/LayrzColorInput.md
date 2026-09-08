@@ -18,12 +18,14 @@ opens a two-tab (Palette / Wheel) color picker surface on tap.
 never wraps or extends `LayrzTextInput`. The closed field shows a circular swatch of the current
 color plus its hex code (e.g. `#FF0000`), truncated with an ellipsis if it overflows.
 
-The selection surface (`LayrzColorSurface`) opens through:
+The selection surface (`LayrzColorSurface`) opens through
+[`LayrzResponsiveModal.show`](LayrzResponsiveModal), which resolves to:
 
-- [`LayrzEndDrawer`](LayrzEndDrawer) at viewports `>= 960px`
-- `LayrzBottomSheet` below `960px` (`context.isCompact`)
+- a centered `LayrzDialog` at viewports `>= 960px`
+- a `LayrzBottomSheet` below `960px` (`context.isCompact`)
 
-There is no dialog variant, matching every other picker in this family.
+Both branches carry a `LayrzPickerDialogHeader` — the field's `labelText` as the title, plus a
+single close ("X") affordance — rendered above the Palette/Wheel tabs.
 
 ## Two Tabs, No `enabledTypes` Parameter
 
@@ -120,9 +122,10 @@ class _ExampleFormState extends State<ExampleForm> {
 - `enabledTypes` (a `List<ColorPickerType>`) is **removed**. The surface always shows Palette +
   Wheel, with Palette auto-hidden when `palette` is empty — there is no way to force wheel-only or
   palette-only when a palette is supplied.
-- Commit model changed from `ThemedColorPicker`'s dialog Save/OK to this family's staged-with-Save
-  drawer/sheet pattern — behaviorally similar (both gate on an explicit confirm step), but the
-  container is now `LayrzEndDrawer`/`LayrzBottomSheet`, never a Material dialog.
+- Commit model changed from `ThemedColorPicker`'s Material dialog Save/OK to this family's
+  staged-with-Save pattern — behaviorally similar (both gate on an explicit confirm step), and the
+  container is now `LayrzResponsiveModal`'s Material-free `LayrzDialog`/`LayrzBottomSheet`, never a
+  Material dialog.
 - The palette source changed from any theme-provided default swatches to a caller-supplied `Set<Color>`
   — there is no built-in default palette; a caller who wants pre-populated swatches must pass them
   explicitly via `palette`.
@@ -131,7 +134,7 @@ class _ExampleFormState extends State<ExampleForm> {
 ## Related Documents
 
 - [Input Contract](Input-Contract) — the shared contract every `Layrz*Input` conforms to
-- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
+- [LayrzResponsiveModal](LayrzResponsiveModal) — the dialog/bottom-sheet container this widget opens
 - [LayrzDateInput](LayrzDateInput) — the canonical reference for this module's staged-with-Save,
   adaptive-surface pattern
 - [Dependencies](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/dependencies.md) — the `flex_color_picker` Material-coupling audit that ruled out reusing layrz_theme's picker

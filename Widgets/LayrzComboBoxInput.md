@@ -6,23 +6,27 @@ Autocomplete text field with searchable dropdown options.
 > `lib/src/inputs/src/combobox/combobox_input.dart` (+ `combobox_surface.dart`). Every section
 > below describes the actual, current implementation.
 
-## Shipped behavior: independent surface, not a reparented field (DESIGN-98)
+## Shipped behavior: independent surface, not a reparented field (DESIGN-98, superseded by a later dialog move)
 
-**Desktop opens [`LayrzEndDrawer`](LayrzEndDrawer), not `LayrzAnchoredPanel` (BREAKING vs. the
-pre-DESIGN-98 shape).** Before DESIGN-98, the desktop path was rebuilt on `LayrzAnchoredPanel`
-with `coverAnchor: true` and `widthPolicy: matchAnchor` — the "elevated field" illusion
-(DESIGN-145) that made the opened panel appear exactly on top of the closed field. That container
-had one further trick: the closed field and the panel's first row shared the exact same
-`TextEditingController`/`FocusNode` instances, reparented into the panel via a stable `GlobalKey`
-when it opened, so typing continued uninterrupted with no character loss or caret jump.
+**Desktop opens a dialog via [`LayrzResponsiveModal.show`](LayrzResponsiveModal), not
+`LayrzAnchoredPanel` (BREAKING vs. the pre-DESIGN-98 shape).** Before DESIGN-98, the desktop path
+was built on `LayrzAnchoredPanel` with `coverAnchor: true` and `widthPolicy: matchAnchor` — the
+"elevated field" illusion (DESIGN-145) that made the opened panel appear exactly on top of the
+closed field. That container had one further trick: the closed field and the panel's first row
+shared the exact same `TextEditingController`/`FocusNode` instances, reparented into the panel via
+a stable `GlobalKey` when it opened, so typing continued uninterrupted with no character loss or
+caret jump. DESIGN-98 first moved the desktop path onto the now-deleted `LayrzEndDrawer`; the
+desktop path now opens `LayrzResponsiveModal`'s `LayrzDialog` branch instead
+(`LayrzDialogConfig(maxWidth: 600, maxHeight: 760)`), with the same independent-surface contract
+described below carrying over unchanged from the drawer.
 
 **That reparenting trick is retired.** It depended on `RawMenuAnchor` building the anchor and the
-overlay in one pass; a route pushed via `Navigator.push` (what both `LayrzEndDrawer` and
-`LayrzBottomSheet` are) has no equivalent shared pass to reparent across. Both bands now open a
-wholly independent surface (`BottomSheetContent`) with its own, separate search field — exactly
-like the mobile bottom sheet already did before DESIGN-98. **This is a real, user-visible behavior
-change on desktop**: the drawer opens with an empty search field rather than continuing whatever
-text and caret position the closed field already had.
+overlay in one pass; a route pushed via `Navigator.push` (what every `LayrzResponsiveModal.show`
+branch is) has no equivalent shared pass to reparent across. Both bands now open a wholly
+independent surface (`BottomSheetContent`) with its own, separate search field — exactly like the
+mobile bottom sheet already did before DESIGN-98. **This is a real, user-visible behavior change on
+desktop**: the dialog opens with an empty search field rather than continuing whatever text and
+caret position the closed field already had.
 
 **A bold custom-value row, restored (indicated by weight, not text).** When the typed search text
 matches no existing option exactly (case-insensitively), it renders as the surface's first row, in
@@ -48,13 +52,13 @@ in the closed field, and the options in the surface are suggestions, not a requi
 **Label and error text render outside the anchor.** Both used to render inside the widget handed to
 the (now-retired) `LayrzAnchoredPanel` as its anchor, which grew the anchor's rect upward by the
 label's own height. They compose around the anchor instead (mirroring
-`LayrzSelectInput._appendExtras`), so the drawer/sheet aligns to the field, not the label above it.
+`LayrzSelectInput._appendExtras`), so the dialog/sheet aligns to the field, not the label above it.
 The error footer is not gated on `labelText` being non-null: a field with errors and no label still
-renders its error text. Inside the drawer, the picker's name renders as the drawer's own visible
-`title` slot (DESIGN-98) instead of `BottomSheetContent`'s inline heading — passing both would read
-as a duplicate title stacked over a caption, so the inline heading is suppressed there
-(`showInlineTitle: false`) and kept only for the mobile bottom sheet, which has no title slot of
-its own.
+renders its error text. `BottomSheetContent` (the surface both branches share) renders its own
+`LayrzPickerDialogHeader` — the picker's `labelText` as the title, a dense borderless search field
+inline in the same header row (title | search | close "X"), pinned above the option list — on both
+the dialog and the sheet branch (`showInlineTitle` defaults to `true` and is left at that default
+on both).
 
 ## Metadata
 
@@ -63,7 +67,7 @@ its own.
 | **Mirror** | `ThemedTextInput` with `enableCombobox: true` |
 | **Phase** | M3 Inputs |
 | **Domain** | Inputs |
-| **SDK Primitive** | Composes `LayrzInputChrome` + the shared editable field primitive directly (D63) — **not** `RawAutocomplete` — with [`LayrzEndDrawer`](LayrzEndDrawer) (desktop) / `LayrzBottomSheet` (mobile) for the suggestion surface |
+| **SDK Primitive** | Composes `LayrzInputChrome` + the shared editable field primitive directly (D63) — **not** `RawAutocomplete` — with [`LayrzResponsiveModal`](LayrzResponsiveModal) resolving to `LayrzDialog` (desktop) / `LayrzBottomSheet` (mobile) for the suggestion surface |
 
 ## Conformance Status
 
@@ -114,17 +118,16 @@ whether it conforms to the shared chrome contract.
 | `actions` | `Set<LayrzSelectableAction>?` | Narrows the text-selection context menu, same as `LayrzTextAreaInput`. |
 
 There is no `position`/`LComboboxPosition` parameter — the surface is always the same
-[`LayrzEndDrawer`](LayrzEndDrawer)/`LayrzBottomSheet` presentation described above, never an
-above/below overlay choice. There is also no `label` widget, `placeholder` (`hintText` only),
-`prefixWidget`/`suffixWidget` (`prefix`/`suffix`), or `textStyle` parameter, and options are a plain
-`List<String>` with no generic `LayrzComboBoxInput<T>` variant.
+[`LayrzResponsiveModal`](LayrzResponsiveModal)-resolved dialog/`LayrzBottomSheet` presentation
+described above, never an above/below overlay choice. There is also no `label` widget, `placeholder`
+(`hintText` only), `prefixWidget`/`suffixWidget` (`prefix`/`suffix`), or `textStyle` parameter, and
+options are a plain `List<String>` with no generic `LayrzComboBoxInput<T>` variant.
 
 ### Dropdown height: not caller-configurable
 
-There is no `maxOptionsToDisplay` (or any other height-related) parameter. Unlike
-`LayrzSelectInput` (which re-applies an explicit 300px `ConstrainedBox` cap around its surface at
-the `LayrzEndDrawer` call site), `LayrzComboBoxInput`'s surface applies no height cap of its own —
-[`LayrzEndDrawer`](LayrzEndDrawer)/`LayrzBottomSheet` each already scroll their own content, and
+There is no `maxOptionsToDisplay` (or any other height-related) parameter. `LayrzComboBoxInput`'s
+surface applies no height cap of its own — the dialog branch is bounded by its own
+`LayrzDialogConfig.maxHeight` (`760` here) and the sheet branch scrolls its own content, and
 combobox option counts are expected to stay small. A caller cannot ask for a taller or shorter
 surface; this is a deliberate capability trade against a parameter that previously produced an
 incorrect panel height for any value other than its own default.
@@ -152,17 +155,21 @@ chrome-owned inset. No public `padding` override exists (D66).
 
 ---
 
-**Last updated**: 2026-09-03 (DESIGN-158) — deleted the entire fictional pre-implementation legacy
-section (the `LComboboxPosition` enum and `position` parameter, the `ThemedTextInput`/
-`enableCombobox` reference table with `choices`/`maxChoicesToDisplay`/`emptyChoicesText`, the
-`RawAutocomplete` dependency claim, and the open-questions list) — none of it exists in the shipped
-widget. Replaced with a real constructor parameter table. **2026-09-02 (DESIGN-98,
+**Last updated**: 2026-09-07 — `LayrzEndDrawer` removed; desktop now opens
+`LayrzResponsiveModal`'s `LayrzDialog` branch (`maxWidth: 600, maxHeight: 760`); the shared
+`BottomSheetContent` surface's search field moved inline into its `LayrzPickerDialogHeader` row
+(title | search | close "X") on both the dialog and sheet branches. **2026-09-03 (DESIGN-158)** —
+deleted the entire fictional pre-implementation legacy section (the `LComboboxPosition` enum and
+`position` parameter, the `ThemedTextInput`/`enableCombobox` reference table with
+`choices`/`maxChoicesToDisplay`/`emptyChoicesText`, the `RawAutocomplete` dependency claim, and the
+open-questions list) — none of it exists in the shipped widget. Replaced with a real constructor
+parameter table. **2026-09-02 (DESIGN-98,
 [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values))**:
 desktop moved from `LayrzAnchoredPanel` to `LayrzEndDrawer`; the live-field-reparenting trick is
 retired in favor of an independent surface on both platforms; the surface gained a bold
 custom-value row and rebuilt keyboard navigation; the fixed 300px overlay height cap no longer
-applies (the drawer/sheet scroll unconstrained); corrected the Metadata section's stale
-`RawAutocomplete` SDK Primitive claim to `LayrzInputChrome` + the shared editable field primitive,
-per D63. **2026-08-26 (v0.0.13)**: documented removal of the `Use "…"` confirmation row (BREAKING)
-and label/error text hoisted outside the anchor.  
-**Related documents**: [`Input Contract`](Input-Contract), [`LayrzEndDrawer`](LayrzEndDrawer), [`Flutter 347 Audit`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/flutter-347-audit.md), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Decisions`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D76
+applies; corrected the Metadata section's stale `RawAutocomplete` SDK Primitive claim to
+`LayrzInputChrome` + the shared editable field primitive, per D63. **2026-08-26 (v0.0.13)**:
+documented removal of the `Use "…"` confirmation row (BREAKING) and label/error text hoisted
+outside the anchor.  
+**Related documents**: [`Input Contract`](Input-Contract), [`LayrzResponsiveModal`](LayrzResponsiveModal), [`Flutter 347 Audit`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/flutter-347-audit.md), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Decisions`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D76

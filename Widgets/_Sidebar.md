@@ -33,9 +33,10 @@
 - [LayrzAccordion](LayrzAccordion)
 
 ### Navigation
+- [LayrzTabView](LayrzTabView)
+- [LayrzTab](LayrzTab)
 - [LayrzAnchoredPanel](LayrzAnchoredPanel)
 - [LayrzBottomSheet](LayrzBottomSheet)
-- [LayrzEndDrawer](LayrzEndDrawer)
 - [LayrzDialog](LayrzDialog)
 - [LayrzDropdownMenu](LayrzDropdownMenu)
 - [LayrzResponsiveModal](LayrzResponsiveModal)

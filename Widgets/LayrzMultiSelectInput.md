@@ -16,9 +16,12 @@ tap, resolving to a `List<T>`.
 ## Composition and Container
 
 `LayrzMultiSelectInput<T>` mirrors [LayrzSelectInput](LayrzSelectInput)'s adaptive-surface,
-searchable-list pattern — desktop/wide (`>= 960px`) opens the selection surface in a
-[`LayrzEndDrawer`](LayrzEndDrawer), compact (`< 960px`) opens it in a `LayrzBottomSheet` — but
-resolves to a **`List<T>`** of selected values instead of a single one.
+searchable-list pattern — opened via [`LayrzResponsiveModal.show`](LayrzResponsiveModal), which
+resolves to a centered `LayrzDialog` (`maxWidth: 600, maxHeight: 760`) at `>= 960px` or a
+`LayrzBottomSheet` below that — but resolves to a **`List<T>`** of selected values instead of a
+single one. The surface renders a `LayrzPickerDialogHeader` (the field's `labelText` as the title,
+a dense inline search field in the same row when `enableSearch` is true, and a single close "X")
+pinned above a checkbox-per-row scrolling list.
 
 **Closed field display: comma-joined labels, not a count, not chips.** When one or more items are
 selected, the field renders their `LayrzSelectItem.child` text content joined with `", "` (e.g.
@@ -130,7 +133,7 @@ class _ExampleFormState extends State<ExampleForm> {
   relied on the tap-commits default (`onChanged` firing per tap) must adapt to `onChanged` firing
   once, on Save, with the whole list.
 - `autoclose` is removed — closing behavior is tied to Save/Cancel, not a per-tap auto-close flag.
-- `dialogConstraints` is removed — sizing is handled by the adaptive `LayrzEndDrawer`/`LayrzBottomSheet`
+- `dialogConstraints` is removed — sizing is handled by `LayrzResponsiveModal`'s dialog/bottom-sheet
   hosts, not a caller-supplied `BoxConstraints`.
 - `hideTitle`, `translations`, `overridesLayrzTranslations`, `autoselectFirst`, and `customChild` are
   all removed — localization goes through `LayrzUiL10n`, and there is no arbitrary custom-child
@@ -143,5 +146,5 @@ class _ExampleFormState extends State<ExampleForm> {
 - [Input Contract](Input-Contract) — the shared contract every `Layrz*Input` conforms to
 - [LayrzSelectInput](LayrzSelectInput) — the single-value counterpart this widget mirrors for its
   adaptive surface and `LayrzSelectItem` type, but diverges from on commit timing
-- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
+- [LayrzResponsiveModal](LayrzResponsiveModal) — the dialog/bottom-sheet container this widget opens
 - [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63

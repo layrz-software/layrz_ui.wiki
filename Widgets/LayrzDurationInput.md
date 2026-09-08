@@ -9,37 +9,41 @@ Time span selection field with day, hour, minute, and second components.
 > Everything below that, starting at "Metadata", is the **original pre-implementation design
 > sketch** carried over from the `layrz_theme` migration plan. It predates the actual
 > implementation and **does not match the shipped API** in several places (for example: the
-> shipped surface is [`LayrzEndDrawer`](LayrzEndDrawer) on desktop / `LayrzBottomSheet` on
-> mobile, not a `RawDialog`; `visibleUnits` is a `Set<LayrzDurationUnit>`, not `List<LDurationUnit>`; the
-> summary format is controlled by the `LayrzDurationFormat` enum (`long`/`short`), not a fixed
-> "and"-joined humanization; there is no `label` widget parameter, `suffixIcon`, or
-> `prefixIcon` — the field exposes no prefix/suffix parameters at all). Reconciling the rest of
-> this legacy sketch with the shipped widget is out of scope for this unit and is left for a
-> dedicated documentation pass.
+> shipped surface opens via [`LayrzResponsiveModal.show`](LayrzResponsiveModal), which resolves to
+> a `LayrzDialog` on desktop / `LayrzBottomSheet` on mobile, not a `RawDialog`; `visibleUnits` is a
+> `Set<LayrzDurationUnit>`, not `List<LDurationUnit>`; the summary format is controlled by the
+> `LayrzDurationFormat` enum (`long`/`short`), not a fixed "and"-joined humanization; there is no
+> `label` widget parameter, `suffixIcon`, or `prefixIcon` — the field exposes no prefix/suffix
+> parameters at all). Reconciling the rest of this legacy sketch with the shipped widget is out of
+> scope for this unit and is left for a dedicated documentation pass.
 
-## Shipped behavior: container and actions (DESIGN-98)
+## Shipped behavior: container and actions (DESIGN-98, superseded by a later dialog move)
 
-**Desktop opens [`LayrzEndDrawer`](LayrzEndDrawer), not `LayrzAnchoredPanel`.** Before DESIGN-98,
-the desktop panel used `LayrzAnchoredPanelWidthPolicy.matchAnchor` to cover the field itself, with
-Reset as the panel's only pinned action. The maintainer's instruction — *"Be like the BottomSheet
-and Dialog, place actions slot, this way we can set sticked to end"* — moved the desktop surface
-onto the drawer, whose `actions` row sits flush with the drawer's bottom edge regardless of content
-height (the earlier panel's footer could leave an empty gap below it for short content).
+**Desktop opens a dialog via [`LayrzResponsiveModal.show`](LayrzResponsiveModal), not the
+now-deleted `LayrzEndDrawer`.** DESIGN-98 first moved this widget from `LayrzAnchoredPanel` (which
+used `LayrzAnchoredPanelWidthPolicy.matchAnchor` to cover the field itself, with Reset as the
+panel's only pinned action) onto `LayrzEndDrawer`, whose `actions` row sat flush with the drawer's
+bottom edge regardless of content height. `LayrzEndDrawer` has since been removed entirely: the
+desktop surface is now `LayrzResponsiveModal`'s `LayrzDialog` branch (the maintainer reported the
+anchored overlay "kinda weird" for this field after live usage), carrying a
+`LayrzPickerDialogHeader` (the field's `labelText` as the title, plus a single close "X") above the
+unit fields. The compact (mobile) branch is unaffected — it still opens a `LayrzBottomSheet`.
 
-**The drawer carries Cancel/Reset/Save — Reset is not a substitute for Save.** Before this,
-editing a field kept the panel open (`onChanged`) and only Reset closed it, on the reasoning that
-duration values reported live and there was nothing left for Save to commit. DESIGN-98 reverses
-that: `onChanged` fires locally as the fields are edited, updating an **in-drawer draft only**, and
-`widget.onChanged` (the caller-facing callback) now fires exactly once, when the user presses Save.
-Cancel discards the draft and reverts to `value`. Reset remains its own deliberate "clear and I'm
-done" gesture, distinct from Save: it zeroes the draft, reports the zeroed duration immediately,
-and closes the drawer in one action — unlike a plain Clear-then-Save two-step, Reset does not leave
-the drawer open for a second gesture.
+**The two branches now keep genuinely different commit models — this is not container-only.**
+- **Wide (dialog)**: draft-then-Save. Field edits update an in-dialog draft only;
+  `widget.onChanged` fires exactly once, when the user presses Save. Cancel discards the draft.
+  Reset remains its own "clear and I'm done" gesture, distinct from Save: it zeroes the draft,
+  reports the zeroed duration immediately, and closes the dialog in one action. The dialog's
+  `actions` row is Cancel/Reset/Save.
+- **Compact (sheet)**: live-commit, unchanged from the pre-DESIGN-98 mobile contract. Every field
+  edit forwards straight to `onChanged` with no buffered draft and no discrete commit gesture;
+  Reset is the sheet's only closing action, as its own inline button inside the panel rather than a
+  pinned `actions` row.
 
-**Save is always enabled**, unlike the eight date/time pickers (whose Save is gated on "has the
-user actually chosen something"). A non-null `value` equal to `Duration.zero` is a genuine,
-displayable, committable value in its own right — there is no "has the user touched this" gate to
-apply, so Save never needs to be disabled.
+**Save is always enabled** on the wide (dialog) branch, unlike the eight date/time pickers (whose
+Save is gated on "has the user actually chosen something"). A non-null `value` equal to
+`Duration.zero` is a genuine, displayable, committable value in its own right — there is no "has
+the user touched this" gate to apply, so Save never needs to be disabled.
 
 ## Shipped behavior: external clock affordance
 
@@ -72,27 +76,26 @@ all** distinguishing it from a plain read-only text field.
   state) already describes the control, so the icon is never announced as a second, unlabeled
   element.
 
-## Shipped behavior: drawer width and field layout
+## Shipped behavior: dialog width and field layout
 
-**The drawer's fixed 420px width ([`LayrzEndDrawer.width`](LayrzEndDrawer)) forces one field per
-row (DESIGN-98, BREAKING vs. the pre-drawer panel).** Before DESIGN-98, the desktop panel used
-`LayrzAnchoredPanelWidthPolicy.matchAnchor` to track the anchor field's own rendered width, which on
-a wide field could exceed 900px and fit all four unit fields on one row with long-form labels.
-Inside the drawer, `LayrzDurationPickerPanel`'s own `sp2` padding leaves ~372px of measured width
-for its `LayoutBuilder`, which now solves to exactly one field per row — every field renders at its
-own full ~372px width, comfortably above the narrow-label threshold, so the **long-form** unit
-labels (e.g. "Hours") stay reachable. The user-visible change is a taller, single-column picker
-rather than the previous compact grid, not a loss of the long-form labels.
+**The dialog's default 480px width ([`LayrzDialogConfig.maxWidth`](LayrzDialog)) forces two fields
+per row, using short-form unit labels, superseding the drawer's own one-field-per-row layout.**
+Before DESIGN-98, the desktop panel used `LayrzAnchoredPanelWidthPolicy.matchAnchor` to track the
+anchor field's own rendered width, which on a wide field could exceed 900px and fit all four unit
+fields on one row with long-form labels; the drawer that DESIGN-98 introduced in turn forced one
+field per row at its own fixed 420px width. With `LayrzEndDrawer` removed and the desktop surface
+now `LayrzResponsiveModal`'s dialog branch, `LayrzDurationPickerPanel`'s own `sp2` padding leaves
+roughly 432px of measured width inside the dialog's 480px default (minus `LayrzDialog`'s own panel
+padding) for its `LayoutBuilder` — solving the panel's own minimum-field-width math against that
+budget yields two fields per row, each rendering at roughly half that width (~213px), which is
+**below** the narrow-label threshold — so the **short-form** unit labels are what actually render
+at the dialog's default width, not the long-form ones the drawer's single-column layout allowed.
+The user-visible change is a more compact, two-column picker rather than either of the previous
+one-row or one-column layouts.
 
-**Field edits update an in-drawer draft only — Save commits it, Cancel discards it, Reset
-zeroes-and-closes in one gesture.** See the "Container and actions" section above for the full
-DESIGN-98 commit-model history; this reverses an even earlier intermediate pass (recorded in the
-widget's own class doc as "no Cancel or Save is added") that briefly forwarded every field edit
-straight to `onChanged` with Reset as the drawer's only action. That intermediate state never
-shipped to a release — the maintainer's direct follow-up ("it needs the save and cancel buttons on
-actions") landed before this page's prior revision was corrected, so both this page and the
-class-doc comment above `_openDesktopDrawer` in the source predate it; `_openDesktopDrawer` itself
-is authoritative.
+**Field edits update an in-dialog draft only (wide branch) — Save commits it, Cancel discards it,
+Reset zeroes-and-closes in one gesture.** See the "Container and actions" section above for the
+full commit-model history and the compact branch's separate live-commit contract.
 
 **Unit fields are integers, not decimals.** Day/hour/minute/second values render as whole numbers
 (e.g. `2`, not `2.0`) and reject a typed decimal separator at the formatter level.
@@ -112,7 +115,7 @@ note above), not a caller-supplied state, and fixing this did not add one.
 | **Mirror** | `ThemedDurationInput` |
 | **Phase** | M3 Inputs |
 | **Domain** | Inputs |
-| **SDK Primitive** | Composes `LayrzInputChrome` directly (D63) — **not** `LayrzTextInput` — with [`LayrzEndDrawer`](LayrzEndDrawer) (desktop) / `LayrzBottomSheet` (mobile) hosting `LayrzNumberInput` controls |
+| **SDK Primitive** | Composes `LayrzInputChrome` directly (D63) — **not** `LayrzTextInput` — with [`LayrzResponsiveModal`](LayrzResponsiveModal) resolving to `LayrzDialog` (desktop) / `LayrzBottomSheet` (mobile) hosting `LayrzNumberInput` controls |
 
 ## Conformance
 
@@ -271,5 +274,10 @@ const kThemedDurationSupported = [
 
 ---
 
-**Last updated**: 2026-09-02 (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values) — desktop moved from `LayrzAnchoredPanel` to `LayrzEndDrawer`, forcing one field per row at the drawer's fixed 420px width; the drawer now carries Cancel/Reset/Save with field edits buffered to an in-drawer draft until Save, replacing the earlier `onChanged`/`onReset` live-commit split; Save is always enabled and `Duration.zero` is a valid committed value; corrected the Metadata/Conformance sections' stale "composes `LayrzTextInput`" claim to `LayrzInputChrome` directly, per D63). **2026-08-26 (v0.0.13)**: documented integer-only unit fields and the field's error styling fix; duration-external-affordance's external clock affordance icon note from 2026-08-25 remains; the remaining pre-implementation sections are unchanged and still need a full documentation pass.  
-**Related documents**: [`Input Contract`](Input-Contract), [`LayrzEndDrawer`](LayrzEndDrawer), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Decisions`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D76
+**Last updated**: 2026-09-07 — desktop moved from the (by-then-deleted) `LayrzEndDrawer` to
+`LayrzResponsiveModal`'s `LayrzDialog` branch; the dialog's default 480px width now forces two
+fields per row with short-form labels; the wide (dialog) and compact (sheet) branches now keep
+genuinely different commit models (wide: Cancel/Reset/Save over a buffered draft; compact:
+live-commit with Reset only) — see the two "Shipped behavior" sections above. **2026-09-02**
+(DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values) — desktop moved from `LayrzAnchoredPanel` to the (since-deleted) `LayrzEndDrawer`, forcing one field per row at the drawer's fixed 420px width; the drawer carried Cancel/Reset/Save with field edits buffered to an in-drawer draft until Save, replacing the earlier `onChanged`/`onReset` live-commit split; Save is always enabled on that branch and `Duration.zero` is a valid committed value; corrected the Metadata/Conformance sections' stale "composes `LayrzTextInput`" claim to `LayrzInputChrome` directly, per D63). **2026-08-26 (v0.0.13)**: documented integer-only unit fields and the field's error styling fix; duration-external-affordance's external clock affordance icon note from 2026-08-25 remains; the remaining pre-implementation sections are unchanged and still need a full documentation pass.  
+**Related documents**: [`Input Contract`](Input-Contract), [`LayrzResponsiveModal`](LayrzResponsiveModal), [`Component Catalog`](Component-Catalog), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Decisions`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D76

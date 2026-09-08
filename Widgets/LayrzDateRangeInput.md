@@ -15,12 +15,16 @@ day-grid range-selection surface on tap.
 ## Composition and Container
 
 Composes `LayrzInputChrome` directly. The label and error text are hoisted outside the chrome so
-the chrome's own box stays the anchor's rect. Opens through [`LayrzEndDrawer`](LayrzEndDrawer) at
-`>= 960px` or `LayrzBottomSheet` below that — no dialog variant.
+the chrome's own box stays the anchor's rect. Opens through
+[`LayrzResponsiveModal.show`](LayrzResponsiveModal), which resolves to a centered `LayrzDialog` at
+`>= 960px` or a `LayrzBottomSheet` below that. Both branches carry a `LayrzPickerDialogHeader` (the
+field's `labelText` as the title, plus a single close "X") above the calendar.
 
 **Container history (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)):**
-before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop instead of
-`LayrzEndDrawer`; Cancel/Save were already in-panel before this move and are unchanged by it.
+before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop. DESIGN-98 moved it
+onto the now-deleted `LayrzEndDrawer`; Cancel/Save were already in-panel before that move. The
+desktop container is now `LayrzResponsiveModal`'s dialog branch, which keeps the same Cancel/Save
+row and adds the header described above.
 
 ## Commit Model — In-Panel Cancel/Save
 
@@ -161,6 +165,6 @@ class _ExampleFormState extends State<ExampleForm> {
 ## Related Documents
 
 - [Input Contract](Input-Contract)
-- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
+- [LayrzResponsiveModal](LayrzResponsiveModal) — the dialog/bottom-sheet container this widget opens
 - [LayrzDateInput](LayrzDateInput) — the single-date counterpart
 - [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D74, D75, D76

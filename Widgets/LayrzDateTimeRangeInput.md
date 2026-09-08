@@ -1,7 +1,7 @@
 # LayrzDateTimeRangeInput
 
-A Material-free start/end datetime-range input field. Combines a day grid and two time-fields
-clusters inside one end-drawer/bottom-sheet surface.
+A Material-free start/end datetime-range input field. Combines a day grid and two digital-clock
+time clusters as two `LayrzTabView` tabs ("Date" / "Time") inside one dialog/bottom-sheet surface.
 
 ## Metadata
 
@@ -15,14 +15,21 @@ clusters inside one end-drawer/bottom-sheet surface.
 ## Composition and Container
 
 Composes `LayrzInputChrome` directly, label/error text hoisted outside the chrome. Opens through
-[`LayrzEndDrawer`](LayrzEndDrawer) at `>= 960px` or `LayrzBottomSheet` below that. **No dialog
-variant** — the maintainer ruled this for uniformity across the whole range-widget batch even
-though this is the most complex widget in the family; every range widget shares the same
-container.
+[`LayrzResponsiveModal.show`](LayrzResponsiveModal), which resolves to a centered `LayrzDialog` at
+`>= 960px` or a `LayrzBottomSheet` below that. Both branches carry a `LayrzPickerDialogHeader` (the
+field's `labelText` as the title, plus a single close "X") above the "Date"/"Time" `LayrzTabView` —
+Tab 1 is the range calendar, Tab 2 holds *both* the Start and End time clusters together. Splitting
+the content into tabs keeps each tab's own content within the dialog's default height; before this,
+the calendar plus both time clusters stacked in one scrolling column ran taller than the dialog's
+default max height before any date was even selected.
 
 **Container history (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)):**
-before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop instead of
-`LayrzEndDrawer`; Cancel/Clear/Save were already in-panel before this move and are unchanged by it.
+before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop. DESIGN-98 moved it
+onto the now-deleted `LayrzEndDrawer` (the maintainer ruled a shared drawer/sheet container here,
+over a dialog, for uniformity across the whole range-widget batch); Cancel/Clear/Save were already
+in-panel before that move and are unchanged by later changes. The desktop container is now
+`LayrzResponsiveModal`'s dialog branch, which keeps the same Cancel/Clear/Save row and adds the
+header and tabs described above.
 
 ## Commit Model — In-Panel Cancel/Clear/Save
 
@@ -95,9 +102,11 @@ Committed endpoints are built via `sameZoneDateTime`, so a caller passing `TZDat
 
 ## Keyboard Navigation (WCAG 2.1.1 Level A)
 
-Same day-grid and time-field contracts as `LayrzDateRangeInput` and `LayrzTimeRangeInput`
-respectively, applied across four coordinated parts. This lands concurrently with this
-documentation pass (unit `U10`); the shipped handler is authoritative if it differs.
+Same day-grid contract as `LayrzDateRangeInput` on the "Date" tab, and the same digital-clock
+digit-box contract as `LayrzTimeRangeInput` on the "Time" tab (both Start and End clusters render
+together there), applied across four coordinated parts. Switching between the "Date" and "Time"
+tabs is via the `LayrzTabView` tab headers. This lands concurrently with this documentation pass
+(unit `U10`); the shipped handler is authoritative if it differs.
 
 ## Validation vs. Selection
 
@@ -147,7 +156,7 @@ class _ExampleFormState extends State<ExampleForm> {
 ## Related Documents
 
 - [Input Contract](Input-Contract)
-- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
+- [LayrzResponsiveModal](LayrzResponsiveModal) — the dialog/bottom-sheet container this widget opens
 - [LayrzDateTimeInput](LayrzDateTimeInput) — the single-valued counterpart
 - [LayrzDateRangeInput](LayrzDateRangeInput)
 - [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D75, D76

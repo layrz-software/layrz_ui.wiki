@@ -16,10 +16,14 @@ character, and opens a searchable, group-filterable emoji picker surface on tap.
 ## Composition and Container
 
 `LayrzEmojiInput` composes `LayrzInputChrome` directly, like every other input in this module. The
-selection surface (`LayrzEmojiSurface`) opens through:
+selection surface (`LayrzEmojiSurface`) opens through
+[`LayrzResponsiveModal.show`](LayrzResponsiveModal), which resolves to:
 
-- [`LayrzEndDrawer`](LayrzEndDrawer) at viewports `>= 960px`
-- `LayrzBottomSheet` below `960px` (`context.isCompact`)
+- a centered `LayrzDialog` at viewports `>= 960px`
+- a `LayrzBottomSheet` below `960px` (`context.isCompact`)
+
+Both branches carry a `LayrzPickerDialogHeader` — the field's `labelText` as the title, plus a
+single close ("X") affordance — above the search field and category tabs described below.
 
 ## Value Type — Raw `String?` Character
 
@@ -34,7 +38,7 @@ serializable value on its own.
 **Unlike every other Save-gated picker in this module** (date/time/month/color/multi-select are all
 staged-with-Save), tapping an emoji in the surface both fires `onChanged` **and** closes the hosting
 surface immediately. There is no in-progress draft, no Cancel/Save actions row at all — the opened
-drawer/sheet is passed no `actions`, so Escape, a barrier tap, and the back gesture all simply close
+dialog/sheet is passed no `actions`, so Escape, a barrier tap, and the back gesture all simply close
 the surface with no value picked, exactly like backing out without choosing. Picking IS the decision
 for a single emoji, mirroring [LayrzSelectInput](LayrzSelectInput)'s own commit-on-tap contract for a
 single value.
@@ -46,12 +50,15 @@ Escape/barrier tap already covers "change nothing."
 
 The surface renders, top to bottom:
 
-1. A horizontally-scrollable **group-filter row** — "All emoji" plus one chip per `EmojiGroup`
-   (Smileys & Emotion, People & Body, Animals & Nature, Food & Drink, Travel & Places, Activities,
-   Objects, Symbols, Flags, Component), in the package's own declaration order.
+1. The `LayrzPickerDialogHeader` (title + close "X") described above.
 2. A **search field**, matched case-insensitively against both `Emoji.shortName` and every entry in
-   `Emoji.keywords`. Search narrows within whichever group is currently selected.
-3. A grid of emoji glyphs (8 columns), keyboard-navigable (arrow keys, Enter/Space to select).
+   `Emoji.keywords`. Search narrows within whichever group tab is currently selected.
+3. A **`LayrzTabView`** of category tabs — "All emoji" plus one tab per `EmojiGroup` (Smileys &
+   Emotion, People & Body, Animals & Nature, Food & Drink, Travel & Places, Activities, Objects,
+   Symbols, Flags, Component), in the package's own declaration order, scrollable rather than
+   squeezed into equal-width slots. Each tab's content is a grid of emoji glyphs (8 columns),
+   keyboard-navigable (arrow keys, Enter/Space to select), filtered by both the active tab's group
+   and the search field above.
 
 **No skin-tone variants.** Every cell renders exactly `Emoji.char` as authored by the `emojis`
 package — `Emoji.modifiable`/`Emoji.modify` are never consulted. Out of scope for this release.
@@ -124,5 +131,5 @@ class _ExampleFormState extends State<ExampleForm> {
 
 - [Input Contract](Input-Contract) — the shared contract every `Layrz*Input` conforms to
 - [LayrzSelectInput](LayrzSelectInput) — shares this widget's commit-on-tap contract for a single value
-- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
+- [LayrzResponsiveModal](LayrzResponsiveModal) — the dialog/bottom-sheet container this widget opens
 - [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63

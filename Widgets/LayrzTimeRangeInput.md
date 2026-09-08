@@ -14,12 +14,15 @@ A Material-free start/end time-range input field, built from two coordinated tim
 ## Composition and Container
 
 Composes `LayrzInputChrome` directly, label/error text hoisted outside the chrome. Opens through
-[`LayrzEndDrawer`](LayrzEndDrawer) at `>= 960px` or `LayrzBottomSheet` below that — no dialog
-variant.
+[`LayrzResponsiveModal.show`](LayrzResponsiveModal), which resolves to a centered `LayrzDialog` at
+`>= 960px` or a `LayrzBottomSheet` below that. Both branches carry a `LayrzPickerDialogHeader` (the
+field's `labelText` as the title, plus a single close "X") above the Start/End clusters.
 
 **Container history (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)):**
-before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop instead of
-`LayrzEndDrawer`; Cancel/Save were already in-panel before this move and are unchanged by it.
+before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop. DESIGN-98 moved it
+onto the now-deleted `LayrzEndDrawer`; Cancel/Save were already in-panel before that move. The
+desktop container is now `LayrzResponsiveModal`'s dialog branch, which keeps the same Cancel/Save
+row and adds the header described above.
 
 ## Commit Model — In-Panel Cancel/Save
 
@@ -41,11 +44,13 @@ pair.
 An involuntary close (Escape, a barrier tap) discards the in-panel draft; reopening starts clean
 from `startValue`/`endValue`.
 
-## Time Entry — Fields Only
+## Time Entry — Digital Clock, Not Field Rows
 
-Same text-fields-only discipline as [LayrzTimeInput](LayrzTimeInput): no clock, dial, or spinner.
-`showSeconds` toggles the seconds fields without layout reflow. `use24HourFormat` defaults to
-`true`. No interval snapping. Out-of-range typed input is clamped, not dropped.
+Same digital-clock digit-box layout as [LayrzTimeInput](LayrzTimeInput), rendered once for the
+Start cluster and once for the End cluster: big editable `HH : MM` (plus `: SS` when `showSeconds`
+is true) digit boxes, with an AM/PM toggle below each cluster in 12-hour mode — no clock, dial, or
+spinner, and no `LayrzNumberInput` field rows. `use24HourFormat` defaults to `true`. No interval
+snapping. Each digit box clamps out-of-range typed input on blur/submit, not on every keystroke.
 
 ## Parameters
 
@@ -78,9 +83,9 @@ range separator. Migration continuity: pattern strings carry over unchanged from
 
 ## Keyboard Navigation (WCAG 2.1.1 Level A)
 
-Same field-level contract as `LayrzTimeInput`, applied to both the start and end field clusters:
-`Up`/`Down` step the focused field, `Left`/`Right` retain caret movement, `Tab` moves through hour
-→ minute → (optional) second → meridiem → the next cluster. This lands concurrently with this
+Same digit-box contract as `LayrzTimeInput`, applied to both the start and end clusters: each box
+accepts direct digit entry (clamped on blur/submit), `Tab` moves through hour → minute → (optional)
+second → meridiem → the next cluster in source order. This lands concurrently with this
 documentation pass (unit `U10`); the shipped handler is authoritative if it differs.
 
 ## Validation vs. Selection
@@ -125,12 +130,13 @@ class _ExampleFormState extends State<ExampleForm> {
 - `ThemedTimeRangePicker` → `LayrzTimeRangeInput`.
 - The `9:00`–`17:00` default is gone; an untouched range now defaults to `00:00`–`00:00` and is
   saveable as-is (see the Commit Model section above).
-- The old clock/dial UI is gone entirely — text fields only.
+- The old clock/dial UI is gone; time entry is now the digital-clock digit-box layout described
+  above.
 - `pattern` carries over unchanged.
 
 ## Related Documents
 
 - [Input Contract](Input-Contract)
-- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
+- [LayrzResponsiveModal](LayrzResponsiveModal) — the dialog/bottom-sheet container this widget opens
 - [LayrzTimeInput](LayrzTimeInput) — the single-time counterpart
 - [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D75, D76

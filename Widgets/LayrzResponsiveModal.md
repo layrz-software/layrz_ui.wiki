@@ -182,7 +182,7 @@ Both branches must announce equivalently to assistive technology — the breakpo
 
 ## Placement in the UI
 
-`LayrzResponsiveModal` is available to any future consumer that would otherwise duplicate the "dialog on desktop, sheet on mobile" branch itself. Consistent with [D52's amendment](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d52-picker-surfaces-are-adaptive--anchored-overlay-on-desktop-bottom-sheet-below-md), shipped M3 pickers were **not** migrated onto it — they keep their existing `LayrzAnchoredPanel`/`LayrzBottomSheet` pairing untouched. This component is new plumbing for new consumers, not a retrofit.
+`LayrzResponsiveModal` is available to any future consumer that would otherwise duplicate the "dialog on desktop, sheet on mobile" branch itself. All 14 shipped M3 pickers (`LayrzDateInput`, `LayrzDateRangeInput`, `LayrzDateTimeInput`, `LayrzDateTimeRangeInput`, `LayrzTimeInput`, `LayrzTimeRangeInput`, `LayrzMonthInput`, `LayrzMonthRangeInput`, `LayrzColorInput`, `LayrzEmojiInput`, `LayrzMultiSelectInput`, `LayrzSelectInput`, `LayrzComboBoxInput`, `LayrzDurationInput`) have since been migrated onto it: each now opens through `LayrzResponsiveModal.show` (dialog on desktop, bottom sheet on compact) and composes a `LayrzPickerDialogHeader` for its title bar. The old desktop-only `LayrzEndDrawer` container they previously paired with has been removed and deleted from the codebase.
 
 ---
 

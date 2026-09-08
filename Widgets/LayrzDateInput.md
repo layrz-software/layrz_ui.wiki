@@ -19,20 +19,21 @@ library — it never wraps or extends `LayrzTextInput`. The label and footer (er
 hoisted into a `Column` around the chrome, so the chrome's own box stays the anchor's rect; the
 selection surface anchors to that rect, not to the label above it.
 
-The selection surface (`LayrzDateSurface`) opens through:
+The selection surface (`LayrzDateSurface`) opens through [`LayrzResponsiveModal.show`](LayrzResponsiveModal), which resolves to:
 
-- [`LayrzEndDrawer`](LayrzEndDrawer) at viewports `>= 960px`
-- `LayrzBottomSheet` below `960px` (`context.isCompact`)
+- a centered `LayrzDialog` at viewports `>= 960px`
+- a `LayrzBottomSheet` below `960px` (`context.isCompact`)
 
-There is **no dialog variant** — every picker in this family uses the same adaptive
-end-drawer/bottom-sheet container.
+Both branches carry a `LayrzPickerDialogHeader` — the field's `labelText` as the title, plus a
+single close ("X") affordance — rendered as the first thing inside the surface's own content, so
+it appears identically on the dialog and the sheet.
 
 **Container history (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)):**
-before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop instead of
-`LayrzEndDrawer`. The maintainer's own instruction — *"All of the date related inputs ... must use
-the LayrzEndDrawer with actions"* — moved every date/time picker onto the drawer, which is also
-what made Cancel/Save (below) possible in the first place: an anchored panel had nowhere to pin a
-persistent action row.
+before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop. DESIGN-98 moved every
+date/time picker onto the now-deleted `LayrzEndDrawer`, which made Cancel/Save (below) possible in
+the first place — an anchored panel had nowhere to pin a persistent action row. `LayrzEndDrawer`
+has since been removed entirely; the desktop container is now `LayrzResponsiveModal`'s dialog
+branch, which keeps the same Cancel/Save action row and adds the header described above.
 
 ## Commit Model — Cancel/Save (no longer commit-on-tap)
 
@@ -157,7 +158,7 @@ class _ExampleFormState extends State<ExampleForm> {
 ## Related Documents
 
 - [Input Contract](Input-Contract) — the shared contract every `Layrz*Input` conforms to
-- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
+- [LayrzResponsiveModal](LayrzResponsiveModal) — the dialog/bottom-sheet container this widget opens
 - [LayrzDateRangeInput](LayrzDateRangeInput) — the range counterpart
 - [LayrzDateTimeInput](LayrzDateTimeInput) — combined date+time, single-valued but Save-gated
 - [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D74, D75, D76

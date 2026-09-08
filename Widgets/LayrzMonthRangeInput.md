@@ -15,12 +15,17 @@ A Material-free month-range input field. Supports two mutually exclusive modes: 
 ## Composition and Container
 
 Composes `LayrzInputChrome` directly, label/error text hoisted outside the chrome. Opens through
-[`LayrzEndDrawer`](LayrzEndDrawer) at `>= 960px` or `LayrzBottomSheet` below that. **No dialog
-variant** — despite the old layrz_theme month-range picker having been a dialog.
+[`LayrzResponsiveModal.show`](LayrzResponsiveModal), which resolves to a centered `LayrzDialog` at
+`>= 960px` or a `LayrzBottomSheet` below that. Both branches carry a `LayrzPickerDialogHeader` (the
+field's `labelText` as the title, plus a single close "X") above the month grid.
 
 **Container history (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)):**
-before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop instead of
-`LayrzEndDrawer`; Cancel/Save were already in-panel before this move and are unchanged by it.
+before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop. DESIGN-98 moved it
+onto the now-deleted `LayrzEndDrawer`, briefly making this widget dialog-free on desktop despite
+the old layrz_theme month-range picker having been a dialog; Cancel/Save were already in-panel
+before that move. The desktop container is now `LayrzResponsiveModal`'s dialog branch, so this
+widget is a dialog on desktop once again, keeping the same Cancel/Save row and adding the header
+described above.
 
 ## The Only Non-Contiguous Picker in This Family
 
@@ -145,7 +150,8 @@ class _ExampleFormState extends State<ExampleForm> {
 ## Migration from layrz_theme
 
 - `ThemedMonthRangePicker` → `LayrzMonthRangeInput`.
-- Composition changed from a Material dialog to the end-drawer/bottom-sheet container.
+- Composition changed from a Material dialog to `LayrzResponsiveModal`'s dialog/bottom-sheet
+  container.
 - Consecutive-mode value type changed from a runtime-asserted `List<DateTime>` to the typed,
   non-nullable `LayrzMonthRange`.
 - Selection model in consecutive mode changed from "interior locked, only endpoints deselectable"
@@ -154,7 +160,7 @@ class _ExampleFormState extends State<ExampleForm> {
 ## Related Documents
 
 - [Input Contract](Input-Contract)
-- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
+- [LayrzResponsiveModal](LayrzResponsiveModal) — the dialog/bottom-sheet container this widget opens
 - [LayrzMonthInput](LayrzMonthInput) — the single-month counterpart
 - [LayrzDateRangeInput](LayrzDateRangeInput) — the contiguous-only date-range sibling this
   widget's consecutive mode mirrors

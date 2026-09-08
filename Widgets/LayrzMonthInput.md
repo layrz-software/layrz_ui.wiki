@@ -15,14 +15,16 @@ with year navigation on tap.
 ## Composition and Container
 
 Composes `LayrzInputChrome` directly, label/error text hoisted outside the chrome. Opens through
-[`LayrzEndDrawer`](LayrzEndDrawer) at `>= 960px` or `LayrzBottomSheet` below that. **No dialog
-variant** — despite the old layrz_theme month picker (`ThemedMonthRangePicker`'s sibling
-single-month `ThemedMonthPicker`) having been a dialog, the dialog chrome (rounded panel, header)
-is read as "the grid and its container," not as "must be a dialog route."
+[`LayrzResponsiveModal.show`](LayrzResponsiveModal), which resolves to a centered `LayrzDialog` at
+`>= 960px` or a `LayrzBottomSheet` below that. Both branches carry a `LayrzPickerDialogHeader` (the
+field's `labelText` as the title, plus a single close "X") above the month grid.
 
 **Container history (DESIGN-98, [D76](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d76-amendment-to-d75--design-98-promotes-layrzenddrawer-retires-the-commit-on-tap-split-restores-midnightzero-as-valid-values)):**
-before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop instead of
-`LayrzEndDrawer`.
+before DESIGN-98 this widget opened through `LayrzAnchoredPanel` on desktop. DESIGN-98 moved it
+onto the now-deleted `LayrzEndDrawer`, briefly making this widget dialog-free on desktop despite
+the old layrz_theme `ThemedMonthPicker` having been a dialog. The desktop container is now
+`LayrzResponsiveModal`'s dialog branch, so this widget is a dialog on desktop once again — with the
+`LayrzPickerDialogHeader` described above rather than the old picker's own dialog chrome.
 
 ## Commit Model — Cancel/Save (no longer commit-on-tap)
 
@@ -118,15 +120,15 @@ class _ExampleFormState extends State<ExampleForm> {
 ## Migration from layrz_theme
 
 - `ThemedMonthPicker` → `LayrzMonthInput`.
-- Composition changed from a Material dialog to the end-drawer/bottom-sheet container — no
-  dialog variant.
+- Composition changed from a Material dialog to `LayrzResponsiveModal`'s dialog/bottom-sheet
+  container.
 - Value type changed from `DateTime` (with an incidental day component) to the day-free
   `LayrzMonth`.
 
 ## Related Documents
 
 - [Input Contract](Input-Contract)
-- [LayrzEndDrawer](LayrzEndDrawer) — the desktop container this widget opens
+- [LayrzResponsiveModal](LayrzResponsiveModal) — the dialog/bottom-sheet container this widget opens
 - [LayrzMonthRangeInput](LayrzMonthRangeInput) — the range counterpart, the only widget in this
   family that allows non-consecutive selection
 - [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63, D75, D76
