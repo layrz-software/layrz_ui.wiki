@@ -86,7 +86,8 @@ Parameters [`routerConfig`], [`routerDelegate`], [`routeInformationParser`], [`r
 | `title` | `String` | `''` | The one-line description of the app, shown in the OS task switcher. |
 | `onGenerateTitle` | `GenerateAppTitle?` | `null` | Callback to generate a localized title. Takes precedence over `title`. |
 | `color` | `Color?` | `null` | Primary color surfaced to the host OS (Android task-switcher, iOS, etc.). Defaults to `theme.primaryColor` if not supplied. |
-| `debugShowCheckedModeBanner` | `bool` | `true` | Whether to show the debug banner in the top-right corner. |
+| `debugShowCheckedModeBanner` | `bool` | `true` | Whether to show the SDK's debug banner in the top-right corner. Forced to `false` internally whenever `banner` is non-null and the app is running in debug mode — see [Debug Watermark (`banner`)](#debug-watermark-banner) below. |
+| `banner` | `LayrzAppBanner?` | `null` | Configures a debug-only, tiled diagonal watermark rendered above the app's content, replacing the SDK's corner banner. See [Debug Watermark (`banner`)](#debug-watermark-banner) below. |
 | `showSemanticsDebugger` | `bool` | `false` | Whether to show the semantics debugger overlay. |
 | `debugShowWidgetInspector` | `bool` | `false` | Whether to show the widget inspector overlay. |
 
@@ -136,6 +137,52 @@ This means:
 - All text renders in the theme's default text style unless overridden.
 - All icons render in the theme's icon color (default: primary text color) unless overridden.
 - The background is painted with the theme's background color.
+
+---
+
+## Debug Watermark (`banner`)
+
+`LayrzApp.banner` replaces the SDK's red corner "DEBUG" banner with a low-opacity, tiled, diagonal watermark that repeats a label across the **entire screen**. Unlike a corner banner, it cannot be lost to a crop — it survives being cut down to any rectangle of the screen, which is the point: a screenshot taken from a debug build stays visibly a debug build no matter how it's cropped.
+
+### `LayrzAppBanner`
+
+`banner` takes a `LayrzAppBanner`, an immutable config class with two fields:
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `labelText` | `String` | *(required)* | The text repeated across the tiled diagonal watermark, e.g. `'STAGING'` or `'INTERNAL BUILD'`. |
+| `color` | `Color?` | `null` | The color the watermark text is painted in, before the low-opacity alpha is applied. When `null`, `LayrzApp` resolves the muted neutral default from the active theme's design tokens (`LayrzColorTokens.watermark`) instead of hardcoding a color independent of the caller's theme. |
+
+`LayrzAppBanner` provides `copyWith` for building variants, and value equality (`==`/`hashCode`) over both fields.
+
+There is deliberately no style enum on `LayrzAppBanner` — tiled-diagonal is the one style that solves the "don't mistake this screenshot for production" problem, so there is nothing to select between.
+
+### Behavior
+
+- **Debug-only.** The watermark renders only when `kDebugMode` is `true`. Passing a non-null `banner` has **no effect at all** in profile or release builds — nothing is painted, regardless of what `banner` is set to. This means it's safe to leave `banner` configured unconditionally in app code; it never leaks into a shipped build.
+- **Mutually exclusive with the SDK banner.** Whenever `banner` is non-null and the app is running in debug mode, `debugShowCheckedModeBanner` is treated as `false` for that build internally, no matter what value was passed for it. The SDK's own checked-mode corner banner and the tiled watermark never stack on top of each other.
+- **Never intercepts input or semantics.** The watermark is painted in a `Positioned.fill` wrapped in `IgnorePointer` + `ExcludeSemantics` above the themed app content. It cannot block taps, gestures, or scrolling, and it never appears in the semantics tree — assistive technology and widget/integration tests that walk semantics see the app exactly as if `banner` were `null`.
+- **Painted, not overlaid as text widgets.** The tiling is drawn by a `CustomPaint` (`LayrzAppBannerPainter`) at low opacity (default alpha `0.1`), rotated roughly -45°, and repeated across rows and columns densely enough that any cropped rectangle of the screen still shows at least one occurrence of `labelText`.
+
+### `watermark` color token
+
+`LayrzColorTokens.watermark` (default `0xFF9E9E9E`, a muted neutral gray) is the fallback used when `LayrzAppBanner.color` is `null`. It is a standalone token — deliberately **not** a reuse of `danger` or any other semantic status color. A debug/staging watermark is not an error state, so it must not borrow the danger hue; doing so would make an ordinary build marker read as an alert. A caller-supplied `LayrzAppBanner.color` always takes precedence over this token.
+
+### Example
+
+```dart
+LayrzApp(
+  title: 'My Application',
+  theme: LayrzThemeData.light(),
+  home: const HomePage(),
+  banner: const LayrzAppBanner(
+    labelText: 'STAGING',
+    // color: omitted — falls back to LayrzColorTokens.watermark
+  ),
+)
+```
+
+In a release build this `banner` is inert — no watermark, no corner banner. In a debug build it tiles `STAGING` diagonally across the screen at low opacity and suppresses the SDK's corner banner in the same build.
 
 ---
 
@@ -197,7 +244,11 @@ If your app needs dark mode, you must implement it outside layrz_ui or wait for 
 
 The `theme` parameter is immutable. If you need to change the app's theme at runtime, wrap `LayrzApp` in a widget that owns the `theme` state and rebuilds `LayrzApp` when it changes.
 
+### The Debug Watermark Never Renders Outside Debug Mode
+
+`banner` has no effect in profile or release builds — there is no separate flag to strip it before shipping. Setting `banner` unconditionally (rather than guarding it behind your own debug check) is the intended usage; `kDebugMode` already gates it internally.
+
 ---
 
-**Last updated**: 2026-08-13  
+**Last updated**: 2026-09-08  
 **Related pages**: [`Theming`](Theming), [`Getting-Started`](Getting-Started), [`Design-Tokens`](Design-Tokens)
