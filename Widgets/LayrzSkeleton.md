@@ -112,6 +112,30 @@ card, or a button.
 | `height` | `double` | Required. The height of the box, in logical pixels. |
 | `borderRadius` | `double` | Defaults to `0.0` (sharp corners). Set this to match the border radius of the real content this primitive stands in for. |
 
+#### `LayrzSkeletonBox.input`
+
+A named factory that presets `height` and `borderRadius` to match a standard `LayrzInput`, so a
+form's loading state doesn't require guessing those two numbers by hand:
+
+```dart
+LayrzSkeleton(
+  child: LayrzSkeletonBox.input(width: double.infinity),
+),
+```
+
+| Parameter | Type | Notes |
+|---|---|---|
+| `width` | `double` | Required. The width of the box, in logical pixels — skeletons have no way to know the width of the real input they stand in for. |
+| `borderRadius` | `double?` | Optional override. Defaults to `kLayrzSkeletonInputRadius` (`10.0`), matching `LayrzInput`'s container radius (`tokens.radius.br2`). |
+
+`height` is fixed at `kLayrzSkeletonInputHeight` (`43.0`u), derived from the non-dense, regular
+(viewport ≥ 960px) input chrome: `contentHeight` (20) + two vertical paddings of `pd2` (10 each) +
+two borders of `border.base` (1.5 each) = 43.0u.
+
+**Known limitation:** this preset does not cover the dense `LayrzInput` variant (~35u tall) or the
+compact-viewport variant (~51u tall). A skeleton standing in for either of those should use the
+default `LayrzSkeletonBox` constructor with an explicit `height` instead.
+
 ### `LayrzSkeletonCircle`
 
 The loading placeholder for a round element such as an avatar or a circular icon button.
