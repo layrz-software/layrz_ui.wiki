@@ -37,6 +37,7 @@
 - [LayrzTab](LayrzTab)
 - [LayrzAnchoredPanel](LayrzAnchoredPanel)
 - [LayrzBottomSheet](LayrzBottomSheet)
+- [LayrzContextMenu](LayrzContextMenu)
 - [LayrzDialog](LayrzDialog)
 - [LayrzDropdownMenu](LayrzDropdownMenu)
 - [LayrzResponsiveModal](LayrzResponsiveModal)

@@ -1,264 +1,226 @@
 # LayrzIconInput
 
-An icon selection field that composes `LayrzTextInput` and opens a searchable icon grid to pick an icon from the layrz_icons set.
+A Material-free single-icon input field, sourced from the `flutter_mdi_remap`
+package's ~7,447-entry Material Design Icons registry. Anchors a read-only
+field showing the picked icon's glyph and name, and opens a searchable icon
+grid picker surface on tap.
 
-**Metadata**  
-Mirrors: `ThemedIconPicker` (layrz_theme)  
-Phase: M4 (Pickers)  
-Domain: Pickers  
-Primitive: Custom implementation (grid rendering + search)  
-**Status: Derived from layrz_theme. Not yet team-confirmed.**
+## Metadata
 
----
-
-## ⚠️ IMPORTANT: Specification Status
-
-This page is derived from analysis of `ThemedIconPicker` in layrz_theme and represents **planning assumptions only**. The specification has **not been reviewed or confirmed** by the team. Implementation details, parameter names, and behavior may change during the M4 design phase.
-
-**All details below are subject to revision.**
+- **Replaces**: `ThemedIconPicker` from layrz_theme
+- **Milestone**: M4 (Pickers)
+- **Module**: `lib/src/pickers/src/icon/`
+- **Composition**: `LayrzInputChrome` directly (see [D63](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d63-no-input-wraps-another-input--every-field-composes-layrzinputchrome-directly)), through the `pickers/shared/picker_anchor.dart` helpers — **not** `LayrzTextInput`
+- **Icon source**: [`package:flutter_mdi_remap`](https://pub.dev/packages/flutter_mdi_remap) (`MdiRemapIcon`, `findMdiRemapIconByName`, `allMdiRemapIcons`, `searchMdiRemapIcons`) — a ~7,447-entry Material Design Icons registry, rendered via `flutter_material_design_icons`'s `Icon(icon.data, ...)`
 
 ---
 
-## Overview
+## Composition and Container
 
-`LayrzIconInput` renders a read-only `LayrzTextInput` with a thumbnail preview of the selected icon in the prefix slot. Tapping the field opens a searchable dialog displaying the full layrz_icons set organized by icon family or search results. The user selects an icon, and the field displays the icon's name.
+`LayrzIconInput` composes `LayrzInputChrome` directly, like every other
+input in this module. The selection surface (`LayrzIconSurface`) opens
+through [`LayrzResponsiveModal.show`](LayrzResponsiveModal), which resolves
+to:
 
-### Icon Source
+- a centered `LayrzDialog` at viewports `>= 960px`
+- a `LayrzBottomSheet` below `960px` (`context.isCompact`), configured with
+  `LayrzBottomSheetConfig(scrollable: false, initialSize: 0.6, maxSize: 0.9,
+  snapSizes: [0.6, 0.9])`
 
-Icons come from the `layrz_icons` package (version 1.1.0), which is verified clean (no Material/Cupertino coupling). The package exposes 14,572 icon getters across 8 font families:
+Both branches carry a `LayrzPickerDialogHeader` — the field's `labelText` as
+the title, plus a single close ("X") affordance — above the search field and
+icon grid described below. The dialog branch's own floating close icon is
+suppressed (`showCloseIcon: false`) since the header already renders one,
+avoiding a redundant second "X".
 
-1. Material Design Icons
-2. Font Awesome Brands
-3. Font Awesome Solid
-4. Font Awesome Regular
-5. Solar Outline
-6. Solar Bold
-7. Solar Broken
-8. Solar Linear
+## Value Type — Stable `String?` `'mdi-...'` Name
 
-**Note**: While the rest of the layrz_ui design system renders icons from `flutter_material_design_icons` (as `MdiIcons.*`), `LayrzIconInput` is intentionally built to browse and select from the `layrz_icons` Solar set. This is a deliberate design choice; the widget's purpose is to provide access to the full Solar icon catalogue for advanced use cases requiring broader icon variety.
+`value` and `onChanged` are `String?` — the icon's stable `'mdi-...'` name
+(e.g. `'mdi-account'`), **not** an `MdiRemapIcon` and **not** a raw
+`IconData`. This mirrors [LayrzEmojiInput](LayrzEmojiInput)'s own "store
+what a caller actually persists" contract, but resolves the opposite way for
+the opposite reason:
 
-### Composition
+- An emoji's `String` character **is** the stable, portable value on its
+  own.
+- An MDI icon's renderable `IconData` carries a codepoint that is **not**
+  stable across `flutter_material_design_icons` package versions — only
+  `MdiRemapIcon.name` is guaranteed stable, since it is the registry's own
+  lookup key (`findMdiRemapIconByName`).
 
-`LayrzIconInput` is a thin wrapper over `LayrzTextInput` configured as read-only. It follows the input family pattern (see [`Input Contract`](Input-Contract)).
+Storing the name string (rather than the `MdiRemapIcon` value type) keeps
+this widget's public contract a plain, directly-serializable `String` —
+exactly what a caller round-trips through a form model, a GraphQL mutation,
+or local storage — while `findMdiRemapIconByName` resolves it back to a
+renderable icon whenever this widget (or any other caller) needs to display
+it.
+
+**Round-trip contract:** a name a caller feeds back in from persisted
+storage (that this widget never itself produced) resolves correctly as long
+as it is a valid `flutter_mdi_remap` name recognized by
+`findMdiRemapIconByName`. If `findMdiRemapIconByName` cannot resolve the
+name, the field falls back to its empty/hint display rather than crashing.
+
+## Commit-on-Tap — No Save Row
+
+**Unlike every other Save-gated picker in this module** (date/time/month/
+color/multi-select are all staged-with-Save), tapping an icon in the surface
+both fires `onChanged` **and** closes the hosting surface immediately (via
+`LayrzModalRoute.popIfCurrent`). There is no in-progress draft, no
+Cancel/Save actions row at all — the opened dialog/sheet is passed no
+`actions`, so Escape, a barrier tap, and the back gesture all simply close
+the surface with no value picked, exactly like backing out without
+choosing. Picking IS the decision for a single icon, mirroring
+[LayrzEmojiInput](LayrzEmojiInput)'s identical commit-on-tap contract.
+
+There is no Clear affordance — the only content-changing gesture is picking,
+and backing out via Escape/barrier tap already covers "change nothing."
+
+## Selection Surface
+
+The surface (`LayrzIconSurface`) renders, top to bottom:
+
+1. The `LayrzPickerDialogHeader` (title + close "X") described above.
+2. A **search field**, matched case-insensitively against both
+   `MdiRemapIcon.name` and `MdiRemapIcon.tags` via `searchMdiRemapIcons`. An
+   empty query resolves to the full `allMdiRemapIcons()` registry
+   (~7,447 entries).
+3. A **virtualized grid** of icon glyphs, 8 columns wide, 44×44 logical
+   pixel cells, keyboard-navigable (arrow keys, Enter/Space to select).
+
+**Virtualization is required at this item count.** The grid is hosted with
+`shrinkWrap: false` inside an `Expanded` section of the surface's own
+bounded `Column`, so only the cells within (and slightly beyond) the visible
+viewport are ever built — an eager/shrink-wrapped layout pass would need to
+lay out all ~7,447 cells up front. The filtered icon list is memoized and
+only recomputed when the search text actually changes, since re-running
+`searchMdiRemapIcons` against ~7,447 entries on every unrelated rebuild
+(e.g. the search field's own focus-state change) would be needlessly
+expensive.
+
+Each grid cell renders only the icon glyph, centered, at 24 logical pixels,
+in `tokens.colors.fg1`; the icon's name is exposed as the cell's semantic
+label rather than printed on-screen.
+
+## Self-Display
+
+The closed field resolves its displayed name via `findMdiRemapIconByName`
+from the anchor's own `_controller.text` on every build — kept synchronized
+with `value` via `initState`/`didUpdateWidget`, and updated immediately via
+`setState` on a fresh pick — so the closed field reflects a freshly
+committed pick immediately even when the caller does not immediately feed an
+updated `value` back in. When a name is set and resolves, the field shows
+the icon glyph (`tokens.typography.body.fontSize`, `tokens.colors.fg1`)
+followed by the icon's name, ellipsized on overflow. When nothing is
+selected, the field shows `hintText`.
+
+## Icon Affordance
+
+The field's picker affordance icon (rendered via `buildPickerAffordanceIcon`,
+alongside the standard help/error iconography every picker in this module
+shares) is `MdiIcons.shapeOutline`.
+
+## Parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `value` | `String?` | `null` | The currently selected icon's stable `'mdi-...'` name, or `null` when nothing has been picked yet. Round-trips through `findMdiRemapIconByName` to resolve back to a renderable `MdiRemapIcon`. |
+| `onChanged` | `ValueChanged<String>?` | `null` | Called with the newly picked icon's stable `'mdi-...'` name on commit (a tap in the surface). Never called with `null` — there is no Clear affordance. |
+| `labelText` | `String?` | `null` | The label text displayed above the input field. |
+| `hintText` | `String?` | `null` | Hint text displayed as placeholder when the field is empty and no `labelText` describes it. |
+| `isRequired` | `bool` | `false` | Whether the field is marked as required. |
+| `errors` | `List<String>` | `[]` | The list of error messages to display below the field. |
+| `hideDetails` | `bool` | `false` | Whether to hide the error message block and other detail text. |
+| `disabled` | `bool` | `false` | Whether the field is disabled (not interactive). Tapping the field while disabled does nothing. |
+| `controller` | `TextEditingController?` | `null` | The text editing controller for the anchor field. If `null`, one is created and disposed by the widget. |
+| `focusNode` | `FocusNode?` | `null` | The focus node for the anchor field. If `null`, one is created and disposed by the widget. |
+| `dense` | `bool` | `false` | Whether the field uses the dense density variant. |
+| `helpTitleText` | `String?` | `null` | The title text for the help affordance tooltip. |
+| `helpContentText` | `String?` | `null` | The content text for the help affordance tooltip. |
+
+At least one of `labelText`/`hintText` must be non-null — an assertion
+enforces this at construction.
+
+There is no `allowedIcons`, `translations`, or `overridesLayrzTranslations`
+parameter on the shipped widget — localization goes through `LayrzUiL10n`
+(`iconPickerSearch`, `iconPickerEmpty`), and there is no way to restrict the
+picker to a subset of the registry.
 
 ---
 
-## Conformance
-
-`LayrzIconInput` conforms to the `Layrz*Input` family contract defined in [`Input Contract`](Input-Contract). Inherited parameters:
-
-- **labelText** (String) — the only label representation.
-- **placeholder** — shown inside the field when no icon is selected.
-- **prefixIcon** / **prefixWidget** / **onPrefixTap** — mutually exclusive icon or widget in the leading slot.
-- **suffixIcon** / **suffixWidget** / **onSuffixTap** — mutually exclusive icon or widget in the trailing slot.
-- **helpTitleText** / **helpContentText** — help affordance (tooltip).
-- **onTap** — callback when the field is tapped (opens the icon picker).
-- **readOnly** — always true for `LayrzIconInput`.
-- **focusNode** / **controller** — standard lifecycle management.
-- **padding** — customizable per-field; defaults to M1 spacing tokens.
-
-See the input contract for the complete shared API and disposal guarantees.
-
----
-
-## Value Type and Selection Surface
-
-### Value Type
+## Example
 
 ```dart
-// Design sketch — illustrative only
-class LayrzIconInput extends LayrzTextInput {
-  /// The currently selected icon.
-  ///
-  /// Null if no icon is selected.
-  /// Type: LayrzIcon (from layrz_icons package).
-  final LayrzIcon? value;
+import 'package:layrz_ui/layrz_ui.dart';
 
-  // ...
+class ExampleForm extends StatefulWidget {
+  const ExampleForm({super.key});
+
+  @override
+  State<ExampleForm> createState() => _ExampleFormState();
+}
+
+class _ExampleFormState extends State<ExampleForm> {
+  String? _iconName;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayrzIconInput(
+      labelText: 'Icon',
+      hintText: 'Pick an icon',
+      value: _iconName,
+      onChanged: (value) => setState(() => _iconName = value),
+    );
+  }
 }
 ```
 
-Stores a single `LayrzIcon` value, which encapsulates both the icon data and metadata (family, name).
-
-### Selection Surface
-
-**Type**: Modal dialog  
-**Layout**: Grid of icon previews, organized by family with a search field  
-**Interaction**: Tap an icon to select; click Cancel to discard  
-
-When the user taps the field:
-1. A dialog opens with icons organized by family (tabs or a scrollable list).
-2. A search field allows filtering icons by name.
-3. The user either browses by family or searches.
-4. Tapping an icon previews it and selects it.
-5. Cancel closes the dialog without changing the selection; OK confirms.
-6. `onChanged` is invoked with the selected `LayrzIcon`.
-
----
-
-## Deltas from Base Contract
-
-`LayrzIconInput` adds the following to the base `LayrzTextInput` contract:
+To render a previously-persisted name elsewhere in the UI (e.g. a summary
+card), resolve it back to a renderable icon with `findMdiRemapIconByName`:
 
 ```dart
-// Design sketch — illustrative only
-class LayrzIconInput extends LayrzTextInput {
-  /// The currently selected icon.
-  /// Null if no icon is selected.
-  final LayrzIcon? value;
-
-  /// Callback invoked when the user selects an icon.
-  final ValueChanged<LayrzIcon>? onChanged;
-
-  /// Allowed icons to display in the picker.
-  ///
-  /// If empty (default), all 14,572 icons are shown.
-  /// Supply a filtered list to constrain the picker to a subset
-  /// (e.g., only Solar icons, or only solid icons).
-  final List<LayrzIcon> allowedIcons;
-
-  /// Translations for picker UI strings.
-  ///
-  /// Required keys:
-  /// - 'actions.cancel': Cancel button
-  /// - 'actions.save': Save/OK button
-  /// - 'helpers.search': Search field placeholder
-  /// 
-  /// If not supplied, default English strings are used.
-  /// If [LayrzAppLocalizations] is in the widget tree,
-  /// translations are sourced from there automatically.
-  final Map<String, String> translations;
-
-  /// Whether to override layrz_theme's default translations.
-  ///
-  /// Useful if caller-supplied [translations] should take precedence.
-  final bool overridesLayrzTranslations;
-
-  // ...
-}
+final icon = _iconName == null ? null : findMdiRemapIconByName(_iconName!);
+if (icon != null) Icon(icon.data, size: 24);
 ```
 
 ---
 
-## Reference: layrz_theme API
+## Migration from layrz_theme
 
-`ThemedIconPicker` exposes these parameters (simplified):
+- `ThemedIconPicker` → `LayrzIconInput`; the `*Picker` suffix is retired.
+- **Icon source changed entirely.** `ThemedIconPicker` sourced icons from
+  `layrz_icons` (`LayrzIcon` value type, 14,572 icons across 8 families:
+  Material Design Icons, Font Awesome Brands/Solid/Regular, Solar
+  Outline/Bold/Broken/Linear). `LayrzIconInput` sources exclusively from
+  `flutter_mdi_remap`'s ~7,447-entry Material Design Icons registry. There is
+  no family/tab selector — the picker is a single searchable grid.
+- **Value type changed.** `ThemedIconPicker.value` was a `LayrzIcon`.
+  `LayrzIconInput.value` is a plain `String?` stable name — see the Value
+  Type section above for why.
+- `allowedIcons` (a caller-filtered subset of icons) is **removed** — the
+  full registry is always searchable; there is no way to restrict the picker
+  to a subset.
+- `translations`/`overridesLayrzTranslations`/`customChild`/Material-specific
+  color/focus/splash parameters are all removed — localization goes through
+  `LayrzUiL10n`, and there is no arbitrary custom-child escape hatch.
+- Composition changed from a Material-based field to `LayrzInputChrome`
+  directly.
+- Commit-on-tap is a behavior change: `ThemedIconPicker` used a Cancel/OK
+  dialog; `LayrzIconInput` commits immediately on tap, with no confirmation
+  step, mirroring [LayrzEmojiInput](LayrzEmojiInput)'s identical contract.
 
-```dart
-class ThemedIconPicker extends StatefulWidget {
-  final String? labelText;
-  final Widget? label;
-  final void Function(LayrzIcon)? onChanged;
-  final LayrzIcon? value;
-  final bool disabled;
-  final List<String> errors;
-  final bool hideDetails;
-  final EdgeInsets? padding;
-  final bool isRequired;
-  final FocusNode? focusNode;
-  final Map<String, String> translations;
-  final bool overridesLayrzTranslations;
-  final List<LayrzIcon> allowedIcons;
-  final Widget? customChild;
-  // ... Material-specific color/focus/splash parameters
-}
-```
+## Related Documents
 
-Differences for layrz_ui:
-- Remove all Material-specific color/focus/splash parameters.
-- Inherit from base `LayrzTextInput` contract rather than re-declare shared parameters.
-- `dense` is not supported (removed from the entire input family; see decision D47); drop `isRequired` parameter.
-- Remove `customChild` (M1 foundation does not support arbitrary wrapping).
-
----
-
-## Grid Virtualization Consideration
-
-**Performance concern**: layrz_icons exposes 14,572 icon getters. Rendering all of them in a grid simultaneously would be prohibitively slow on mobile and low-end devices.
-
-Recommendation:
-- **Virtualize the grid** using a `ListView.builder` or `GridView.builder` so only visible icons are rendered.
-- **Lazy-load icon data** from layrz_icons on-demand (avoid loading the entire 14,572-icon set into memory at once).
-- **Search optimization**: When the user types a search query, filter the icon set before rendering.
-
-This is a critical implementation detail; verify it is addressed during M4 planning.
+- [Input Contract](Input-Contract) — the shared contract every `Layrz*Input` conforms to
+- [LayrzEmojiInput](LayrzEmojiInput) — shares this widget's commit-on-tap contract, virtualized-grid surface shape, and "store a stable string, not the raw value type" reasoning
+- [LayrzResponsiveModal](LayrzResponsiveModal) — the dialog/bottom-sheet container this widget opens
+- [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63
 
 ---
 
-## Icon Display and Naming
-
-### Icon Preview in Prefix Slot
-
-The selected icon is displayed in the prefix slot as a visual thumbnail. layrz_theme shows the icon in a `ThemedAvatar` component.
-
-### Icon Name Display
-
-The text field displays the icon's name (e.g., "solarOutlinePalette" or a human-readable equivalent). The exact naming scheme depends on how layrz_icons exposes icon metadata.
-
-**Open question**: How is the icon name retrieved from a `LayrzIcon` instance? Is there a `.name` property, or must it be serialized/deserialized via converters?
-
----
-
-## Dependencies
-
-- **M1 Theme System** (`LayrzTheme`, `LayrzThemeData`) — colors and text styling.
-- **M2 Tooltip Component** (`LayrzTooltip`) — for help affordance.
-- **M3 LayrzTextInput** — base field chrome and behavior.
-- **layrz_icons** 1.1.0 (verified clean) — the icon source; provides 14,572 icons across 8 families.
-
----
-
-## Implementation Notes
-
-### Icon Families and Organization
-
-layrz_icons groups icons into 8 families. The picker should organize the grid by family, allowing users to browse by category (e.g., "All Solar Icons", "Font Awesome Solid", etc.). Verify the exact family names and organization in the layrz_icons source.
-
-### Search Implementation
-
-The search field should:
-- Filter icons by name (case-insensitive substring match).
-- Update the grid in real-time as the user types.
-- Support clearing the search to show all icons again.
-
-### Icon Size in Grid
-
-What should icons be rendered at in the grid? Recommend: 32×32 or 48×48 logical pixels, with padding around each icon for touch target sizing.
-
----
-
-## Open Questions
-
-- **Icon accessor form**: How are icons accessed from layrz_icons? Is it `LayrzIcon.solarOutlineAlbum` (static getter), or `LayrzIcons.solarOutlineAlbum`? Confirm the exact form.
-
-- **Icon metadata**: Does `LayrzIcon` expose name, family, or other metadata? Or must the icon be serialized/matched against the full 14,572-entry mapping to retrieve metadata?
-
-- **Search scope**: When filtering by `allowedIcons`, should search only look within the subset, or across all 14,572 with visual indication that results are filtered?
-
-- **Default selection**: If `value` is null, should the picker open to a specific family (e.g., "Solar Outline"), or show a generic "No selection" state?
-
-- **Grid layout on mobile**: On narrow screens (phones), should the icon grid be a single column, or 2-3 columns? Recommend responsive layout tied to screen width.
-
-- **Icon previews during selection**: Should hovering/tapping an icon in the grid show a preview in a larger size before confirming the selection?
-
----
-
-## Design Reference Gap
-
-**Critical path item**: A design reference (Figma, spec, or annotated screenshot) must be provided before M4 implementation begins, specifying:
-
-- Icon grid layout (columns, row height, icon size, spacing).
-- Family tabs or selector (how to switch between icon sets).
-- Search field placement and styling.
-- Icon preview size and placement (when selected or hovered).
-- Dialog chrome (padding, buttons, title).
-- Keyboard navigation (Tab to grid, arrow keys to navigate, Enter to select).
-- Screen reader labels for icon grid items.
-- Responsive behavior on phone, tablet, and desktop.
-- Light and dark theme variants.
-
----
-
-**Last updated**: 2026-08-13  
-**Related documents**: [`Input Contract`](Input-Contract), [`Dependencies`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/dependencies.md), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/roadmap.md)
+**Last updated**: 2026-09-08 — rewritten to describe the shipped
+implementation. The previous version of this page was a pre-implementation
+planning sketch built from `ThemedIconPicker` analysis (`layrz_icons`
+source, `LayrzIcon` value type, family tabs, Cancel/OK dialog); none of that
+matches the shipped widget, which sources from `flutter_mdi_remap`, stores a
+plain `String` stable name, and commits on tap with no confirmation step.
