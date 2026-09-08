@@ -1,8 +1,9 @@
 # LayrzDynamicAvatarInput
 
-A Material-free, composed avatar picker field. Anchors a read-only field previewing the current
-selection via `LayrzAvatar`, and opens a single tabbed dialog on tap offering four fixed avatar
-types — URL, Upload, Icon, and Emoji — in one surface.
+A Material-free, composed avatar picker field. Presents as a 100px tappable avatar tile — mirroring
+[LayrzImageInput](LayrzImageInput)'s tile ergonomics — previewing the current selection via
+`LayrzAvatar`, and opens a single tabbed dialog on tap offering four fixed avatar types — URL,
+Upload, Icon, and Emoji — in one surface.
 
 ## Metadata
 
@@ -104,9 +105,23 @@ defaults: only **`.gif`, `.png`, `.jpg`** extensions are accepted, and the file 
 `initState`/`didUpdateWidget`, and via `setState` immediately on a fresh commit or clear), so the
 closed field reflects a freshly committed pick immediately even when the caller does not
 immediately feed an updated `value` back in — the same self-display convention every other picker
-in this module follows. The closed field renders a `LayrzAvatar` preview (sized to
-`tokens.typography.body.fontSize! * 1.8`) beside the field's `hintText` when a value is selected,
-or just `hintText` when `value` is `null`.
+in this module follows.
+
+## Closed Field / Trigger
+
+The closed field is a 100px square tappable avatar tile, matching
+[LayrzImageInput](LayrzImageInput)'s avatar-style tile presentation rather than a compact
+field-row anchor:
+
+- **Populated state**: the tile renders the current selection via `LayrzAvatar`, filling the tile.
+  An independently tappable, focusable circular clear ("X") badge sits top-right — a second, separate
+  tap target from the tile's own "open dialog" tap — and calls `onChanged(null)` when pressed.
+- **Empty state** (`value` is `null`): the tile shows an "add avatar" affordance icon
+  (`accountPlusOutline`) in place of a preview. No clear badge is shown, since there is nothing to
+  clear.
+- **Tapping the tile** anywhere outside the clear badge — in either state — opens the same four-tab
+  (URL / Base64 / Icon / Emoji) dialog described above; the dialog itself is unchanged by the tile
+  presentation.
 
 ## Parameters
 
