@@ -93,7 +93,6 @@
 - [LayrzMonthRangeInput](LayrzMonthRangeInput)
 - [LayrzColorInput](LayrzColorInput)
 - [LayrzFileInput](LayrzFileInput)
-- [LayrzImageInput](LayrzImageInput)
 - [LayrzIconInput](LayrzIconInput)
 - [LayrzEmojiInput](LayrzEmojiInput)
 - [LayrzAvatarInput](LayrzAvatarInput)

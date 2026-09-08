@@ -1,9 +1,8 @@
 # LayrzDynamicAvatarInput
 
-A Material-free, composed avatar picker field. Presents as a 100px tappable avatar tile — mirroring
-[LayrzImageInput](LayrzImageInput)'s tile ergonomics — previewing the current selection via
-`LayrzAvatar`, and opens a single tabbed dialog on tap offering four fixed avatar types — URL,
-Upload, Icon, and Emoji — in one surface.
+A Material-free, composed avatar picker field. Presents as a 100px tappable avatar tile —
+previewing the current selection via `LayrzAvatar`, and opens a single tabbed dialog on tap
+offering four fixed avatar types — URL, Upload, Icon, and Emoji — in one surface.
 
 ## Metadata
 
@@ -11,7 +10,7 @@ Upload, Icon, and Emoji — in one surface.
 - **Milestone**: M4 (Pickers)
 - **Module**: `lib/src/pickers/src/dynamic_avatar/`
 - **Composition**: `LayrzInputChrome` directly (see [D63](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d63-no-input-wraps-another-input--every-field-composes-layrzinputchrome-directly)), through the `pickers/shared/picker_anchor.dart` helpers — **not** `LayrzTextInput`
-- **Composed of**: [LayrzIconInput](LayrzIconInput)'s icon registry (`flutter_mdi_remap`), [LayrzEmojiInput](LayrzEmojiInput)'s emoji source (`package:emojis`), and [LayrzImageInput](LayrzImageInput) hosted inline for the Upload tab — see [Composition and Container](#composition-and-container) for why these are re-implemented as tabs rather than the standalone input widgets embedded wholesale
+- **Composed of**: [LayrzIconInput](LayrzIconInput)'s icon registry (`flutter_mdi_remap`), [LayrzEmojiInput](LayrzEmojiInput)'s emoji source (`package:emojis`), and [LayrzFileInput](LayrzFileInput) hosted inline for the Upload tab — see [Composition and Container](#composition-and-container) for why these are re-implemented as tabs rather than the standalone input widgets embedded wholesale
 
 ---
 
@@ -27,7 +26,7 @@ module. The selection surface (`LayrzDynamicAvatarSurface`) opens through
   0.95])`
 
 **One dialog, one header — not four nested pickers.** The surface does not embed the standalone
-`LayrzIconInput`/`LayrzEmojiInput`/`LayrzImageInput` *input* widgets (each of which would open its
+`LayrzIconInput`/`LayrzEmojiInput`/`LayrzFileInput` *input* widgets (each of which would open its
 own nested dialog on tap), and it does not reuse `LayrzIconSurface`/`LayrzEmojiSurface` wholesale
 (both carry their own header and close ("X"), which would double up with this surface's single
 header). Instead:
@@ -35,7 +34,7 @@ header). Instead:
 - The **Icon** and **Emoji** tabs render their grids **inline**, via the same shared
   `LayrzGlyphGrid` primitive `LayrzIconInput`/`LayrzEmojiInput` use internally, each with its own
   search field (and, for Emoji, a group-filter chip row) reimplemented locally for this surface.
-- The **Upload** tab hosts `LayrzImageInput` directly — it already renders its own drop/tap tile
+- The **Upload** tab hosts `LayrzFileInput` directly — it already renders its own drop/tap tile
   inline without opening a modal of its own, so nesting it here is safe.
 
 A single `LayrzPickerDialogHeader` (the field's `labelText` as the title, plus one close ("X")
@@ -79,9 +78,9 @@ Each tab commits differently, and every commit path closes the hosting surface i
   intermediate staged state.
 - **URL commits on submit.** The inline `LayrzTextInput` on the URL tab commits when the user
   presses Enter/Done (or the field's own submit action), not on every keystroke.
-- **Upload commits on emit.** `LayrzImageInput` on the Upload tab commits the moment it emits a
-  non-null base64 string — a clear (`null`) emission from the tile's own clear badge only resets
-  that tile's local preview and is **not** forwarded as a commit to this field.
+- **Upload commits on emit.** `LayrzFileInput` on the Upload tab commits the moment it emits a
+  non-empty file list — an empty emission from the tile's own clear affordance only resets that
+  tile's local preview and is **not** forwarded as a commit to this field.
 
 **Clearing emits `null`.** A None/clear text affordance renders beneath the header on every tab
 (styled in `tokens.colors.danger`); tapping it calls `onChanged(null)` and closes the surface —
@@ -94,10 +93,10 @@ to select instead.
 
 ## Upload Constraint
 
-The Upload tab constrains `LayrzImageInput` more tightly than that widget's own configurable
+The Upload tab constrains `LayrzFileInput` more tightly than that widget's own configurable
 defaults: only **`.gif`, `.png`, `.jpg`** extensions are accepted, and the file must be **at most
-1 MiB** (`1024 * 1024` bytes). This constraint is specific to this surface, not a change to
-`LayrzImageInput` itself.
+1 MiB** (`1024 * 1024` bytes), with `maxFiles: 1`. This constraint is specific to this surface, not
+a change to `LayrzFileInput` itself.
 
 ## Self-Display
 
@@ -109,9 +108,7 @@ in this module follows.
 
 ## Closed Field / Trigger
 
-The closed field is a 100px square tappable avatar tile, matching
-[LayrzImageInput](LayrzImageInput)'s avatar-style tile presentation rather than a compact
-field-row anchor:
+The closed field is a 100px square tappable avatar tile, rather than a compact field-row anchor:
 
 - **Populated state**: the tile renders the current selection via `LayrzAvatar`, filling the tile.
   An independently tappable, focusable circular clear ("X") badge sits top-right — a second, separate
@@ -217,7 +214,7 @@ LayrzAvatar(source: _avatar, size: 40);
 - [LayrzAvatar](LayrzAvatar) — renders `LayrzAvatarSource`; the same value type this field edits
 - [LayrzIconInput](LayrzIconInput) — the standalone icon picker; shares the Icon tab's registry and commit-on-tap contract
 - [LayrzEmojiInput](LayrzEmojiInput) — the standalone emoji picker; shares the Emoji tab's source and commit-on-tap contract
-- [LayrzImageInput](LayrzImageInput) — hosted inline for the Upload tab, constrained to `.gif`/`.png`/`.jpg` and 1 MiB for this surface specifically
+- [LayrzFileInput](LayrzFileInput) — hosted inline for the Upload tab, constrained to `.gif`/`.png`/`.jpg`, 1 MiB, and a single file for this surface specifically
 - [LayrzResponsiveModal](LayrzResponsiveModal) — the dialog/bottom-sheet container this widget opens
 - [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63
 
