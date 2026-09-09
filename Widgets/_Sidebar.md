@@ -23,6 +23,7 @@
 - [LayrzTable](LayrzTable)
 - [LayrzCalendar](LayrzCalendar)
 - [LayrzTreeView](LayrzTreeView)
+- [LayrzCodeSnippet](LayrzCodeSnippet)
 
 ### Layout
 - [Grid](Grid)
@@ -79,6 +80,7 @@
 - [LayrzSearchInput](LayrzSearchInput)
 - [LayrzDualListInput](LayrzDualListInput)
 - [LayrzDurationInput](LayrzDurationInput)
+- [LayrzCodeEditor](LayrzCodeEditor)
 - [LayrzSlider](LayrzSlider)
 - [LayrzStepper](LayrzStepper)
 - [LayrzForm](LayrzForm)
