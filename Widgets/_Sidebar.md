@@ -35,6 +35,7 @@
 ### Navigation
 - [LayrzTabView](LayrzTabView)
 - [LayrzTab](LayrzTab)
+- [LayrzWorkspaceTabs](LayrzWorkspaceTabs)
 - [LayrzAnchoredPanel](LayrzAnchoredPanel)
 - [LayrzBottomSheet](LayrzBottomSheet)
 - [LayrzContextMenu](LayrzContextMenu)
@@ -57,6 +58,7 @@
 - [LayrzRefreshIndicator](LayrzRefreshIndicator)
 - [LayrzAiMarker](LayrzAiMarker)
 - [LayrzSkeleton](LayrzSkeleton)
+- [LayrzConnectionIndicator](LayrzConnectionIndicator)
 
 ### Inputs
 - [LayrzTextInput](LayrzTextInput)

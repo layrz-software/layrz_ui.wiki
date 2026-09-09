@@ -4,6 +4,28 @@ Two-panel list selection field for moving items between available and selected s
 
 > **Specification Status**: Derived from `layrz_theme.ThemedDualListInput`. This documentation reflects the current layrz_theme API and is **NOT YET CONFIRMED** as the design for layrz_ui. Team review and design sign-off are required before implementation.
 
+## Implementation Notes (DESIGN-43, current `layrz_ui` build)
+
+The sections below this point are the original pre-implementation design sketch and do not
+reflect the shipped `LayrzDualListInput<T>` API one-to-one (see the class doc in
+`lib/src/pickers/src/dual_list/dual_list_input.dart` for the authoritative contract). Three
+review-driven changes landed after the initial merge and are called out here specifically:
+
+- **Panels now read as input surfaces.** Each "Available"/"Selected" panel previously had only a
+  divider-colored border with no fill. It now paints `tokens.colors.sf2` as its background —
+  mirroring the same enabled-state resolution every other layrz_ui input uses — so the two lists
+  visually match the rest of a form's fields instead of looking like bare bordered boxes.
+- **Move-all buttons switch style with content.** The two chevron transfer buttons
+  ("Toggle all to selected" / "Toggle all to available") now render as `LayrzButtonStyle.filledFab`
+  whenever there is something on their side to move, and drop to `LayrzButtonStyle.textFab` when
+  their side is empty (or the whole field is disabled) — instead of always being
+  `outlinedFab` regardless of state.
+- **`availableListName` and `selectedListName` are now REQUIRED (BREAKING).** Both panel labels
+  used to be optional, falling back to a localized "Available"/"Selected" string. They are now
+  non-nullable `required String` constructor parameters with no fallback — every caller must name
+  both panels explicitly. If your code did not already pass these two parameters, it will fail to
+  compile until you add them.
+
 ## Metadata
 
 | Property | Value |

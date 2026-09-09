@@ -60,6 +60,26 @@ uncontroversial there because there is nothing left to also decide afterward.
 **A caller migrating from `ThemedMultiSelectInput`'s default tap-commit behavior should expect
 `onChanged` to fire once, on Save, with the full drafted list — not once per tap.**
 
+## "All (count)" / "Selected (count)" Tabs (DESIGN-43)
+
+The opened surface renders a light tab strip between the header divider and the scrolling list,
+switching which partition of the (search-filtered) items the one `ListView` shows:
+
+- **"All (count)"** — every item, or every item matching the current search query. This is the
+  default tab.
+- **"Selected (count)"** — only the items currently in the draft (see Commit Model above). Search
+  still narrows this partition the same way it narrows "All".
+
+Both counts are live and update immediately as the user toggles rows, searches, or uses Select
+All/Unselect All. This was added specifically to support [LayrzDualListInput](LayrzDualListInput)'s
+compact-viewport delegation: on a narrow screen, a `LayrzDualListInput` renders `LayrzMultiSelectInput`
+instead of its own two-panel surface, and these tabs are what let a mobile user still see what
+they've already selected without a side-by-side layout.
+
+The strip is a light re-filter of the existing list, not a second content tree — `LayrzTabView` is
+deliberately not used here, since it owns and swaps its own content `Column`, which would fight the
+surface's pinned-header + single-`Expanded`-list layout.
+
 ## Self-Display
 
 The field renders from its own internal displayed-values state, updated immediately when Save
@@ -147,4 +167,6 @@ class _ExampleFormState extends State<ExampleForm> {
 - [LayrzSelectInput](LayrzSelectInput) — the single-value counterpart this widget mirrors for its
   adaptive surface and `LayrzSelectItem` type, but diverges from on commit timing
 - [LayrzResponsiveModal](LayrzResponsiveModal) — the dialog/bottom-sheet container this widget opens
+- [LayrzDualListInput](LayrzDualListInput) — delegates to this widget on compact viewports, which is
+  why the All/Selected tabs exist
 - [Decisions](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) — D63
