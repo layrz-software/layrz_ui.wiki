@@ -1,457 +1,415 @@
 # LayrzTable
 
-A data table component with dynamic columns, sorting, search, multiselect, and row actions. Supports custom cell rendering and programmatic control via a controller.
+A generic, virtualized, Material-free data table with column-menu-driven visibility/reorder, controller-backed sort/search/selection, and optional row actions and multiselect.
 
-**Metadata**  
-Mirrors: `ThemedTable2<T>` (layrz_theme)  
-Phase: M6 (Data display)  
-Domain: Data  
-Primitive: Depends on architecture decision (see below)  
-**Status: Specification status DERIVED from layrz_theme, not yet confirmed by the team.**
+**Metadata**
+Mirrors: `ThemedTable2<T>` (layrz_theme)
+Phase: M6 (Data display)
+Domain: Data
+Primitive: Hand-rolled (`LayoutBuilder` + `ListView.builder` + `LayrzTableController` `ChangeNotifier`)
+**Status: Implemented.**
 
 ---
 
 ## Overview
 
-`LayrzTable<T>` is a generic data table widget for displaying and interacting with collections of domain objects. It supports:
+`LayrzTable<T>` renders a list of domain objects across `LayrzColumn<T>` definitions, with sorting, search, optional multiselect, and optional per-row actions. It has **no paginator** — the whole filtered/sorted dataset renders through a single virtualized vertical `ListView.builder`, below a frozen header.
 
-- **Dynamic column definitions** with custom rendering, sorting, and alignment.
-- **Full-text search** across all columns with debounced filtering.
-- **Multi-select** mode with checkboxes and batch actions.
-- **Row actions** — custom buttons per row for drill-down, edit, or delete workflows.
-- **Sorting** — click column headers to sort ascending/descending; custom sort comparators per column.
-- **Responsive layout** — horizontal scroll on narrow viewports, actions drawer on mobile.
-- **Programmatic control** — `LayrzTableController<T>` for external sorting, searching, and refresh.
-
-### Design Principles
-
-- **Generic over domain type** — `LayrzTable<T>` where `T` is your domain object (User, Device, Order, etc.).
-- **Column-centric definition** — Columns are declared once; rendering, sorting, and tap behavior flow from column metadata.
-- **Search-as-you-type** — Debounced full-text search across all cell values; no explicit "go" button.
-- **Multiselect as opt-in** — Enable or disable via constructor parameter; state lives in a `ValueNotifier`.
-- **Controller-driven events** — Programmatic sorting, searching, and refresh via discrete event types.
-- **Responsive surface** — Rows built on `LayrzCard` (link: [LayrzCard](LayrzCard)) for consistent elevation and hover treatment.
+- **Generic over row type** — `LayrzTable<T>` where `T` is your domain object.
+- **Controller-driven state** — sort column/direction, search text, column order/visibility, and multi-selection all live on a `LayrzTableController<T>`. Every mutation is reported both as a `ChangeNotifier` rebuild and as a typed event on a broadcast `Stream<LayrzTableEvent<T>>`.
+- **Required column `Key`s** — every `LayrzColumn` carries a caller-unique `Key`, used by the controller to key order, visibility, and sort state.
+- **Precomputed search cache** — a lowercased display-string cache is built once per `items`/`columns` identity change, not on every keystroke; search filters against the cache off the hot path.
+- **Off-thread sort** — sorting runs via `compute`, sending only precomputed sort keys (default comparator) or the filtered item list (when a column supplies `customSort`) across the isolate boundary.
+- **Opt-in multiselect** — pinned-left checkbox column, off by default, with a header select-all checkbox computed against the full dataset (not just the search-filtered rows).
+- **Opt-in row actions** — a pinned-right actions column whose presence and width are driven solely by `actionsCount`, not by whether `actionsBuilder` is supplied.
+- **Reserved 2px loading strip** — a fixed-height progress bar pinned above the header, always present, animating whenever `isLoading` is `true` or the table is doing its own off-thread sort/filter recompute.
+- **Localized via `LayrzUiL10n`** — empty states and the column-menu trigger's default label come from `context.l10n`.
 
 ---
 
 ## API Structure
 
-### Core Widget
+### Core Constructor
 
 ```dart
-// Design sketch — illustrative only
 class LayrzTable<T> extends StatefulWidget {
-  /// List of domain objects to display.
+  /// The rows to render, before filtering and sorting.
   final List<T> items;
 
-  /// Column definitions (headers, rendering, sorting, alignment).
+  /// The full set of columns this table can render. Every LayrzColumn.key
+  /// must be unique. Actual order/visibility is driven by [controller].
   final List<LayrzColumn<T>> columns;
 
-  /// Optional builder for action buttons per row.
-  /// If provided, [actionsCount] must be > 0.
-  final List<LayrzActionButton> Function(T item)? actionsBuilder;
-
-  /// Maximum number of actions per row.
-  /// If 0, actions column is omitted.
-  final int actionsCount;
-
-  /// Column label for the actions column.
-  final String actionsLabelText;
-
-  /// Breakpoint (logical pixels) at which actions switch to mobile layout.
-  final double actionsMobileBreakpoint;
-
-  /// Height of the table header row.
-  final double headerHeight;
-
-  /// Enable or disable the multiselect checkbox column.
-  final bool hasMultiselect;
-
-  /// Label text shown while the table is loading or computing.
-  final String loadingLabelText;
-
-  /// Enable or disable the search field above the table.
-  final bool canSearch;
-
-  /// Minimum width for flexible columns.
-  final double minColumnWidth;
-
-  /// Multiselect state notifier (List<T> of selected items).
-  /// Only used if [hasMultiselect] is true.
-  final ValueNotifier<List<T>>? multiselectValue;
-
-  /// Action buttons shown when 1+ items are selected.
-  /// Automatically appended with a "clear selection" button.
-  final List<LayrzActionButton> multiselectActions;
-
-  /// Programmatic control: sorting, searching, refresh.
+  /// Controller holding sort, search, column, and selection state.
+  /// When null, the table creates and owns an internal controller.
   final LayrzTableController<T>? controller;
 
-  /// Callback when filtered row count changes (after search/sort).
-  final void Function(int count)? onFilteredCountChanged;
+  /// Builds the row-level actions for a given item. Only ever called when
+  /// [actionsCount] is greater than 0.
+  final List<LayrzTableAction> Function(T item)? actionsBuilder;
 
-  /// Default behavior when a cell is tapped with no explicit tap handler.
-  /// Enum: none, copyToClipboard.
-  final LayrzTableOnTapBehavior onTapDefaultBehavior;
+  /// The number of row-level actions the table reserves pinned-right column
+  /// space for. Single source of truth for whether an actions column
+  /// exists at all — defaults to 0 (no actions column), even if
+  /// [actionsBuilder] is supplied.
+  final int actionsCount;
 
-  /// Copy-to-clipboard confirmation text.
-  /// Defaults to locale or fallback text.
+  /// Whether rows render a pinned-left multiselect checkbox cell.
+  /// Defaults to false (opt-in).
+  final bool hasMultiselect;
+
+  /// Whether the toolbar row renders a search field. Defaults to true.
+  /// The toolbar's column-menu trigger is always rendered regardless.
+  final bool canSearch;
+
+  /// Minimum width, in logical pixels, of a flex (width: null) column.
+  /// Must be greater than 0. Defaults to 150.
+  final double minColumnWidth;
+
+  /// Fixed height, in logical pixels, of every data row. Defaults to 50.
+  final double height;
+
+  /// Fixed height, in logical pixels, of the frozen header row. Defaults to 40.
+  final double headerHeight;
+
+  /// Message shown when [items] is empty. Localized default when null.
+  final String? emptyText;
+
+  /// Message shown when [items] is non-empty but search matches nothing.
+  /// Localized default when null, distinct from [emptyText].
+  final String? emptySearchText;
+
+  /// Unused — kept only for constructor compatibility. The centered loading
+  /// spinner + label this once fed has been replaced by the top progress strip.
+  final String? loadingLabelText;
+
+  /// Confirmation-toast title for the default copy-to-clipboard tap
+  /// behavior. House default when null.
   final String? copyToClipboardText;
 
-  /// Delay before populating the table with initial data.
-  final Duration populateDelay;
+  /// Called whenever the filtered+sorted row count changes.
+  final void Function(int count)? onFilteredCountChanged;
 
-  // Constructor omitted for brevity
+  /// Whether the table is in a caller-driven loading state. Defaults to
+  /// false. The 2px top progress strip is always reserved; this only
+  /// controls whether it animates (along with the table's own internal
+  /// off-thread sort/filter recompute).
+  final bool isLoading;
+
+  /// [columns] must be non-empty with unique keys. [minColumnWidth] must be
+  /// greater than 0. [actionsCount] must not be negative.
+  LayrzTable({
+    required this.items,
+    required this.columns,
+    this.controller,
+    this.actionsBuilder,
+    this.actionsCount = 0,
+    this.hasMultiselect = false,
+    this.canSearch = true,
+    this.minColumnWidth = 150,
+    this.height = 50,
+    this.headerHeight = 40,
+    this.emptyText,
+    this.emptySearchText,
+    this.loadingLabelText,
+    this.copyToClipboardText,
+    this.onFilteredCountChanged,
+    this.isLoading = false,
+    super.key,
+  });
 }
 ```
 
 ### Column Definition
 
 ```dart
-// Design sketch — illustrative only
 class LayrzColumn<T> {
-  /// Header text displayed in the column header.
+  /// Required, unique across the columns passed to one table. Used as the
+  /// header cell's key and as the controller's order/visibility/sort key.
+  /// Equality and hashCode are based solely on this key.
+  final Key key;
+
+  /// The text shown in this column's header cell.
   final String headerText;
 
-  /// Function to extract a string value from the item for the cell.
-  /// Used for sorting and search.
+  /// Extracts the display/sort/search string for a row. Must be
+  /// isolate-safe — it may run in a background isolate during sorting, so
+  /// it must not capture BuildContext, i18n, or any notifier/state object.
   final String Function(T item) valueBuilder;
 
-  /// Optional rich text builder for cell rendering.
-  /// Returns a list of InlineSpan for styled rendering (e.g., bold, colors, icons).
-  /// If not supplied, [valueBuilder] is rendered as plain text.
+  /// Optionally overrides visual rendering with rich text spans. Search
+  /// and default sort still operate on [valueBuilder]'s string; copy-to-
+  /// clipboard reconstructs plain text from these spans when [onTap] is null.
   final List<InlineSpan> Function(T item)? richTextBuilder;
 
-  /// Cell alignment (left, center, right, etc.).
+  /// Horizontal alignment of this column's cell content.
+  /// Defaults to Alignment.centerLeft.
   final Alignment alignment;
 
-  /// Enable or disable sorting for this column.
+  /// Whether tapping this column's header toggles sorting. Defaults to true.
   final bool isSortable;
 
-  /// Optional fixed width for this column.
-  /// If null, width is calculated flexibly based on available space.
+  /// Fixed width in logical pixels. When null (default), the column is a
+  /// flex column sharing the remaining space, floored at minColumnWidth.
   final double? width;
 
-  /// Callback when this cell is tapped.
-  /// Receives the item and its index.
-  /// If null, the default behavior ([onTapDefaultBehavior]) is applied.
-  final void Function(T item, int index)? onTap;
+  /// Invoked when the cell is tapped. When null (default), tapping copies
+  /// the cell's displayed text to the clipboard and shows a confirmation
+  /// toast instead.
+  final CellTap<T>? onTap;
 
-  /// Custom sort comparator for this column.
-  /// Receives two items and an ascending flag; returns <0, 0, or >0.
-  /// If null, sorting is lexicographic on [valueBuilder] result.
+  /// Overrides the default sort comparator. Receives (a, b, ascending) and
+  /// must already account for [ascending] in its return value. Must be
+  /// isolate-safe, like [valueBuilder]. When null, falls back to the
+  /// default comparator over [valueBuilder]'s string (numeric, then
+  /// H:M:S duration, then DateTime, then case-insensitive string compare).
   final int Function(T a, T b, bool ascending)? customSort;
 
-  // Constructor omitted for brevity
+  const LayrzColumn({
+    required this.key,
+    required this.headerText,
+    required this.valueBuilder,
+    this.richTextBuilder,
+    this.alignment = Alignment.centerLeft,
+    this.isSortable = true,
+    this.width,
+    this.onTap,
+    this.customSort,
+  });
 }
 ```
 
 ### Controller
 
 ```dart
-// Design sketch — illustrative only
-class LayrzTableController<T> {
-  /// Register a listener to receive table events.
-  void addListener(void Function(LayrzTableEvent event) listener);
+class LayrzTableController<T> extends ChangeNotifier {
+  LayrzTableController({
+    List<Key> columnOrder = const [],
+    Set<Key> hiddenColumns = const {},
+    this.minVisibleColumns = 1,
+  });
 
-  /// Remove a registered listener.
-  void removeListener(void Function(LayrzTableEvent event) listener);
+  /// Minimum number of columns that must remain visible at all times.
+  final int minVisibleColumns;
 
-  /// Clear all listeners.
-  void clearListeners();
+  // Getters
+  List<Key> get columnOrder;
+  Set<Key> get hiddenColumns;
+  Set<Key> get visibleColumnKeys;
+  String get searchText;
+  Key? get sortColumnKey;
+  bool get sortAscending;
+  Set<T> get selection;
 
-  /// Programmatically trigger a sort event.
-  /// [columnIndex] is the zero-based position in the columns list.
-  /// [ascending] determines sort order.
-  void sort({int columnIndex = 0, bool ascending = true});
+  /// Broadcast stream of every state change — see "Events" below.
+  Stream<LayrzTableEvent<T>> get events;
 
-  /// Notify the table that external sorting has been applied (e.g., by a backend).
-  void onSort({int columnIndex = 0, bool ascending = true});
+  // Sort / search
+  void sort(Key columnKey, bool ascending);
+  void clearSort();
+  void search(String text);
 
-  /// Programmatically trigger a search.
-  void search(String searchQuery);
+  // Columns
+  void setColumnVisible(Key key, bool visible);
+  void toggleColumn(Key key);
+  void reorderColumn(Key key, int targetVisibleIndex);
+  void syncColumns(List<LayrzColumn<T>> columns);
+  void setColumnOrder(List<Key> order);
+  void setHiddenColumns(Set<Key> hidden);
 
-  /// Notify the table that external search has been applied.
-  void onSearch(String searchQuery);
+  // Selection
+  void selectItem(T item);
+  void deselectItem(T item);
+  void toggleSelection(T item);
+  void selectAll(Iterable<T> items);
+  void clearSelection();
 
-  /// Trigger a refresh (e.g., reload data from an external source).
+  // Misc
   void refresh();
 
-  /// Dispose of the controller (clears all listeners).
+  @override
   void dispose();
 }
 ```
 
+Persistence is **in-memory only**, for the controller's own lifetime — there is no `toJson`/`fromJson`. Disposal is caller-owned: if you supply an external controller, `LayrzTable` never disposes it; if you omit `controller`, the table creates and disposes its own.
+
+**Column reconciliation**: `syncColumns` (called by the table itself whenever `columns` changes shape between rebuilds) and `setColumnOrder`/`setHiddenColumns` (for restoring a persisted layout in one call) all reconcile by pure `Key` membership — never by index — and respect `minVisibleColumns` as a floor rather than letting every column disappear.
+
 ### Events
 
 ```dart
-// Design sketch — illustrative only
-abstract class LayrzTableEvent<T> {}
+sealed class LayrzTableEvent<T> {}
 
-class LayrzTableSortEvent<T> extends LayrzTableEvent<T> {
-  final int columnIndex;
+final class LayrzTableSortEvent<T> extends LayrzTableEvent<T> {
+  final Key? columnKey; // null = sort cleared
   final bool ascending;
-  // Constructor omitted
 }
 
-class LayrzTableOnSortEvent<T> extends LayrzTableEvent<T> {
-  final int columnIndex;
-  final bool ascending;
-  // Constructor omitted
+final class LayrzTableSearchEvent<T> extends LayrzTableEvent<T> {
+  final String searchText;
 }
 
-class LayrzTableSearchEvent<T> extends LayrzTableEvent<T> {
-  final String search;
-  // Constructor omitted
+final class LayrzTableSelectionEvent<T> extends LayrzTableEvent<T> {
+  final Set<T> selection;
 }
 
-class LayrzTableOnSearchEvent<T> extends LayrzTableEvent<T> {
-  final String search;
-  // Constructor omitted
+final class LayrzTableColumnsEvent<T> extends LayrzTableEvent<T> {
+  final List<Key> columnOrder;
+  final Set<Key> hiddenColumns;
 }
 
-class LayrzTableRefreshEvent<T> extends LayrzTableEvent<T> {}
+final class LayrzTableRefreshEvent<T> extends LayrzTableEvent<T> {}
 ```
 
-### OnTapBehavior Enum
+`LayrzTableEvent<T>` is `sealed`, so a `switch` over it is exhaustive with no `default` needed. **`LayrzTableColumnsEvent` carries `hiddenColumns`, not `visibleColumnKeys`** — a key present in `columnOrder` but absent from `hiddenColumns` is visible. This payload shape deliberately mirrors the controller's own constructor, so an event can be fed straight into a new controller or into `setColumnOrder`/`setHiddenColumns` to restore a persisted layout.
+
+### Row Actions and Tap Behavior
 
 ```dart
-// Design sketch — illustrative only
-enum LayrzTableOnTapBehavior {
-  /// No action when a cell is tapped (unless column has explicit [onTap]).
-  none,
+class LayrzTableAction {
+  final IconData icon;
+  final String labelText;
+  final VoidCallback onTap;
+  final LayrzButtonStyle? style; // null = table default
+  final Color? color;            // null = table default
+  final bool disabled;
 
-  /// Copy the cell content to the clipboard.
+  const LayrzTableAction({
+    required this.icon,
+    required this.labelText,
+    required this.onTap,
+    this.style,
+    this.color,
+    this.disabled = false,
+  });
+}
+
+enum LayrzTableOnTapBehavior {
+  none,
   copyToClipboard,
 }
 ```
 
----
-
-## Column Declaration and Rendering
-
-Columns are declared as a static list of `LayrzColumn<T>` objects:
-
-```dart
-final columns = [
-  LayrzColumn<User>(
-    headerText: 'Name',
-    valueBuilder: (user) => user.name,
-    alignment: Alignment.centerLeft,
-    isSortable: true,
-  ),
-  LayrzColumn<User>(
-    headerText: 'Email',
-    valueBuilder: (user) => user.email,
-    richTextBuilder: (user) => [
-      TextSpan(
-        text: user.email,
-        style: TextStyle(color: Colors.blue),
-      ),
-    ],
-    onTap: (user, index) => print('Tapped: ${user.email}'),
-  ),
-  LayrzColumn<User>(
-    headerText: 'Status',
-    valueBuilder: (user) => user.isActive ? 'Active' : 'Inactive',
-    customSort: (a, b, ascending) {
-      // Custom sort: active users first
-      int result = (a.isActive ? 0 : 1).compareTo(b.isActive ? 0 : 1);
-      return ascending ? result : -result;
-    },
-  ),
-];
-```
+`LayrzTableOnTapBehavior` is kept for API-surface parity with `layrz_theme` but does not itself drive dispatch — that decision is made per-column by whether `LayrzColumn.onTap` is set. A column without `onTap` always falls back to the copy-to-clipboard behavior.
 
 ---
 
-## Sorting and Searching
+## Toolbar, Column Menu, and Loading Strip
 
-### Built-in Search
-
-If `canSearch = true`, a search field appears above the table. It triggers `LayrzTableSearchEvent` as the user types (debounced). The table filters all rows by matching the search query against all cell values.
-
-### Programmatic Sort
-
-```dart
-final controller = LayrzTableController<User>();
-
-// Trigger a sort via controller
-controller.sort(columnIndex: 0, ascending: false);
-
-// Listen for sort events
-controller.addListener((event) {
-  if (event is LayrzTableSortEvent) {
-    // Handle: sort by column index [event.columnIndex], order [event.ascending]
-    // Usually: reload data from backend or sort in-memory
-  }
-});
-```
+- **Toolbar row** — above the loading strip and header: a search field (`LayrzSearchInput` in field mode, `canSearch: true`) filling the remaining width, plus an always-visible trailing column-menu trigger. The trigger stays reachable even when `canSearch` is `false`.
+- **Column menu** — a single icon-only button (`viewColumnOutline`) opening a dropdown checklist of every known column. Toggling a row calls `LayrzTableController.toggleColumn`; a toggle that would drop visible columns below `minVisibleColumns` renders disabled. On wide viewports, columns reorder by dragging the header cell directly; on compact viewports (no drag surface), the same menu grows "Move up"/"Move down" entries per visible column, which is also the keyboard-accessible reorder path on every viewport.
+- **Top progress strip** — a 2-logical-pixel `LayrzProgressBar` (linear, indeterminate) pinned above the header. Its height is always reserved, whether or not it is animating, so toggling loading never shifts the header or rows (decision D15). It animates when `isLoading` is `true` **or** the table's own off-thread sort/filter recompute is in flight. There is no separate full-table spinner — header and rows always render.
 
 ---
 
 ## Multiselect and Row Actions
 
-### Multiselect State
+Multiselect is **opt-in** (`hasMultiselect: false` by default), unlike the `layrz_theme` baseline. When enabled, each row gets a pinned-left checkbox toggling `controller.toggleSelection(item)`, and the header gets a select-all checkbox computed against the **full** `items` list — not the search-filtered rows — so selecting all always means all, regardless of what the current search hides.
 
-```dart
-final selectedUsers = ValueNotifier<List<User>>([]);
+Row actions are controlled solely by `actionsCount`, not by whether `actionsBuilder` is non-null:
 
-LayrzTable<User>(
-  items: users,
-  columns: columns,
-  hasMultiselect: true,
-  multiselectValue: selectedUsers,
-  multiselectActions: [
-    LayrzActionButton(labelText: 'Delete', onTap: () { /* ... */ }),
-    LayrzActionButton(labelText: 'Export', onTap: () { /* ... */ }),
-  ],
-)
-
-// Listen for changes
-selectedUsers.addListener(() {
-  print('Selected ${selectedUsers.value.length} users');
-});
-```
-
-When items are selected, a toolbar appears with the supplied `multiselectActions` plus an auto-added "Clear" button.
-
-### Row Actions
-
-```dart
-LayrzTable<User>(
-  items: users,
-  columns: columns,
-  actionsCount: 3,
-  actionsBuilder: (user) => [
-    LayrzActionButton(
-      labelText: 'View',
-      onTap: () => print('View ${user.name}'),
-    ),
-    LayrzActionButton(
-      labelText: 'Edit',
-      onTap: () => print('Edit ${user.name}'),
-    ),
-    LayrzActionButton(
-      labelText: 'Delete',
-      onTap: () => print('Delete ${user.name}'),
-    ),
-  ],
-)
-```
-
-Each row displays up to `actionsCount` action buttons. On mobile (below `actionsMobileBreakpoint`), actions drawer into a menu.
+- `actionsCount == 0` (default) — no actions column at all; `actionsBuilder` is never even called.
+- `actionsCount > 0` on a **wide** viewport — the column fits exactly `actionsCount` icon-only fab buttons side by side.
+- `actionsCount > 0` on a **compact** viewport — actions collapse into a single `⋮` `ButtonGroup` overflow trigger, regardless of `actionsCount`.
 
 ---
 
-## Programmatic Control via Controller
-
-The `LayrzTableController<T>` allows external sorting, searching, and refresh:
+## Usage Example
 
 ```dart
 final controller = LayrzTableController<User>();
+
+final columns = [
+  LayrzColumn<User>(
+    key: const ValueKey('name'),
+    headerText: 'Name',
+    valueBuilder: (user) => user.name,
+  ),
+  LayrzColumn<User>(
+    key: const ValueKey('email'),
+    headerText: 'Email',
+    valueBuilder: (user) => user.email,
+    onTap: (user) => _openProfile(user),
+  ),
+  LayrzColumn<User>(
+    key: const ValueKey('status'),
+    headerText: 'Status',
+    valueBuilder: (user) => user.isActive ? 'Active' : 'Inactive',
+    customSort: (a, b, ascending) {
+      final result = (a.isActive ? 0 : 1).compareTo(b.isActive ? 0 : 1);
+      return ascending ? result : -result;
+    },
+  ),
+];
 
 LayrzTable<User>(
   items: users,
   columns: columns,
   controller: controller,
+  hasMultiselect: true,
+  actionsCount: 2,
+  actionsBuilder: (user) => [
+    LayrzTableAction(
+      icon: MdiIcons.pencilOutline,
+      labelText: 'Edit',
+      onTap: () => _edit(user),
+    ),
+    LayrzTableAction(
+      icon: MdiIcons.trashCanOutline,
+      labelText: 'Delete',
+      onTap: () => _delete(user),
+      style: LayrzButtonStyle.outlined,
+    ),
+  ],
+  onFilteredCountChanged: (count) => print('Now showing $count rows'),
 )
 
-// Externally trigger search (e.g., from a separate search box)
-controller.search('john@example.com');
-
-// Externally trigger sort
-controller.sort(columnIndex: 1, ascending: true);
-
-// Notify the table of a refresh
-controller.refresh();
-
-// Listen for events
-controller.addListener((event) {
-  if (event is LayrzTableSearchEvent) {
-    // Backend search triggered; fetch results
-  } else if (event is LayrzTableSortEvent) {
-    // Backend sort triggered; fetch results
+// React to specific state changes without diffing snapshots.
+final subscription = controller.events.listen((event) {
+  switch (event) {
+    case LayrzTableSortEvent<User>():
+      // persist event.columnKey / event.ascending
+      break;
+    case LayrzTableSearchEvent<User>():
+      // persist event.searchText
+      break;
+    case LayrzTableSelectionEvent<User>():
+      print('Selected ${event.selection.length} users');
+      break;
+    case LayrzTableColumnsEvent<User>():
+      // persist event.columnOrder / event.hiddenColumns
+      break;
+    case LayrzTableRefreshEvent<User>():
+      _reload();
+      break;
   }
 });
 ```
 
 ---
 
+## Notable Behaviors and Edge Cases
+
+- **No paginator** — the whole filtered/sorted dataset renders through one virtualized `ListView.builder`; there is no page size or page index concept anywhere in the API.
+- **Search cache** — built once per `items`/`columns` identity change (not per keystroke), so a controller-only change (search text, sort, column visibility) skips straight to filtering against the cache.
+- **Off-thread sort** — the default comparator path sends only precomputed sort keys and an index array across the isolate boundary (never the row objects); a `customSort` column must compare actual `T` objects, so the filtered list itself crosses the isolate boundary in that case.
+- **Empty vs. no-search-results** — `emptyText` (or the localized default) shows when `items` itself is empty; `emptySearchText` (or its own distinct localized default) shows when `items` is non-empty but the current search matches nothing.
+- **Isolate-safety of column callbacks** — `LayrzColumn.valueBuilder` and `customSort` must not capture `BuildContext`, i18n lookups, or any notifier/state object — they may be invoked from a background isolate.
+- **Column widths are deterministic** — computed once per `LayoutBuilder` pass and handed identically to the header and every row, so header/body cells always align pixel-for-pixel; the actions column width is likewise computed from a fixed formula over `actionsCount`, never from actual button content.
+
+---
+
 ## Dependencies
 
-### Required Dependencies
-
-- **M1 Theme System** (`LayrzTheme`, `LayrzThemeData`) — Colors, text styles, and theme tokens for rendering.
-- **M2 Display Primitive** (`LayrzCard`) — Surface container for rows; provides elevation and hover state.
-- **M2 Button Component** (`LayrzButton`) — Action and multiselect toolbar buttons.
-
-### Key Dependencies from layrz_theme Implementation
-
-The following dependencies are FACTS recorded from the layrz_theme source audit:
-
-- **`sync_scroll_controller` 1.0.1** — **IMPORT-COUPLED ONLY**. Imports `package:flutter/material.dart` at line 7 but uses ZERO Material symbols. Everything it touches (`ScrollController`, `ScrollPosition`, `ScrollActivity`, `ScrollPhysics`, `ChangeNotifier`, `Curve`) comes from widgets, rendering, foundation, or dart:ui. It is a single 379-line file exposing one public class, `SyncScrollControllerGroup`. **Open concern**: SDK constraint is `>=2.17.6 <3.0.0` (Dart 2 upper bound); whether it resolves under Dart 3.13 needs verifying. Reimplementation is cheap if needed (379 lines, one class).
-
-- **`two_dimensional_scrollables` 0.3.9** — **CLEAN** — Zero Material or Cupertino imports; the only `Colors.` references are inside `///` doc comments. Exposes `TableView`, `TableViewport`, `TableViewCell`, `TableSpan`, `TableCellBuilderDelegate`, `TableCellListDelegate`, `TableVicinity`, `TableRowBorder` and span types. Built on the Flutter SDK's own `TwoDimensionalViewport` and `RenderTwoDimensionalViewport` (in the SDK at `lib/src/widgets/two_dimensional_viewport.dart` and `two_dimensional_scroll_view.dart`). Directly usable by a Material-free design system.
+- **M1 Theme System** (`LayrzTheme`, `LayrzThemeData`, `LayrzTokens`) — colors, text styles, spacing.
+- **`LayrzSearchInput`** (field mode) — the toolbar's search field.
+- **`LayrzColumnMenu`** / **`LayrzDropdownMenu`** — column visibility and reorder UI.
+- **`LayrzProgressBar`** — the top loading strip.
+- **`LayrzButton`** — row actions and the column-menu trigger.
+- **`LayrzUiL10n`** — empty-state text and the column-menu trigger's default label.
 
 ---
 
-## Architecture Decision: Scrolling Foundation
-
-**This is an OPEN QUESTION, not yet decided.**
-
-The layrz_theme implementation of `ThemedTable2` uses **only `sync_scroll_controller`** — it does NOT use `two_dimensional_scrollables`. The older, legacy `ThemedTable` did use `two_dimensional_scrollables`.
-
-`LayrzTable` has a genuine architectural choice:
-
-1. **Follow table2's approach** — Use `sync_scroll_controller` to coordinate horizontal and vertical scrolling. Pros: proven in production. Cons: carries a Material import in the dependency graph (albeit unused); constrains to Dart 2 bounds.
-
-2. **Build on `two_dimensional_scrollables`** — Use the clean `TableView` primitives and avoid the Material import entirely. Pros: no Material import; fresh surface. Cons: different from the proven approach; may require layout rework.
-
-3. **Go directly to SDK primitives** — Use the SDK's `TwoDimensionalViewport` directly (which `two_dimensional_scrollables` wraps). Pros: zero external dependencies beyond Flutter. Cons: lower-level API; more boilerplate.
-
-**Key fact**: Regardless of choice, `LayrzTable`'s own chrome (cells, headers, actions, multiselect toolbar) must be rebuilt from scratch because `ThemedTable2` itself imports `package:flutter/material.dart`.
-
----
-
-## Open Questions
-
-The following are clarifications needed from the source or design team:
-
-- **Generics and type parameter preservation** — Do `LayrzColumn<T>`, `LayrzTableController<T>`, and `LayrzTableEvent<T>` carry the type parameter unchanged? Or does event dispatch erase the type?
-
-- **Row action declaration and callback signature** — The source uses a `CellTap<T>` typedef for column onTap handlers. What is the callback signature for row actions? Do they receive the item, the index, or both?
-
-- **Multiselect state ownership** — Does multiselect state live entirely in `multiselectValue` (a `ValueNotifier<List<T>>`), or does the controller manage selections?
-
-- **Column sizing and responsive behavior** — How are flexible column widths calculated when `width` is null? Is there a priority order, or are they split equally? How do columns respond to viewport resize?
-
-- **Loading state** — The `loadingLabelText` suggests the table can display a loading state. Who owns the loading flag? Is there a `isLoading` parameter, or is this managed by the controller/parent?
-
-- **Search across specific columns** — Does search run across all columns, or can certain columns be excluded from search?
-
-- **Isolation safety** — The source has an `isolateSafety` getter on columns that strips `onTap` and `richTextBuilder`. Is this for sending columns to Dart isolates? Should this be exposed in layrz_ui?
-
-- **Tap feedback on cells** — When `onTapDefaultBehavior` is `copyToClipboard`, what visual feedback is shown (toast, snackbar, tooltip)?
-
----
-
-## Design Reference
-
-**Critical path item**: A design reference (Figma, annotated screenshot, or spec) must be attached to the `LayrzTable` component before implementation begins. This specification must cover:
-
-- Table header chrome (cell padding, height, text styling, sort indicator appearance).
-- Data cell styling, padding, and row height.
-- Multiselect checkbox styling and column width.
-- Actions column layout and button sizing (desktop vs. mobile).
-- Horizontal scroll affordance and behavior.
-- Loading state appearance.
-- Empty state (no items) display.
-- Search input styling and placeholder text.
-- Multiselect toolbar styling and button layout.
-- Light and dark theme variants for all states.
-
----
-
-**Last updated**: 2026-08-13  
-**Related documents**: [`LayrzCard`](LayrzCard), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/roadmap.md)
+**Last updated**: 2026-09-09
+**Related documents**: [`LayrzCard`](LayrzCard), [`LayrzButton`](LayrzButton), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [`Decisions (D15)`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/roadmap.md)
