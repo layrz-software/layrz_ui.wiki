@@ -5,7 +5,7 @@ A Material-free, browser-style workspace — a connected tab strip and content p
 **Metadata**
 Mirrors: n/a (new component, no `layrz_theme` equivalent)
 Domain: Navigation
-Primitive: Hand-rolled (`CustomPaint` chrome + panel border + `LayrzTappable` + `Focus` + `Semantics`)
+Primitive: Hand-rolled (`CustomPaint` single-silhouette outline + `LayrzTappable` + `Focus` + `Semantics`)
 **Status: Implemented (v2 — tab-owns-content).**
 
 ---
@@ -23,7 +23,7 @@ This is a deliberately different component from [`LayrzTabView`](LayrzTabView), 
 ### Design Principles
 
 - **Tab-owns-content model**: `left` and (optionally) `right` live on `LayrzWorkspaceTab` itself. The widget renders the active tab's content in a connected panel below the strip — there is no separate body the caller wires up and keys by id.
-- **Connected chrome, connected panel**: the active tab's shape merges into the content panel below it — its own bottom edge is borderless, and the panel's top border opens under the active tab's span and curves into the same shoulder geometry, so the two shapes trace one continuous outline with no seam. See [Connected Border](#connected-border) below.
+- **Connected chrome, connected panel**: the active tab and the content card are drawn as **one shape** — a single `LayrzWorkspaceSilhouettePainter` traces the whole `[active tab + card]` outline as one continuous `Path`, fills it once with `sf1`, and strokes it once. The active tab's interior flows into the card with no line between them (its bottom is simply never drawn). See [Connected Border](#connected-border) below.
 - **Full-screen / expanding layout**: the widget is a `Column` of `[strip, Expanded(panel)]` — the panel fills whatever height its ancestor gives it. See [Layout](#layout).
 - **Resizable split per tab**: a tab whose `right` is non-null renders in split view, `left` and `right` side-by-side behind a draggable divider. See [Split View](#split-view).
 - **The close (×) affordance is always visible, not hover-revealed**: every closable tab — active or inactive — shows its close button at a fixed position in the tab's layout.
@@ -128,12 +128,16 @@ Scaffold-equivalent-body: SizedBox.expand(
 
 ## Connected Border
 
-The active tab's chrome and the panel's border are painted so they read as **one continuous outline**, not two overlapping shapes:
+The active tab and the content card read as **one connected surface with a single continuous outline** — not two shapes that abut. A single painter, `LayrzWorkspaceSilhouettePainter`, owns the whole thing:
 
-- `LayrzWorkspaceTabChromePainter` (unchanged) omits the active tab's bottom edge from its stroked outline (`mergeBottom: true`) — its bottom-left/bottom-right corners flare outward into a convex shoulder (`shoulderRadius`, off `tokens.radius.r1`) that stops right at the baseline, open.
-- `LayrzWorkspacePanelBorderPainter` paints the panel as a rounded rectangle (`tokens.radius.r3` on all four corners) **except** across the active tab's x-span on the top edge, where instead of a straight line the outline dips into a mirrored pair of the same shoulder curves and stops — exactly where the tab's own open border ends.
+- It builds **one `Path`** = the card's rounded-rectangle perimeter with the active tab's bump spliced into its top edge (`extendWithPath`). The tab bump segment comes from the same `buildWorkspaceTabBumpPath` helper an inactive tab's own `LayrzWorkspaceTabChromePainter` uses, so the active bump and every inactive tab share one geometry.
+- The whole path is **filled once** with `sf1` and **stroked once** with `tokens.colors.primary.shade500` at `1.5`px — so the outline is one clear line marking the active content, and the tab's interior is continuous with the card's (nothing is drawn across the tab's open bottom).
+- **Straight sides, no outward shoulder** (`shoulderRadius: 0`): the tab's sides run straight down to meet the card's top edge. An outward-flaring shoulder produced an awkward "ear" at the junction, so it was dropped.
+- The whole silhouette is inset by half the stroke width so the outline paints at a **consistent width on every edge** (a path drawn at the canvas edge would clip half its stroke).
 
-`LayrzWorkspaceTabs` resolves the active tab's on-screen position via the tab strip's `RenderBox` (reported after every layout pass) and translates it into the panel's own local coordinates, feeding the panel `activeTabLeft`/`activeTabRight`. When no tab is active, the panel falls back to an unbroken rounded-rectangle border.
+**Two layers, so nothing crops the border.** `LayrzWorkspaceTabs` paints the silhouette **twice**: a fill-and-stroke copy *beneath* the tab strip (so the `sf1` fill sits behind the tab labels and card content), and a `strokeOnly` copy *above* the strip. The top stroke-only layer keeps the active tab's border from being covered by an adjacent inactive tab's opaque fill. Both layers build the identical path, so the strokes coincide exactly.
+
+`LayrzWorkspaceTabs` resolves the active tab's on-screen position via the tab strip's `RenderBox` (reported after every layout pass) and translates it into the silhouette's local coordinates (`tabLeft`/`tabRight`/`tabTop`/`tabHeight`). When no tab is active, the silhouette falls back to an unbroken rounded-rectangle card with no bump. The strip itself paints **no background of its own** — the `sf2` browser frame (an outer rounded `DecoratedBox`) shows behind the tabs, and the silhouette shows through beneath the active tab.
 
 ---
 
@@ -188,7 +192,7 @@ LayrzWorkspaceTabs(
 Unchanged from the prior revision. `LayrzWorkspaceTabChromePainter` paints each tab as a classic browser-tab silhouette:
 
 - **Top-left and top-right corners curve inward** by a token-driven radius (`tokens.radius.r2`).
-- **Bottom-left and bottom-right corners flare outward** into a convex shoulder (sized off `tokens.radius.r1`) — the same geometry the panel border mirrors to carve its gap (see [Connected Border](#connected-border)).
+- **Bottom-left and bottom-right corners** run straight down to the baseline (`shoulderRadius: 0`) — the active tab's sides meet the card's top edge directly, sharing one geometry with the silhouette (see [Connected Border](#connected-border)).
 - **The active tab's fill matches the content panel** (`tokens.colors.sf1`).
 - Inactive tabs use a quieter fill (`tokens.colors.sf2`, or `tokens.colors.sf3` on hover).
 
