@@ -318,23 +318,39 @@ Note this needs no `onChanged` at all — a `readOnly: true` editor never emits 
 
 ### LCL formula editor
 
+LCL is built entirely from nested function calls — there is no infix operator syntax:
+
 ```dart
 LayrzCodeEditor(
   labelText: 'Computed sensor formula',
   language: LayrzCodeLanguage.lcl,
-  value: "IF(COMPARE(GET_SENSOR('fuel_level'), '<', 15), 'Low fuel warning', 'OK')",
+  value: '''
+COMPARE(
+  GET_PARAM(
+    CONCAT(
+      PRIMARY_DEVICE(),
+      ".alarm.event"
+    ),
+  ),
+  CONSTANT(1)
+)
+''',
   onChanged: (value) => _formula = value,
   showLineNumbers: false,
 )
 ```
 
+`COMPARE`, `GET_PARAM`, `CONCAT`, `PRIMARY_DEVICE`, and `CONSTANT` all highlight as `LayrzHighlightScope.function` — a small sample of the built-in function surface the tokenizer recognizes for `.lcl`.
+
 ### LML template editor
+
+LML is mostly plain text with `{{ variable }}` interpolation; it can also embed LCL function calls inline, but the common case is prose like this:
 
 ```dart
 LayrzCodeEditor(
   labelText: 'Report template',
   language: LayrzCodeLanguage.lml,
-  value: 'Hello {{ asset.name }}, last seen {{ asset.lastMessageAt }}.',
+  value: "The name of the asset is {{assetName}} and it's a great asset, message sent at {{executedAt}}.",
   onChanged: (value) => _template = value,
 )
 ```
@@ -345,7 +361,7 @@ LayrzCodeEditor(
 const LayrzCodeEditor(
   labelText: 'Formula (locked)',
   language: LayrzCodeLanguage.lcl,
-  value: "GET_SENSOR('fuel_level')",
+  value: 'CONSTANT(1)',
   disabled: true,
 )
 ```

@@ -147,14 +147,20 @@ LayrzCodeSnippet(
 )
 ```
 
-### LCL — `GET_SENSOR` inside `IF`
+### LCL — nested function calls
+
+LCL is built entirely from nested function calls — there is no infix operator syntax, so even a simple comparison reads as `COMPARE(...)` wrapping its arguments:
 
 ```dart
 const lclSnippet = '''
-IF(
-  COMPARE(GET_SENSOR('fuel_level'), '<', 15),
-  'Low fuel warning',
-  CONCAT('Fuel OK: ', TO_STR(GET_SENSOR('fuel_level')))
+COMPARE(
+  GET_PARAM(
+    CONCAT(
+      PRIMARY_DEVICE(),
+      ".alarm.event"
+    ),
+  ),
+  CONSTANT(1)
 )
 ''';
 
@@ -164,14 +170,15 @@ LayrzCodeSnippet(
 )
 ```
 
-### LML — `{{ mustache }}` variables mixed with an embedded LCL call
+`COMPARE`, `GET_PARAM`, `CONCAT`, `PRIMARY_DEVICE`, and `CONSTANT` all highlight as `LayrzHighlightScope.function` — a small sample of the built-in function surface the tokenizer recognizes for `.lcl`.
+
+### LML — prose with `{{ mustache }}` interpolation
+
+LML is mostly plain text, with `{{ variable }}` placeholders interpolated at render time. It can also embed LCL function calls inline, but the common case is prose like this:
 
 ```dart
 const lmlSnippet = '''
-Hello {{ asset.name }},
-
-Your current fuel level is TO_STR(GET_SENSOR('fuel_level'))%.
-Last seen: {{ asset.lastMessageAt }}.
+The name of the asset is {{assetName}} and it's a great asset, message sent at {{executedAt}}.
 ''';
 
 LayrzCodeSnippet(
@@ -180,7 +187,7 @@ LayrzCodeSnippet(
 )
 ```
 
-`{{ asset.name }}` and `{{ asset.lastMessageAt }}` highlight as `LayrzHighlightScope.variable` (the mustache rule runs first, so the whole `{{ ... }}` span is captured as one token before the function-name rule can split it), while `TO_STR` and `GET_SENSOR` highlight as `LayrzHighlightScope.function` — the same LCL function surface `.lcl` uses, since LML can embed LCL calls inline.
+`{{assetName}}` and `{{executedAt}}` highlight as `LayrzHighlightScope.variable` (the mustache rule runs first, so the whole `{{ ... }}` span is captured as one token before the function-name rule can split it) — the surrounding prose renders as plain foreground text.
 
 ### Without the copy button, constrained height
 
