@@ -83,7 +83,7 @@ Use the factory constructor:
 
 ```dart
 LayrzThemeData.light({
-  Color primaryColor = kPrimaryColor,
+  Color primaryColor = kLightPrimaryColor,
   LayrzFont titleFont = kLayrzFont,
   LayrzFont bodyFont = kLayrzFont,
   LayrzFontHandler? fontHandler,
@@ -281,7 +281,7 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  Color _brandColor = kPrimaryColor;
+  Color _brandColor = kLightPrimaryColor;
 
   void _changeBrandColor(Color newColor) {
     setState(() {
@@ -304,11 +304,81 @@ When you call `setState`, `LayrzApp` rebuilds with the new theme, and all descen
 
 ---
 
-## Related Decisions
+## Dark Mode (Beta)
 
-- **[D7: Light Mode Only](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md)** — Explains why dark mode is not supported and why the theme system is designed for light mode only.
+layrz_ui ships a **beta** dark mode. It is wired end-to-end — a dark token set, a dark theme factory, and a `LayrzApp` switch to move between them — but it is not yet the production-signed-off posture that light mode is. A handful of components still hardcode light-only colors (see [Beta Limitations](#beta-limitations) below), and high-contrast mode remains deferred. See [D78](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) for the full scope of what shipped and what didn't.
+
+### Creating a Dark Theme
+
+`LayrzThemeData.dark()` mirrors `LayrzThemeData.light()` exactly, but builds its tokens from `LayrzTokens.dark()` and sets `brightness` to `Brightness.dark`. Its default primary color is the Layrz brand orange, `kDarkPrimaryColor` (`#FF9800`):
+
+```dart
+// The default dark theme
+final darkTheme = LayrzThemeData.dark();
+
+// With a custom primary color
+final darkTheme = LayrzThemeData.dark(
+  primaryColor: const Color(0xFF7E57C2),
+);
+```
+
+`LayrzThemeData.dark()` accepts the same parameters as `.light()` — `primaryColor`, `font`, `breakpointTokens`, `extensions`, `selectionColor`, `cursorColor` — with the same defaulting rules, just seeded from the dark color set instead.
+
+### Enabling Dark Mode in LayrzApp
+
+`LayrzApp` and `LayrzApp.router` both take a `darkTheme` and a `themeMode`:
+
+```dart
+LayrzApp(
+  title: 'My App',
+  theme: LayrzThemeData.light(),
+  darkTheme: LayrzThemeData.dark(),
+  themeMode: LayrzThemeMode.system, // light | dark | system
+  home: const HomePage(),
+)
+```
+
+`themeMode` is a `LayrzThemeMode` with three values:
+- `LayrzThemeMode.light` — always use `theme`
+- `LayrzThemeMode.dark` — always use `darkTheme`
+- `LayrzThemeMode.system` (default) — follows `MediaQuery.platformBrightness`, switching automatically when the OS-level light/dark setting changes
+
+If `darkTheme` is omitted, `LayrzApp` falls back to `LayrzThemeData.dark()` whenever `themeMode` resolves to dark, so passing just `themeMode: LayrzThemeMode.dark` is enough to see the default dark palette without constructing one yourself.
+
+### Detecting the Active Brightness
+
+Use `context.isDark` to branch on whichever theme is currently active:
+
+```dart
+final isDark = context.isDark;
+
+return Container(
+  color: isDark ? context.tokens.colors.sf2 : context.tokens.colors.sf1,
+);
+```
+
+`context.isDark` is **brightness-based** — it reads `LayrzTheme.of(context).brightness == Brightness.dark`. This is a completely different axis from `context.isCompact`, which is **width-based** (viewport < 960px). The two must never be substituted for each other: a narrow window in light mode is compact but not dark, and a wide window in dark mode is dark but not compact.
+
+`LayrzThemeData.brightness` is the underlying field both `context.isDark` and the app's internal light/dark resolution read from — access it directly (`context.theme.brightness`) when you need the raw `Brightness` value rather than a boolean.
+
+### Beta Limitations
+
+Dark mode is usable today, but the following are known, deliberate gaps — not silent bugs — tracked against a real-device visual pass before dark mode is called production-ready:
+
+- A handful of components still hardcode light-mode colors and have not yet been audited for dark: the avatar's background fill, the snackbar module, the AI marker, the skeleton loading fill, and the day/month picker range-hover lerps (which assume a light ground).
+- The color-wheel picker's chrome is also still light-only.
+- The code module (`lib/src/code/`) is **intentionally** always-dark by design, independent of this theme system — it is out of scope for this initiative, not an oversight.
+- Semantic swatches (`danger`, `success`, `warning`, `info`, `contextual`, `selectionColor`) are shared unchanged between light and dark for the beta; a dark-tuned semantic palette is future work.
+- High-contrast mode remains deferred, unaffected by this beta.
 
 ---
 
-**Last updated**: 2026-09-08  
+## Related Decisions
+
+- **[D7: Light Mode First, Dark Mode Dropped for Now](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md)** — The original light-only decision, including its 2026-09-09 update recording that its Review Trigger fired and the multi-mode initiative was formally undertaken.
+- **[D78: Dark Mode (Beta)](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md)** — What shipped: the dark token set, the `LayrzThemeData.dark()`/`LayrzApp` API, the `#FF9800` dark primary, and the beta limitations listed above.
+
+---
+
+**Last updated**: 2026-09-09  
 **Related pages**: [`Design-Tokens`](Design-Tokens), [`LayrzTokenizer`](LayrzTokenizer), [`LayrzApp`](LayrzApp), [`Getting-Started`](Getting-Started), [`LayrzFindInPageHost`](Widgets/LayrzFindInPageHost)

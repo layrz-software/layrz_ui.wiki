@@ -6,7 +6,7 @@ A complete reference of all design tokens in layrz_ui. This is the source of tru
 
 ## Color Tokens
 
-All colors are defined for **light mode only**. See [decision D7](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) for details.
+All colors below are the **light** token set (`LayrzColorTokens.light()`). A **beta** dark counterpart, `LayrzColorTokens.dark()` (and its aggregate, `LayrzTokens.dark()`), also exists — see [D78](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md). Note that for the beta, semantic swatches (`danger`, `success`, `warning`, `info`, `contextual`, `selectionColor`) are **shared unchanged** between light and dark; only the surface/foreground ramps and the primary brand color differ per mode so far.
 
 Access via `context.theme.tokens.colors` or `context.tokenizer.colors`.
 
@@ -398,7 +398,8 @@ The following constants are exported from `package:layrz_ui/layrz_ui.dart` as de
 
 | Constant | Value | Hex | Description |
 |----------|-------|-----|-------------|
-| `kPrimaryColor` | Deep navy blue | `#001E60` | Layrz primary brand color (default `tokens.colors.primary`) |
+| `kLightPrimaryColor` | Deep navy blue | `#001E60` | Layrz light-mode primary brand color (default `tokens.colors.primary` for `LayrzThemeData.light()`). Renamed from `kPrimaryColor` — no alias — as part of [D78](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md)'s beta dark mode. |
+| `kDarkPrimaryColor` | Layrz orange | `#FF9800` | Layrz dark-mode primary brand color (default `tokens.colors.primary` for `LayrzThemeData.dark()`). **(Beta)** See [D78](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md). |
 | `kHoverDuration` | — | — | Micro-interaction animation duration (`100ms`, default `tokens.motion.dHover`) |
 | `kPageTransitionDuration` | — | — | Page transition animation duration (`250ms`, default `tokens.motion.dPageTransition`) |
 

@@ -290,7 +290,7 @@ class HomePage extends StatelessWidget {
 
 - **No Material** — layrz_ui does not import `package:flutter/material.dart`. This means no Material icons, no Material-specific widgets, and no Material color schemes.
 - **No Cupertino** — no iOS-specific component library. layrz_ui uses widgets generic to all platforms.
-- **Light Mode Only** — layrz_ui targets light mode only. Dark mode is out of scope. See [decision D7](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) for the rationale.
+- **Dark Mode (Beta)** — layrz_ui now ships a beta dark mode (`LayrzThemeData.dark()`, `LayrzApp.darkTheme`/`themeMode`) alongside light mode. It is usable but not yet production-hardened — some components still hardcode light-only colors, and high-contrast mode remains deferred. See [D78](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) for what shipped, and [D7](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) for the original light-only decision it reopens.
 
 ---
 
@@ -304,5 +304,5 @@ class HomePage extends StatelessWidget {
 
 ---
 
-**Last updated**: 2026-08-13  
+**Last updated**: 2026-09-09  
 **Related pages**: [`Theming`](Theming), [`Design-Tokens`](Design-Tokens), [`Fonts`](Fonts), [`LayrzApp`](LayrzApp)

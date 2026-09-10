@@ -14,7 +14,7 @@ Root application widget for layrz_ui. Every app must wrap its content in a `Layr
 - **Background Color** — wraps content in a `ColoredBox` with the theme's background color
 - **Scroll Behavior** — optionally applies a custom scroll behavior to the entire app
 
-`LayrzApp` is light-mode-only. Dark mode is not supported. See [decision D7](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) for details.
+`LayrzApp` now supports a **beta** dark mode via `darkTheme` and `themeMode`. See [D78](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) for what shipped and its known limitations.
 
 ---
 
@@ -78,6 +78,8 @@ Parameters [`routerConfig`], [`routerDelegate`], [`routeInformationParser`], [`r
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `theme` | `LayrzThemeData?` | `LayrzThemeData.light()` | The light theme data. If not provided, a default light theme is created. |
+| `darkTheme` | `LayrzThemeData?` | `LayrzThemeData.dark()` | **(Beta)** The dark theme data, used when `themeMode` resolves to dark — either `LayrzThemeMode.dark` directly, or `LayrzThemeMode.system` when the platform brightness is dark. If not provided, a default dark theme is created. |
+| `themeMode` | `LayrzThemeMode` | `LayrzThemeMode.system` | **(Beta)** Which of `theme` and `darkTheme` is active: `light`, `dark`, or `system` (follows `MediaQuery.platformBrightness` and switches automatically when the OS setting changes). |
 
 ### App Metadata
 
@@ -259,11 +261,9 @@ class HomePage extends StatelessWidget {
 
 ## Important Notes
 
-### No Dark Theme / Theme Mode
+### Dark Theme / Theme Mode (Beta)
 
-`LayrzApp` does not support `darkTheme` or `themeMode` parameters. layrz_ui is **light-mode-only**. See [decision D7](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) for the architectural rationale.
-
-If your app needs dark mode, you must implement it outside layrz_ui or wait for a future layrz_ui dark theme (not currently planned).
+`LayrzApp` supports `darkTheme` and `themeMode` parameters, documented above. This is a **beta**: dark mode is usable and wired end-to-end, but a handful of components still hardcode light-only colors, and high-contrast mode remains deferred. See [D78](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) for the full list of known limitations, and [D7](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md) for the original light-only decision D78 reopens. See the [Theming](Theming#dark-mode-beta) page for usage examples.
 
 ### The Theme Never Changes
 
@@ -275,5 +275,5 @@ The `theme` parameter is immutable. If you need to change the app's theme at run
 
 ---
 
-**Last updated**: 2026-09-08  
+**Last updated**: 2026-09-09  
 **Related pages**: [`Theming`](Theming), [`Getting-Started`](Getting-Started), [`Design-Tokens`](Design-Tokens), [`LayrzFindInPageHost`](Widgets/LayrzFindInPageHost), [`LayrzShortcut`](Widgets/LayrzShortcut)
