@@ -12,6 +12,7 @@
 
 ### Display
 - [LayrzAvatar](LayrzAvatar)
+- [Layo](Layo)
 - [LayrzCard](LayrzCard)
 - [LayrzImage](LayrzImage)
 - [LayrzBadge](LayrzBadge)
