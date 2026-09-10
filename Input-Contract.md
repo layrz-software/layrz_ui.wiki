@@ -38,7 +38,7 @@ Every form field in layrz_ui is named `Layrz*Input`, regardless of how it collec
 | ThemedColorPicker | LayrzColorInput | Color wheel/palette dialog |
 | ThemedFilePicker | LayrzFileInput | System file browser |
 | ThemedIconPicker | LayrzIconInput | Icon selection dialog |
-| ThemedAvatarPicker | LayrzAvatarInput | System image picker |
+| ThemedAvatarPicker | LayrzDynamicAvatarInput | URL, base64 upload, icon, or emoji |
 
 ### Rationale
 
@@ -362,7 +362,7 @@ Every concrete `Layrz*Input` specifies only its deltas from the base contract:
 | LayrzColorInput | `Color` | Color wheel and/or palette picker | Hand-rolled to avoid Material dependency |
 | LayrzFileInput | `{base64: String, bytes: Uint8List}` | System file browser | Returns both base64 and raw bytes |
 | LayrzIconInput | `IconData` | Icon selection dialog | Picker over Solar icon set with search |
-| LayrzAvatarInput | `String` (base64) | System image picker | Stores image as base64, displays thumbnail |
+| LayrzDynamicAvatarInput | `LayrzAvatarSource` | Inline source switcher | URL, base64 upload, icon, or emoji |
 
 This table is **illustrative** of the pattern, not the complete catalogue. See [Component Catalog](Component-Catalog) for the full mapping of layrz_theme to layrz_ui inputs.
 

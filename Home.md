@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/goldenm-software/layrz_ui/main/layrz-ui-logo-white.png">
+    <img alt="Layrz" src="https://raw.githubusercontent.com/goldenm-software/layrz_ui/main/layrz-ui-logo.png" width="360">
+  </picture>
+</p>
+
 Welcome to **layrz_ui**, a Material-free, Cupertino-free Flutter design system built exclusively on `package:flutter/widgets.dart` and `dart:ui`. It replaces layrz_theme with a clean-break rewrite featuring improved modularity, zero Material dependency, and a token-based semantic design approach.
 
 ---
@@ -37,4 +44,4 @@ All widget documentation is available in the [Widget Reference](Widgets-Registry
 
 For architecture, design decisions, dependencies, roadmap, and audit details, see the [engineering documentation](https://github.com/goldenm-software/layrz_ui/tree/main/engineering) in the repository.
 
-Progress is tracked in the [GitHub Project for layrz_ui](https://github.com/orgs/goldenm-software/projects/9), not in these wiki pages.
+Progress is tracked in each milestone's `## Status` table under `engineering/milestone-N.md`, not in these wiki pages.

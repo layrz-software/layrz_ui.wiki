@@ -67,6 +67,15 @@ class LayrzTabView extends StatefulWidget {
   /// Defaults to `null`, which applies no padding.
   final EdgeInsets? padding;
 
+  /// The vertical gap between the tab strip and the selected tab's content.
+  ///
+  /// Defaults to `null`, which resolves to `tokens.spacing.sp3` at build
+  /// time — every `LayrzTabView` gets a sensible gap between the strip and
+  /// its content out of the box, without every call site having to pad its
+  /// own `LayrzTab.child`. Pass `0` to butt the content directly against the
+  /// strip, or any other value to override the token default.
+  final double? contentGap;
+
   LayrzTabView({
     super.key,
     required this.tabs,
@@ -74,6 +83,7 @@ class LayrzTabView extends StatefulWidget {
     this.onTabChanged,
     this.isScrollable = true,
     this.padding,
+    this.contentGap,
   });
 }
 ```
@@ -89,6 +99,7 @@ class LayrzTabView extends StatefulWidget {
 | `onTabChanged` | `ValueChanged<int>?` | `null` | Called with the newly selected index on a user-initiated tap on a non-selected tab. Never fires on mount or for a re-tap of the already-selected tab. |
 | `isScrollable` | `bool` | `true` | `true`: pills size to content in a start-aligned, horizontally scrollable row. `false`: pills share the strip's width evenly via `Expanded`, and the strip never scrolls. |
 | `padding` | `EdgeInsets?` | `null` | Padding applied around the tab strip. |
+| `contentGap` | `double?` | `null` (resolves to `tokens.spacing.sp3`) | Vertical gap between the tab strip and the selected tab's content. Pass `0` to butt the content directly against the strip. |
 
 ---
 

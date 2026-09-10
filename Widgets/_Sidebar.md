@@ -72,6 +72,7 @@
 - [LayrzTextAreaInput](LayrzTextAreaInput)
 - [LayrzComboBoxInput](LayrzComboBoxInput)
 - [LayrzNumberInput](LayrzNumberInput)
+- [LayrzUsernameInput](LayrzUsernameInput)
 - [LayrzPasswordInput](LayrzPasswordInput)
 - [LayrzCheckboxInput](LayrzCheckboxInput)
 - [LayrzSwitchInput](LayrzSwitchInput)
@@ -100,5 +101,4 @@
 - [LayrzFileInput](LayrzFileInput)
 - [LayrzIconInput](LayrzIconInput)
 - [LayrzEmojiInput](LayrzEmojiInput)
-- [LayrzAvatarInput](LayrzAvatarInput)
 - [LayrzDynamicAvatarInput](LayrzDynamicAvatarInput)

@@ -66,10 +66,14 @@ class LayrzButtonGroup extends StatelessWidget {
   ///
   /// Shown as the trigger's tooltip on hover and announced by screen readers.
   /// Platform overflow menus render a stable control name rather than enumerating
-  /// their contents, so this is required unconditionally — even though [useDropdown]
-  /// defaults to null and the group may collapse at any viewport width, the caller
-  /// always knows the semantic name to assign.
-  final String triggerHintText;
+  /// their contents, so this is required unconditionally on the default constructor
+  /// — even though [useDropdown] defaults to null and the group may collapse at any
+  /// viewport width, the caller always knows the semantic name to assign.
+  ///
+  /// The underlying field is nullable (`String?`) because [LayrzButtonGroup.builder]
+  /// fixes it to `null` — the builder supplies its own trigger widget (and therefore
+  /// its own accessible name), so this field has nothing to do there.
+  final String? triggerHintText;
 
   /// Horizontal alignment of the dropdown panel against the trigger.
   ///
@@ -90,18 +94,22 @@ class LayrzButtonGroup extends StatelessWidget {
 ///
 /// The [builder] receives the menu [MenuController] and must wire it to the
 /// trigger's own tap handler. This allows the caller to supply any trigger
-/// widget and style it freely.
+/// widget and style it freely, unlike the default constructor which uses a
+/// hardcoded `LayrzButtonStyle.filledFab` trigger.
 ///
 /// In row mode, the builder is never called and the group renders its items
 /// as usual.
 const LayrzButtonGroup.builder({
+  super.key,
   required List<LayrzDropdownItem> items,
   required LayrzDropdownMenuBuilder builder,
   bool? useDropdown,
   double? spacing,
   LayrzDropdownMenuAlignment alignment = LayrzDropdownMenuAlignment.start,
-});
+}); // triggerHintText and triggerIcon are fixed to null here — not accepted as parameters
 ```
+
+`triggerHintText` and `triggerIcon` are **not parameters** of `.builder()` — they are unconditionally set to `null` in its initializer list, since the caller-supplied `builder` widget owns its own trigger entirely (including its own accessible name).
 
 ---
 
@@ -191,7 +199,7 @@ In row mode, each `LayrzDropdownEntry` is converted to a `LayrzButton` with thes
 | `color` or semantic type | `color` (with `type: custom`), resolved via `entry.resolveAccent(tokens)` |
 | `shortcut` | *(dropped — LayrzButton has no shortcut field)* |
 
-The button style is always `LayrzButtonStyle.elevated` (a labelled, non-Fab button).
+The button style is always `LayrzButtonStyle.filled` (a labelled, non-Fab button).
 
 **Semantic colour mapping**: When an entry is created via a semantic factory (`.save()`, `.cancel()`, `.info()`, `.show()`, `.edit()`, `.delete()`), the semantic type's colour token (success, danger, info, warning) is automatically resolved and passed to the button. If an explicit `color` is supplied to a semantic factory, it takes precedence over the semantic type. This ensures that the button's accent colour matches the entry's visual intent, whether the entry comes from a semantic factory or carries a custom colour.
 

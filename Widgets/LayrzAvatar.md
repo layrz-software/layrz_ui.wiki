@@ -66,6 +66,23 @@ class LayrzAvatar extends StatelessWidget {
   /// source has transparency).
   final Color? color;
 
+  /// Corner radius of the avatar in logical pixels.
+  ///
+  /// When null (the default), uses the `r3` radius token. Values at or above
+  /// `size / 2` render a circle.
+  final double? borderRadius;
+
+  /// Elevation of the avatar's drop shadow (0, 1, 2, or 3).
+  ///
+  /// When null (the default), uses the fixed `tokens.shadow.compact1` shadow.
+  final double? elevation;
+
+  /// Optional semantic label for screen readers.
+  ///
+  /// Optional on this core constructor — when null, no semantics wrapper is
+  /// emitted. Required on [LayrzAvatar.image] (see below).
+  final String? semanticLabel;
+
   /// Creates a new [LayrzAvatar].
   ///
   /// Renders the avatar described by the [LayrzAvatarSource] object.
@@ -77,6 +94,9 @@ class LayrzAvatar extends StatelessWidget {
     this.nameText,
     this.size = 40,
     this.color,
+    this.borderRadius,
+    this.elevation,
+    this.semanticLabel,
   });
 }
 ```
@@ -146,11 +166,15 @@ Renders an avatar from an image source (URL or base64).
 ```dart
 const LayrzAvatar.image({
   required String imageSource,
+  required String semanticLabel,
   this.size = 40,
+  this.borderRadius,
+  this.elevation,
 });
 ```
 
 - **imageSource**: An http(s) URL, a `data:` URI, or a bare base64 string. Routed to `LayrzImage`.
+- **semanticLabel** (required): a descriptive accessible label for the image, e.g. `"Jane Smith's profile photo"` — not just `"image"`. Unlike the core constructor and every other named constructor (where `semanticLabel` is optional), `.image()` requires it, since an image avatar has no other text content a screen reader could fall back to.
 - **Background**: White, ensuring visibility when the image source has transparency.
 
 #### `.icon()`
@@ -251,8 +275,7 @@ The `.image()` constructor and `LayrzAvatarUrl` / `LayrzAvatarBase64` sources ro
 
 ## Relationship to Input Components
 
-- **[LayrzAvatarInput](LayrzAvatarInput)** — Input-side component for selecting an avatar from a system image picker.
-- **[LayrzDynamicAvatarInput](LayrzDynamicAvatarInput)** — Input-side component for selecting an avatar from multiple sources (URL, base64, icon, emoji).
+- **[LayrzDynamicAvatarInput](LayrzDynamicAvatarInput)** — Input-side component for selecting an avatar from multiple sources (URL, base64 upload, icon, or emoji).
 
 ---
 
@@ -273,6 +296,7 @@ Or using the named constructor:
 ```dart
 LayrzAvatar.image(
   imageSource: 'https://cdn.layrz.com/resources/com.layrz.one/favicon/normal.png',
+  semanticLabel: 'Layrz logo',
   size: 56,
 )
 ```
@@ -387,5 +411,4 @@ The conversion logic (if holding SDK `Avatar` models) should live in an adapter 
 ## See Also
 
 - [LayrzImage](LayrzImage) — Image component used for URL and base64 rendering
-- [LayrzAvatarInput](LayrzAvatarInput) — Input component for avatar selection from camera/gallery
 - [LayrzDynamicAvatarInput](LayrzDynamicAvatarInput) — Input component for multi-source avatar selection

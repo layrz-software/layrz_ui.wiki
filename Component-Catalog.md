@@ -55,7 +55,7 @@ Every form field in layrz_ui is named `Layrz*Input`, regardless of how it collec
 | ThemedSearchInput | LayrzSearchInput | M3 | EditableText | Inline or expandable search bar |
 | ThemedDualListInput | LayrzDualListInput | M3 | EditableText | Two-panel available/selected list |
 | ThemedDurationInput | LayrzDurationInput | M3 | LayrzNumberInput | Duration picker (days, hours, minutes, seconds) |
-| ThemedDynamicAvatarInput | LayrzDynamicAvatarInput | M4 | LayrzAvatarInput | URL, base64 upload, icon, or emoji |
+| ThemedDynamicAvatarInput | LayrzDynamicAvatarInput | M4 | LayrzAvatar + LayrzImage | URL, base64 upload, icon, or emoji |
 | ThemedDynamicCredentialsInput | LayrzDynamicCredentialsInput | M7 | — | Deferred: requires layrz_models decoupling |
 | ThemedCodeEditor | LayrzCodeEditor | M7 | — | Deferred: code_text_field 1.1.0 is Material-built |
 | InputLikeContainer | LayrzInputContainer | M3 | Container | Consistent input styling wrapper |
@@ -83,8 +83,8 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 | ThemedMonthRangePicker | LayrzMonthRangeInput | M4 | RawDialogRoute | Multi-month or consecutive range |
 | ThemedColorPicker | LayrzColorInput | M4 | CustomPaint | Hand-rolled replacement for flex_color_picker (Material-built) |
 | ThemedEmojiPicker | LayrzEmojiInput | M4 | RawDialogRoute | Emoji selection from Unicode groups |
-| ThemedAvatarPicker | LayrzAvatarInput | M4 | — | System image picker, returns base64 |
-| ThemedFilePicker | LayrzFileInput | M4 | — | System file browser, returns base64 + bytes |
+| ThemedAvatarPicker | LayrzDynamicAvatarInput | M4 | — | Never shipped as a standalone `LayrzAvatarInput`; superseded by `LayrzDynamicAvatarInput` (URL, base64 upload, icon, or emoji) |
+| ThemedFilePicker | LayrzFileInput | M4 | — | Drag-and-drop drop-zone, returns `List<LayrzFileInputResult>` (multi-file by default) |
 | ThemedIconPicker | LayrzIconInput | M4 | RawDialogRoute | Layrz icon selection (Solar icon set) |
 
 ---
@@ -333,10 +333,9 @@ All M4 components are named `Layrz*Input` and compose `LayrzTextInput` internall
 - LayrzMonthRangeInput
 - LayrzColorInput (hand-rolled)
 - LayrzEmojiInput
-- LayrzAvatarInput
 - LayrzFileInput
 - LayrzIconInput
-- LayrzDynamicAvatarInput
+- LayrzDynamicAvatarInput (superseded a planned standalone `LayrzAvatarInput`, which was never shipped)
 
 ### Milestone 5: Layout, Navigation, Feedback (13 components)
 - LayrzLayout (sidebar desktop + drawer mobile, flat nav items)

@@ -41,8 +41,8 @@ LayrzPasswordInput conforms to the [shared input contract](Input-Contract) and *
 LayrzPasswordInput adds the following over LayrzTextInput:
 
 ### Password-Specific Behavior
-- `obscureText` (`bool`, implicit) — the field is always rendered with text obscured (•••) by default. The toggle controlled by `showLevels` or a separate affordance reveals the actual text.
-- `showLevels` (`bool`) — whether to display a password strength progress indicator below or within the input. When true, a visual meter (e.g., linear progress) fills based on password strength (0–4 levels). Default: `true`.
+- `obscureText` (`bool`, implicit) — the field is always rendered with text obscured (•••) by default. A separate eye-toggle affordance (independent of `showStrengthMeter`) reveals the actual text.
+- `showStrengthMeter` (`bool`) — whether to display a password strength meter below the input. When true, a 4-segment strength bar plus a requirement checklist renders below the field, re-scoring live as the user types. Default: `false` — opt-in, since a login field authenticates against a password the user already chose and cannot edit, so a strength reading there is noise rather than guidance. Pass `true` on a registration/password-creation flow.
 
 ### Autofill Hints
 - `autofillHints` (`List<String>`) — platform autofill hints for password managers. Defaults to `[AutofillHints.newPassword, AutofillHints.password]` to enable browser autofill and password manager suggestions. Can be overridden to use only `AutofillHints.newPassword` (for password creation) or `AutofillHints.password` (for existing password updates).
@@ -98,7 +98,7 @@ class ThemedPasswordInput extends StatefulWidget {
   final double? borderRadius;       // Controlled by theme
   final FocusNode? focusNode;
   final TextEditingController? controller;
-  final bool showLevels;            // Default: true
+  final bool showStrengthMeter;     // Default: false
   final List<String> autofillHints; // Default: [newPassword, password]
 }
 ```
@@ -148,7 +148,7 @@ The following decisions are not yet made and must be resolved before implementat
 ### 2. Strength Meter Appearance
 
 - Is the strength meter a linear progress bar, circular progress, or other visual metaphor?
-- When `showLevels` is false, is there any visual feedback about password strength?
+- When `showStrengthMeter` is false, is there any visual feedback about password strength?
 - Should the meter update in real-time as the user types, or only on blur/submission?
 - Should each strength level have distinct text labels (e.g., "Weak", "Fair", "Good", "Strong", "Very Strong")?
 

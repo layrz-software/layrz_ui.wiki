@@ -102,6 +102,14 @@ class LayrzButton extends StatefulWidget {
   /// [labelText] + [hintText] if both are present.
   final String? hintText;
 
+  /// The preferred side on which the button's tooltip renders, relative to the button.
+  ///
+  /// Defaults to `LayrzPreferredSide.bottom`, matching `LayrzTooltip`'s own default,
+  /// so existing callers see no change in behaviour. Pass `LayrzPreferredSide.top`
+  /// (or `left`/`right`) when the button sits directly above content that a
+  /// bottom-anchored tooltip would otherwise obscure.
+  final LayrzPreferredSide tooltipPosition;
+
   /// Creates a new [LayrzButton] with the given properties.
   ///
   /// The button accent color is determined by [type]:
@@ -114,6 +122,9 @@ class LayrzButton extends StatefulWidget {
   /// Tooltip behavior is determined by [style] and [hintText]:
   /// - **Fab buttons** always show a tooltip (labelText, or labelText + hintText if hint is provided)
   /// - **Non-Fab buttons** show a tooltip only when [hintText] is non-null
+  ///
+  /// [tooltipPosition] controls which side of the button that tooltip renders on,
+  /// defaulting to [LayrzPreferredSide.bottom].
   ///
   /// Button sizing is fixed and not caller-configurable:
   /// - Height: [kLayrzButtonHeight] (45 logical pixels)
@@ -136,6 +147,7 @@ class LayrzButton extends StatefulWidget {
     this.color,
     this.style = LayrzButtonStyle.filled,
     this.hintText,
+    this.tooltipPosition = LayrzPreferredSide.bottom,
   });
 ```
 
@@ -222,6 +234,7 @@ All factories share the same parameter contract:
 - `isDisabled` (bool, default false) — disables the button
 - `controller` (LayrzButtonController?, optional) — optional busy-state controller
 - `hintText` (String?, optional) — tooltip hint text (Fab buttons only)
+- `tooltipPosition` (LayrzPreferredSide, default `bottom`) — which side of the button the tooltip renders on
 - `key` (Key?, optional) — widget key
 
 ### Factory Details

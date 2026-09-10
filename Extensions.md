@@ -40,8 +40,8 @@ Add both packages — `layrz_ui_extensions` does not replace `layrz_ui`, it sits
 
 ```yaml
 dependencies:
-  layrz_ui: ^0.0.13
-  layrz_ui_extensions: ^0.0.3
+  layrz_ui: ^1.0.0
+  layrz_ui_extensions: ^1.0.0
 ```
 
 The two packages version independently: a `layrz_ui_extensions` release does not imply a matching
