@@ -24,6 +24,7 @@
 - [LayrzCalendar](LayrzCalendar)
 - [LayrzTreeView](LayrzTreeView)
 - [LayrzCodeSnippet](LayrzCodeSnippet)
+- [LayrzMarkdown](LayrzMarkdown)
 
 ### Layout
 - [Grid](Grid)
