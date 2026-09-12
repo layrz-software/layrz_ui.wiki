@@ -29,6 +29,7 @@
 
 ### Layout
 - [Grid](Grid)
+- [LayrzDetailScaffold](LayrzDetailScaffold)
 - [LayrzLayout](LayrzLayout)
 - [LayrzScaffoldShell](LayrzScaffoldShell)
 - [LayrzScaffoldItem](LayrzScaffoldItem)

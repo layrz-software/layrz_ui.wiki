@@ -306,6 +306,30 @@ Set to `false` when `builder` returns its own scrollable (a `ListView` or `GridV
 
 ---
 
+## LayrzBottomSheetScope
+
+`LayrzBottomSheetScope` is a public `InheritedWidget`, automatically installed by `LayrzBottomSheet` around its own content — consumers rarely construct it directly.
+
+```dart
+class LayrzBottomSheetScope extends InheritedWidget {
+  const LayrzBottomSheetScope({super.key, required super.child});
+
+  /// Returns the nearest [LayrzBottomSheetScope] above [context], or `null`
+  /// when [context] is not inside a [LayrzBottomSheet].
+  static LayrzBottomSheetScope? maybeOf(BuildContext context);
+}
+```
+
+`LayrzBottomSheetScope.maybeOf(context)` returns non-null exactly when the calling context sits somewhere inside a `LayrzBottomSheet` — it is how a descendant widget adapts its own layout for the sheet's unbounded height, without `LayrzBottomSheet`'s caller having to thread a flag down through every intermediate wrapper by hand.
+
+**Why it exists:** `LayrzBottomSheet` hands its `builder` an *unbounded* height (its content sits inside a `SingleChildScrollView`), while other presentations of the same content — e.g. `LayrzScaffoldShell`'s wide/folded side-by-side detail pane — hand it a *bounded* box instead. A widget that needs to lay out differently in the two cases calls `LayrzBottomSheetScope.maybeOf` to tell them apart. [LayrzDetailScaffold](LayrzDetailScaffold) is the primary consumer of this: it switches between an `Expanded` (bounded pane) and a `Flexible` (unbounded sheet) body wrap based on this exact check.
+
+Because this is an `InheritedWidget`, `dependOnInheritedWidgetOfExactType` walks up the element tree regardless of how many wrapper widgets sit in between — detection still works even when a caller's own `builder` returns some other widget (e.g. a form) that itself builds the widget that cares, one or more levels down.
+
+`updateShouldNotify` always returns `false`: whether a given subtree is inside a sheet never changes across that subtree's own lifetime, so the scope never triggers a rebuild on its own.
+
+---
+
 ## Related
 
 - [LayrzAnchoredPanel](LayrzAnchoredPanel) — the desktop counterpart used by the same picker inputs

@@ -85,6 +85,7 @@ class LayrzTextInput extends StatefulWidget {
 
 - **labelText** (String?, optional) — label displayed above the field. At least one of this or `hintText` must be non-null.
 - **hintText** (String?, optional) — hint inside the empty field. At least one of this or `labelText` must be non-null.
+- **value** (String?, optional) — the field's text value; when set (and no `controller` is supplied) the field initializes to it and stays in sync on rebuild. Ignored when a `controller` is supplied (the controller is the source of truth). Lets you use the field with just `value:` + `onChanged:` and no per-field controller.
 - **isRequired** (bool, default false) — when true, a red `*` appears next to the label text
 - **prefixIcon**, **prefix**, **prefixText** (mutually exclusive) — prefix slot content
 - **suffixIcon**, **suffix**, **suffixText** (mutually exclusive) — suffix slot content

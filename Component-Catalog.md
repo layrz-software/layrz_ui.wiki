@@ -218,6 +218,7 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 | SizesExt | — | — | — | Removed; breakpoints via constants |
 | Scrollbar | LayrzScrollbar | M5 | RawScrollbar | Material-free scrollbar with visible thumb, hidden track on hover. Installed by LayrzApp.scrollBehavior by default. Vertical only; horizontal and touch exempt. |
 | ThemedScaffoldView, ThemedScaffoldCell | LayrzScaffoldShell | M5 | Column | Adaptive list-detail shell (merges view and cell into single component with internal pane/sheet swap, container-driven) |
+| None | LayrzDetailScaffold | M5 | hand-rolled (Column + Flexible/Expanded + LayrzScrollbar + SingleChildScrollView) | New for layrz_ui, no layrz_theme predecessor. Recommended three-slot (title/body/actions) layout for content returned from `LayrzScaffoldController.open`'s `builder`; self-detects bounded pane vs. unbounded `LayrzBottomSheet` via `LayrzBottomSheetScope`. |
 | ThemedGridDelegateWithFixedHeight | LayrzGridDelegateWithFixedHeight | M6 | SliverGridDelegate | Custom grid layout delegate |
 
 ---
@@ -464,4 +465,4 @@ For each milestone, the following criteria must be satisfied before shipping:
 
 ---
 
-**Last updated**: 2026-09-08
+**Last updated**: 2026-09-11 — added `LayrzDetailScaffold` (new for layrz_ui, no layrz_theme predecessor) to the Layout Helpers and Scaffolds table.

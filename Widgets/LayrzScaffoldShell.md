@@ -22,7 +22,8 @@ Primitive: Hand-rolled (two columns on desktop, single pane + modal sheet on mob
 - **Shell-owned filtering**: each `LayrzScaffoldItem` carries its own `searchableStrings`; the shell's internal list panel renders a search field (when `searchable` is true) and filters against those strings itself. The consumer does not filter and is not notified of the search text.
 - **Item abstraction**: `LayrzScaffoldItem<T>` pairs an identity `key`, the underlying data `item`, a pre-built `tile` widget, and `searchableStrings` for filtering. There is no separate rich-text tile base class — the caller supplies any widget as `tile`.
 - **Keyed selection**: rows are tracked by `LayrzScaffoldItem.key`, not by item instance, so selection survives the list being rebuilt with new instances (e.g. refetched from an API) as long as keys match.
-- **State is caller-owned**: `LayrzScaffoldController` (non-generic) holds the opened item's key. The consumer creates, owns, and disposes the controller.
+- **Caller-owned row tap, caller-driven detail content**: the shell does not open anything on tap by itself. `onItemTap` fires when a row is tapped and the caller decides what happens next — typically calling `LayrzScaffoldController.open` with a builder for that item's detail content. A row with no `onItemTap` is inert (no detail pane, no highlight change).
+- **State is caller-owned**: `LayrzScaffoldController` (non-generic) holds the opened item's key and its detail content builder. The consumer creates, owns, and disposes the controller.
 - **Foldable-hinge awareness**: on a device reporting a genuine vertical fold/hinge, the shell can force a side-by-side split at the seam, independent of the breakpoint band — see [Foldable (hinge-aware)](#foldable-hinge-aware) below.
 
 ---
@@ -36,19 +37,26 @@ class LayrzScaffoldShell<T> extends StatefulWidget {
   /// The items to display in the list.
   final List<LayrzScaffoldItem<T>> items;
 
-  /// Callback to build the detail content for an opened item.
+  /// Called when a list row is tapped.
   ///
-  /// Called with the opened item's underlying data [T] (resolved from
-  /// [LayrzScaffoldController.openedKey] back to its item). The detail
-  /// area is opaque to the shell; the consumer owns the entire layout.
-  final Widget Function(T) onDetailsBuild;
+  /// The shell does not open the detail pane on tap by itself — the caller
+  /// decides what happens, typically by opening the detail pane for the
+  /// tapped item's own content:
+  ///
+  /// ```dart
+  /// onItemTap: (item) => controller.open(key: item.key, builder: (_) => Detail(item.item)),
+  /// ```
+  ///
+  /// Leaving this null makes rows inert on tap (no detail pane, no highlight
+  /// change) — useful for a purely informational list. Defaults to null.
+  final void Function(LayrzScaffoldItem<T> item)? onItemTap;
 
   /// Controller for managing the opened item.
   ///
-  /// The consumer creates, owns, and disposes this controller. It holds
-  /// [LayrzScaffoldController.openedKey], which the shell sets when a list
-  /// row is tapped, and exposes [LayrzScaffoldController.isOpen],
-  /// [LayrzScaffoldController.open], and [LayrzScaffoldController.close].
+  /// The consumer creates, owns, and disposes this controller. Detail
+  /// content is opened via [LayrzScaffoldController.open] (which takes the
+  /// content `builder` and an optional `key`) and closed via
+  /// [LayrzScaffoldController.close].
   final LayrzScaffoldController controller;
 
   /// Optional footer widget for the list panel.
@@ -76,7 +84,7 @@ class LayrzScaffoldShell<T> extends StatefulWidget {
   const LayrzScaffoldShell({
     super.key,
     required this.items,
-    required this.onDetailsBuild,
+    this.onItemTap,
     required this.controller,
     this.footer,
     this.searchable = true,
@@ -139,11 +147,40 @@ class LayrzScaffoldController extends ChangeNotifier {
   /// The key of the currently opened item, or null when the detail pane is closed.
   Key? get openedKey => _openedKey;
 
-  /// Whether the detail pane is currently open (i.e. [openedKey] is non-null).
-  bool get isOpen => _openedKey != null;
+  /// The builder for the currently opened detail content, or null when the
+  /// detail pane is closed. Rendered directly by the shell's detail pane
+  /// (both the wide-layout side-by-side pane and the narrow-layout modal
+  /// sheet) instead of the shell resolving [openedKey] against its items.
+  WidgetBuilder? get openedBuilder => _openedBuilder;
 
-  /// Opens the detail pane with the item at the given key. No-op if already open on that key.
-  void open(Key key) { /* ... */ }
+  /// Whether the detail pane is currently open.
+  ///
+  /// Defined by [openedBuilder], not [openedKey]: since [key] is optional on
+  /// [open], a "create new item" flow can open with a builder and no key at
+  /// all (nothing to highlight in the list) and still read as open.
+  bool get isOpen => _openedBuilder != null;
+
+  /// The number of items in the unfiltered item list, as a [ValueListenable].
+  ///
+  /// The length of the shell's full `items` list, independent of any search
+  /// filter. `0` until the shell has completed its first filter computation.
+  ValueListenable<int> get totalCount => _totalCount;
+
+  /// The number of items currently shown after the active search filter, as
+  /// a [ValueListenable].
+  ///
+  /// With no search text this equals [totalCount]; with a search active it
+  /// is the count of matching items. Useful for an "N of M" results label —
+  /// wrap it in a `ValueListenableBuilder` to rebuild only on count changes.
+  ValueListenable<int> get filteredCount => _filteredCount;
+
+  /// Opens the detail pane with the given detail content [builder],
+  /// optionally highlighting the list row at [key].
+  ///
+  /// [key] is optional and need not match any item in `items` — omitting it
+  /// opens a detail pane with no row highlighted, which is what a
+  /// "create new item" flow needs.
+  void open({required WidgetBuilder builder, Key? key}) { /* ... */ }
 
   /// Closes the detail pane. No-op if already closed.
   void close() { /* ... */ }
@@ -154,6 +191,8 @@ class LayrzScaffoldController extends ChangeNotifier {
 ```
 
 **Ownership:** the consuming app creates and disposes the controller; the shell listens and rebuilds. The shell does **not** dispose the controller it receives.
+
+**Item counts:** `totalCount` and `filteredCount` mirror `LayrzTableController`'s `totalCount`/`visibleCount` pair, driven by the shell's list panel as it filters. There is no "selected count" here — `LayrzScaffoldShell` has no multiselect, only a single opened item.
 
 ---
 
@@ -253,28 +292,51 @@ Widget build(BuildContext context) {
           ),
         )
         .toList(),
-    onDetailsBuild: (user) => Column(
-      children: [
-        Text(user.name, style: tokens.typography.h6),
-        Text('Email: ${user.email}'),
-        Text('Phone: ${user.phone}'),
-      ],
+    onItemTap: (item) => _controller.open(
+      key: item.key,
+      builder: (_) => LayrzDetailScaffold(
+        title: Text(item.item.name, style: context.tokens.typography.headline),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Email: ${item.item.email}'),
+            Text('Phone: ${item.item.phone}'),
+          ],
+        ),
+      ),
     ),
   );
 }
 ```
 
+[LayrzDetailScaffold](LayrzDetailScaffold) is the recommended widget to return from `builder` — it
+gives detail content the same pinned-title/scrollable-body/pinned-actions shape as `LayrzDialog`, and
+adapts on its own between the wide side-by-side pane and the narrow modal sheet. Returning any other
+widget from `builder` works too; the shell's detail pane does not require `LayrzDetailScaffold`
+specifically.
+
 ### Tapping a Row
 
-The shell does not expose an `onTap`/`onBuild` callback for row selection — tapping a row calls
-`LayrzScaffoldController.open(key)` internally, driven by the item's own `key`. The consumer reacts
-to selection changes by listening to the controller (e.g. via `ListenableBuilder` or `AnimatedBuilder`)
-if it needs to know which item is open outside of `onDetailsBuild`.
+Tapping a row calls `onItemTap` with the tapped `LayrzScaffoldItem<T>` — the shell itself does not
+open anything. The caller decides what happens, typically calling `LayrzScaffoldController.open` with
+a `builder` for that item's detail content and (optionally) its `key` to highlight the row:
 
 ```dart
 final controller = LayrzScaffoldController();
 
-// Elsewhere, e.g. to know the opened item without waiting for onDetailsBuild:
+LayrzScaffoldShell<User>(
+  controller: controller,
+  onItemTap: (item) => controller.open(
+    key: item.key,
+    builder: (_) => LayrzDetailScaffold(
+      title: Text(item.item.name),
+      body: Text('Email: ${item.item.email}'),
+    ),
+  ),
+  // ...
+);
+
+// Elsewhere, e.g. to know the opened item without waiting for the builder to run:
 ListenableBuilder(
   listenable: controller,
   builder: (context, _) {
@@ -282,6 +344,29 @@ ListenableBuilder(
     // ...
   },
 );
+```
+
+Leaving `onItemTap` null makes every row inert on tap — no detail pane opens, no row highlights.
+A row with `onItemTap` set but that calls something other than `controller.open` (e.g. only a
+side-effect, no detail content) is equally valid; the shell has no opinion on what `onItemTap` does.
+
+### "Create New" Detail (No List Item)
+
+Because `key` is optional on `LayrzScaffoldController.open`, a detail pane can be opened with no
+corresponding row — the canonical shape for a "create new item" flow, usually triggered from
+somewhere other than a row tap (e.g. a toolbar button):
+
+```dart
+LayrzButton.save(
+  labelText: 'New User',
+  onTap: () => controller.open(
+    // No `key:` — no row highlights, since there is no item yet to key against.
+    builder: (_) => LayrzDetailScaffold(
+      title: const Text('New User'),
+      body: _NewUserForm(onSave: (user) { /* ... */ }),
+    ),
+  ),
+),
 ```
 
 ---
@@ -304,17 +389,58 @@ ListenableBuilder(
 
 ---
 
+## Migration: `onDetailsBuild` → `onItemTap` + `open(builder:)`
+
+The shell's detail API changed from a shell-driven callback to a caller-owned tap + open model:
+
+| Before | After |
+|---|---|
+| `onDetailsBuild: (T item) => Widget` | `onItemTap: (LayrzScaffoldItem<T> item) => void` |
+| Shell resolved `openedKey` back to an item and called `onDetailsBuild` internally | Caller calls `controller.open(builder: ..., key: item.key)` explicitly from `onItemTap` |
+| `LayrzScaffoldController.open(Key key)` | `LayrzScaffoldController.open({required WidgetBuilder builder, Key? key})` |
+| No way to open a detail pane with no matching row | `key` is optional — omit it for a "create new" detail with no list item |
+
+To migrate:
+
+```dart
+// Before
+LayrzScaffoldShell<User>(
+  controller: controller,
+  onDetailsBuild: (user) => UserDetail(user),
+  // ...
+)
+
+// After
+LayrzScaffoldShell<User>(
+  controller: controller,
+  onItemTap: (item) => controller.open(
+    key: item.key,
+    builder: (_) => UserDetail(item.item),
+  ),
+  // ...
+)
+```
+
+Wrapping the migrated builder's content in [LayrzDetailScaffold](LayrzDetailScaffold) is recommended
+but not required — see [Basic List-Detail](#basic-list-detail) above.
+
+---
+
 ## Related
 
 - [Component Catalog](Component-Catalog) (Maps Layrz scaffolds across all components)
 - [Input Contract](Input-Contract) (Search field styling)
 - [Theming](Theming) (Token system and customization)
 - [LayrzBottomSheet](LayrzBottomSheet) (The narrow-band detail sheet's underlying surface)
+- [LayrzDetailScaffold](LayrzDetailScaffold) (The recommended three-slot layout for detail content returned from `onItemTap`'s `open(builder:)`)
 - **Repo**: [D37 — LayrzLayout and LayrzScaffoldShell Scope](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d37)
 - **Repo**: [D8 — LayrzLayout Ships Exactly One Layout Design](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d8)
 - **Repo**: [D73 — Foldable-Hinge-Aware LayrzScaffoldShell](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d73)
 
 ---
 
-**Last updated**: 2026-09-03 (DESIGN-158) — rewrote the API sections to match the shipped code: removed the fictional `onBuild`/`onSearch` callbacks and the generic `LayrzScaffoldController<T>`, the fictional `LayrzScaffoldTile`/`LayrzScaffoldValueTile` rich-text abstraction, and corrected the constructor to `onDetailsBuild` + non-generic `LayrzScaffoldController`; documented the real `LayrzScaffoldItem` shape (`key`, `item`, `tile`, `searchableStrings`) and that filtering is shell-owned, not consumer-owned.  
+**Last updated**: 2026-09-11 — updated for the breaking detail API change: `onDetailsBuild` was
+replaced by `onItemTap` (caller-owned row tap) plus `LayrzScaffoldController.open({required builder,
+key})` (caller-driven detail content, with `key` now optional for a "create new" flow); documented the
+new `totalCount`/`filteredCount` notifiers on `LayrzScaffoldController` and added a migration note.  
 **Status**: Shipped
