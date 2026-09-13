@@ -126,11 +126,18 @@ If you skip font preloading, text will render in a system fallback font until Op
 ### Preload Open Sans
 
 ```dart
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show BrowserContextMenu;
 import 'package:flutter/widgets.dart';
 import 'package:layrz_ui/layrz_ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Web: disable the browser's native right-click menu once (see "Web Setup" below).
+  if (kIsWeb) {
+    await BrowserContextMenu.disableContextMenu();
+  }
 
   // Preload the default Layrz font (Open Sans)
   const handler = LayrzGoogleFontsHandler();

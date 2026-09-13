@@ -353,6 +353,12 @@ class LayrzNotificationItem {
 
 When `selectableContent` is true (the default), the body is wrapped in a `SelectableRegion` with a Copy-only context menu toolbar (cut, paste, and select-all are hidden — the layout's body is read-only content, not an editable field). On touch platforms (`LayrzPlatform.isTouchOS`), the region uses `LayrzTextSelectionControls` for handles and the long-press magnifier; on other platforms, an inert `emptyTextSelectionControls` value is used instead (no handles or default toolbar, since the custom toolbar builder is still wired). Selection works with click-drag and Ctrl+A on desktop, and long-press + drag on touch, with Ctrl+C / the toolbar Copy button copying to the system clipboard. Overlays (dialogs, bottom sheets, menus, tooltips) mounted into the app's `Overlay` are outside this region and cannot be selected.
 
+> ⚠️ **Web setup required.** On web, `selectableContent` (on by default) is incompatible with the browser's native right-click context menu: if `BrowserContextMenu.enabled` changes while a route transitions, `SelectableRegion` crashes with `assert(_selectable == null)`. Disable the native menu once in `main()`, awaited, before `runApp`:
+> ```dart
+> if (kIsWeb) await BrowserContextMenu.disableContextMenu();
+> ```
+> `LayrzLayout` asserts in debug builds if you forget this. See [LayrzApp → Required web setup](https://github.com/goldenm-software/layrz_ui/wiki/LayrzApp#required-web-setup-text-selection). Set `selectableContent: false` if you genuinely need the native browser menu instead.
+
 ---
 
 ## Theming

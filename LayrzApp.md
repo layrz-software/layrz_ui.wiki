@@ -18,6 +18,30 @@ Root application widget for layrz_ui. Every app must wrap its content in a `Layr
 
 ---
 
+## Required web setup (text selection)
+
+**On web, if your app uses page-wide text selection — which `LayrzLayout` enables by default via `selectableContent` — you must disable the browser's native right-click context menu once, in `main()`, awaited, before `runApp`:**
+
+```dart
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show BrowserContextMenu;
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (kIsWeb) {
+    await BrowserContextMenu.disableContextMenu();
+  }
+  runApp(const MyApp());
+}
+```
+
+- This is the **browser/OS** context menu (Back, Reload, Save image, Inspect…), **not** `LayrzContextMenu` — your in-app menus are unaffected.
+- **Why you, not the library:** `BrowserContextMenu.disableContextMenu()` is asynchronous (its `enabled` flag flips only after a platform-channel round-trip). Doing it inside `LayrzApp` would either lose the race — the flag would still be enabled during the first builds — or force `LayrzApp` to block during construction, slowing every app's startup for a concern that belongs in `main()`.
+- **Why it matters:** Flutter's `SelectableRegion` reads `BrowserContextMenu.enabled` on every build; if that flag *changes value* during a navigation rebuild, it re-inflates its internal `SelectionContainer` and crashes with `assert(_selectable == null)`. Disabling it once and never toggling it keeps the flag constant, so page-wide selection is safe across navigation.
+- `LayrzLayout` carries a **debug-only assert** that fires if you forget this step (selection on + browser menu still enabled on web) — a reminder, not the fix.
+
+---
+
 ## Two Constructors
 
 ### Imperative Routing (Default Constructor)
