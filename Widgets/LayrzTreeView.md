@@ -183,7 +183,7 @@ color so no interaction feedback is lost by that transparency:
 The selected tint deliberately reads `primary` directly with `withValues(alpha: ...)`, not a
 generated swatch shade like `primary.shade50` — `LayrzColorSwatch.fromColor` derives light shades by
 subtracting from the seed color's HSL lightness, which clamps to solid black for any sufficiently
-dark seed (the default `kPrimaryColor` included). Applying alpha to the seed color directly
+dark seed (the default `kLightPrimaryColor` included). Applying alpha to the seed color directly
 sidesteps that defect entirely.
 
 **The row never draws its own border or corner radius**, and has no parameter through which a

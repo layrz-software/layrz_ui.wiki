@@ -51,7 +51,7 @@ class LayrzLayout extends StatefulWidget {
 
   /// The main content widget displayed in the layout.
   ///
-  /// In expanded presentation, displayed to the right of the 178-pixel
+  /// In expanded presentation, displayed to the right of the 220-pixel
   /// navigation rail. In drawer presentation, displayed below the
   /// 56-pixel top bar.
   final Widget body;
@@ -321,7 +321,7 @@ class LayrzNotificationItem {
 
 ### Expanded (md/lg/xl)
 
-- **Rail**: `kLayrzLayoutRailWidth` (178px) fixed width, left side
+- **Rail**: `kLayrzLayoutRailWidth` (220px) fixed width, left side
 - **Content area**: Grows to fill remaining space
 - **User block**: Top of rail, displaying avatar and user name
 - **Navigation**: Below user block, scrollable if items exceed available height
@@ -364,7 +364,7 @@ When `selectableContent` is true (the default), the body is wrapped in a `Select
 ## Theming
 
 - **Colors**: `backgroundColor` (default `tokens.colors.sf1`), plus surface/on-surface/primary/divider colours from `LayrzTokens` for the rail, top bar, and drawer
-- **Rail width**: Fixed at 178px (`kLayrzLayoutRailWidth`)
+- **Rail width**: Fixed at 220px (`kLayrzLayoutRailWidth`)
 - **Drawer width**: Fixed at 260px (`kLayrzLayoutDrawerWidth`)
 - **Top bar height**: Fixed at 56px (`kLayrzLayoutTopBarHeight`)
 - **Label tint**: Optional per-`LayrzNavigatorLabel` colour at `LayrzTokens.tonalOpacity` (default 0.12)
@@ -470,7 +470,7 @@ LayrzLayout(
 Layout design constants are defined in `lib/src/constants/src/layout.dart`. Key constants:
 
 ```dart
-const double kLayrzLayoutRailWidth = 178.0;
+const double kLayrzLayoutRailWidth = 220.0;
 const double kLayrzLayoutDrawerWidth = 260.0;
 const double kLayrzLayoutTopBarHeight = 56.0;
 ```
@@ -487,5 +487,6 @@ const double kLayrzLayoutTopBarHeight = 56.0;
 
 ---
 
-**Last updated**: 2026-09-10  
+**Last updated**: 2026-09-14 — corrected the navigation rail width to 220px
+(`kLayrzLayoutRailWidth`) throughout; the page previously said 178px.  
 **Status**: Confirmed scope (M5)

@@ -105,6 +105,26 @@ Parameters [`routerConfig`], [`routerDelegate`], [`routeInformationParser`], [`r
 | `darkTheme` | `LayrzThemeData?` | `LayrzThemeData.dark()` | **(Beta)** The dark theme data, used when `themeMode` resolves to dark — either `LayrzThemeMode.dark` directly, or `LayrzThemeMode.system` when the platform brightness is dark. If not provided, a default dark theme is created. |
 | `themeMode` | `LayrzThemeMode` | `LayrzThemeMode.system` | **(Beta)** Which of `theme` and `darkTheme` is active: `light`, `dark`, or `system` (follows `MediaQuery.platformBrightness` and switches automatically when the OS setting changes). |
 
+### Colorblind Simulation (Beta)
+
+Both constructors accept a color-vision-deficiency simulation, applied app-wide via a single `ColorFiltered`. This is a **preview/simulation aid** — it does not remap the palette for accessibility; it shows how the UI reads to someone with the given color-vision deficiency.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `colorblindMode` | `ColorblindMode` | `ColorblindMode.normal` | Which color-vision-deficiency simulation to apply. `normal` disables it. |
+| `colorblindStrength` | `double` | `1.0` | How strongly `colorblindMode`'s simulation is applied, from `0.0` (no effect — identical to `normal`) to `1.0` (full simulation). |
+
+`ColorblindMode` values: `normal` (no simulation), `protanopia`, `protanomaly`, `deuteranopia`, `deuteranomaly`, `tritanopia`, `tritanomaly`.
+
+```dart
+LayrzApp(
+  home: const HomeScreen(),
+  // Preview the UI as a deuteranope sees it, at full strength.
+  colorblindMode: ColorblindMode.deuteranopia,
+  colorblindStrength: 1.0,
+)
+```
+
 ### App Metadata
 
 | Parameter | Type | Default | Description |

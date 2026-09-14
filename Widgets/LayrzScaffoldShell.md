@@ -1,30 +1,30 @@
 # LayrzScaffoldShell
 
-A generic, adaptive list-detail shell supporting two-pane desktop and single-pane mobile presentations. Container-driven via `LayoutBuilder` breakpoints. The shell owns list rendering and search filtering internally; the consumer owns the detail content and the opened-item state.
+A generic, adaptive list-detail shell supporting a full-width table default and a two-pane split on desktop, and a single-pane mobile presentation. Container-driven via `LayoutBuilder` breakpoints. The shell owns list/table rendering and search filtering internally; the consumer owns the detail content and the opened-item state.
 
 **Metadata**  
 Mirrors: `ThemedScaffoldView` (layrz_theme)  
 Phase: M5 (Layout, navigation, feedback)  
 Domain: Scaffolds  
-Primitive: Hand-rolled (two columns on desktop, single pane + modal sheet on mobile)  
+Primitive: Hand-rolled (full-width table / two-column split on desktop, single pane + modal sheet on mobile)  
 **Status: Shipped.**
 
 ---
 
 ## Overview
 
-`LayrzScaffoldShell<T>` is a generic scaffold for displaying a list and a detail view side-by-side (desktop) or as a modal sheet layered over the list (mobile). It is **not** a router or navigator; the consumer owns routing and the detail content, and owns the opened-item state via `LayrzScaffoldController`.
+`LayrzScaffoldShell<T>` is a generic scaffold for displaying a dataset as a full-width table, or a list and a detail view side-by-side (desktop, once an item is open), or as a modal sheet layered over the list (mobile). It is **not** a router or navigator; the consumer owns routing and the detail content, and owns the opened-item state via `LayrzScaffoldController`.
 
 ### Design Principles
 
-- **Generic over item type `T`**: the list and detail view work with any domain object.
+- **Generic over item type `T`**: the list, table, and detail view work with any domain object.
 - **Container-driven presentations**: breakpoints resolve via `LayoutBuilder` constraints, not viewport dimensions. Allows responsive nesting in sub-windows.
-- **Shell-owned filtering**: each `LayrzScaffoldItem` carries its own `searchableStrings`; the shell's internal list panel renders a search field (when `searchable` is true) and filters against those strings itself. The consumer does not filter and is not notified of the search text.
+- **Table-first wide default (DESIGN-216)**: on a wide container with nothing open, the shell renders a full-width `LayrzTable` over `items`/`tableColumns` — a much denser scan surface than a list of tiles. Opening an item collapses the shell into the classic list-detail split; closing it (the app's own job, via `LayrzScaffoldController.close`) fades back to the table.
+- **Shell-owned filtering**: each `LayrzScaffoldItem` carries its own `searchableStrings`; the shell's internal list panel renders a search field (when `searchable` is true) and filters against those strings itself. The consumer does not filter and is not notified of the search text. The wide-default table has its own independent search (`LayrzTable`'s own `canSearch`), driven by `tableController`.
 - **Item abstraction**: `LayrzScaffoldItem<T>` pairs an identity `key`, the underlying data `item`, a pre-built `tile` widget, and `searchableStrings` for filtering. There is no separate rich-text tile base class — the caller supplies any widget as `tile`.
 - **Keyed selection**: rows are tracked by `LayrzScaffoldItem.key`, not by item instance, so selection survives the list being rebuilt with new instances (e.g. refetched from an API) as long as keys match.
-- **Caller-owned row tap, caller-driven detail content**: the shell does not open anything on tap by itself. `onItemTap` fires when a row is tapped and the caller decides what happens next — typically calling `LayrzScaffoldController.open` with a builder for that item's detail content. A row with no `onItemTap` is inert (no detail pane, no highlight change).
-- **State is caller-owned**: `LayrzScaffoldController` (non-generic) holds the opened item's key and its detail content builder. The consumer creates, owns, and disposes the controller.
-- **Foldable-hinge awareness**: on a device reporting a genuine vertical fold/hinge, the shell can force a side-by-side split at the seam, independent of the breakpoint band — see [Foldable (hinge-aware)](#foldable-hinge-aware) below.
+- **Caller-owned row/table-row tap, caller-driven detail content**: the shell does not open anything by itself. `onItemTap` fires when a list row is tapped, or when the wide-default table's built-in per-row open button is tapped, and the caller decides what happens next — typically calling `LayrzScaffoldController.open` with a builder for that item's detail content. A row with no `onItemTap` is inert (no detail pane, no highlight change), and the table's open button is inert too.
+- **State is caller-owned**: `LayrzScaffoldController` (non-generic) holds the opened item's key and its detail content builder. The consumer creates, owns, and disposes the controller. `LayrzTableController<T>` for the wide-default table is likewise caller-owned — the shell never disposes it.
 
 ---
 
@@ -37,18 +37,19 @@ class LayrzScaffoldShell<T> extends StatefulWidget {
   /// The items to display in the list.
   final List<LayrzScaffoldItem<T>> items;
 
-  /// Called when a list row is tapped.
+  /// Called when a list row (or the wide-default table's per-row open
+  /// button) is activated.
   ///
-  /// The shell does not open the detail pane on tap by itself — the caller
-  /// decides what happens, typically by opening the detail pane for the
-  /// tapped item's own content:
+  /// The shell never opens the detail pane by itself — the caller decides
+  /// what happens, typically by opening the detail pane for the activated
+  /// item's own content:
   ///
   /// ```dart
   /// onItemTap: (item) => controller.open(key: item.key, builder: (_) => Detail(item.item)),
   /// ```
   ///
-  /// Leaving this null makes rows inert on tap (no detail pane, no highlight
-  /// change) — useful for a purely informational list. Defaults to null.
+  /// Leaving this null makes rows (and the table's open button) inert — no
+  /// detail pane, no highlight change. Defaults to null.
   final void Function(LayrzScaffoldItem<T> item)? onItemTap;
 
   /// Controller for managing the opened item.
@@ -66,11 +67,16 @@ class LayrzScaffoldShell<T> extends StatefulWidget {
   ///
   /// Defaults to true. Filtering against [LayrzScaffoldItem.searchableStrings]
   /// happens inside the shell's own list panel — the consumer is not notified
-  /// of the search text and does not filter [items] itself.
+  /// of the search text and does not filter [items] itself. Also passed
+  /// straight through as the wide-default table's own `canSearch`.
   final bool searchable;
 
-  /// Optional title widget rendered above the search field in the list panel.
-  final Widget? title;
+  /// The title widget rendered above the search field in the list panel.
+  ///
+  /// While an item is open on a wide container, the list panel's header
+  /// renders this title with a leading close button that returns to the
+  /// table; on narrow containers it renders as-is. Required.
+  final Widget title;
 
   /// The item extent for the list panel, i.e. the height of each row.
   final double itemExtent;
@@ -80,6 +86,27 @@ class LayrzScaffoldShell<T> extends StatefulWidget {
   /// If null, a localized default message is displayed.
   final Widget? emptyState;
 
+  /// The columns for the wide-default table view.
+  ///
+  /// On a wide container with nothing open, the shell renders a full-width
+  /// `LayrzTable<T>` over `items` (unwrapped to their underlying data
+  /// objects) and these columns. Required; ignored on the narrow layout.
+  final List<LayrzColumn<T>> tableColumns;
+
+  /// The controller for the wide-default table's own state — sort, search,
+  /// column order/visibility, and selection.
+  ///
+  /// Passed straight through to the internal `LayrzTable`. Required, and
+  /// **caller-owned**: the shell never disposes it.
+  final LayrzTableController<T> tableController;
+
+  /// The label (and accessibility/tooltip hint) for the wide-default
+  /// table's built-in per-row "open" button.
+  ///
+  /// Defaults to null, which uses the localized `LayrzUiL10n.scaffoldOpenItem`
+  /// ("Open item") default.
+  final String? showActionLabel;
+
   /// Creates a new [LayrzScaffoldShell].
   const LayrzScaffoldShell({
     super.key,
@@ -88,15 +115,20 @@ class LayrzScaffoldShell<T> extends StatefulWidget {
     required this.controller,
     this.footer,
     this.searchable = true,
-    this.title,
+    required this.title,
     required this.itemExtent,
     this.emptyState,
+    required this.tableColumns,
+    required this.tableController,
+    this.showActionLabel,
   });
 
   @override
   State<LayrzScaffoldShell<T>> createState() => _LayrzScaffoldShellState<T>();
 }
 ```
+
+`title`, `tableColumns`, and `tableController` are **required** — there is no list-only shell without a table default.
 
 ---
 
@@ -134,7 +166,7 @@ class LayrzScaffoldItem<T> {
 }
 ```
 
-There is no separate rich-text tile base class (`LayrzScaffoldTile`) — `tile` accepts any widget, so the caller builds its own row presentation directly.
+There is no separate rich-text tile base class (`LayrzScaffoldTile`) — `tile` accepts any widget, so the caller builds its own row presentation directly. There is no `actions` field — a per-row hover/swipe quick-actions strip is not part of this type; see [`LayrzScaffoldItem`](LayrzScaffoldItem) for the full field list.
 
 ---
 
@@ -157,7 +189,9 @@ class LayrzScaffoldController extends ChangeNotifier {
   ///
   /// Defined by [openedBuilder], not [openedKey]: since [key] is optional on
   /// [open], a "create new item" flow can open with a builder and no key at
-  /// all (nothing to highlight in the list) and still read as open.
+  /// all (nothing to highlight in the list) and still read as open. This is
+  /// also what the shell itself switches on to decide table-vs-split on a
+  /// wide container.
   bool get isOpen => _openedBuilder != null;
 
   /// The number of items in the unfiltered item list, as a [ValueListenable].
@@ -198,90 +232,53 @@ class LayrzScaffoldController extends ChangeNotifier {
 
 ## Presentations
 
-### Expanded (md/lg/xl)
+### Wide (`!context.isCompact`, viewport ≥ 960px)
 
-- **List pane**: Left side, a fixed **300px** width (`ListPanel`'s `width` parameter, `list_panel.dart`; defaults to `300` when not overridden — a fold-aware split is the one caller that overrides it, sizing the leading pane to the mapped hinge position instead, see [Foldable (hinge-aware)](#foldable-hinge-aware) below)
-- **Detail pane**: Right side, grows to fill remaining space
-- **Both panes visible simultaneously**
-- **Selecting a row in the list updates the detail pane without navigation**
+Two presentations, chosen by `LayrzScaffoldController.isOpen`:
 
-### Foldable (hinge-aware)
+- **Nothing open — full-width table (default, DESIGN-216)**: the shell fills its whole width with a `LayrzTable<T>` built from `items` (unwrapped to their underlying `T` data via `LayrzScaffoldItem.item`) and `tableColumns`. Each table row carries one built-in "open" button (label/tooltip from `showActionLabel`, default localized "Open item") that invokes `onItemTap` for that item — the table itself has no whole-row tap. Search on this table is the table's own (`canSearch: searchable`, driven by `tableController`), independent of the list panel's search.
+- **An item open — classic side-by-side split**: the list panel (fixed 300px) on the left, the detail pane (wrapped in a `LayrzCard`) on the right. The list panel's header renders `title` with a leading close button that calls `LayrzScaffoldController.close` to return to the table.
 
-On a device reporting a usable `DisplayFeature` (a physical fold or hinge), the shell may split its
-panes **on that seam** instead of following `md`/`sm` band rules — see decision
-[D73](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d73) for the
-full reasoning. `resolveFoldSplit` (`lib/src/scaffold/src/fold_split.dart`) decides through exactly
-**three gates**, all of which must pass before the shell's layout changes at all:
+**The table stays mounted behind the split** — opening/closing an item never disposes or recreates it (recreating it on every toggle cost a measured ~150ms stall on web from the table's own first-mount cost). The split only cross-fades in over the table via `AnimatedOpacity`/`AnimatedSwitcher`, obeying the design system's standard transition (duration/easing from the motion tokens). While the split is shown, the covered table is wrapped in `IgnorePointer`/`ExcludeSemantics` so it takes no input and contributes no duplicate semantics.
 
-1. **Axis.** Only a **vertical** seam (taller than it is wide, splitting content left/right) ever
-   produces a split. A horizontal seam is classified and then unconditionally rejected —
-   `resolveFoldSplit` returns `null` for it, and the shell falls through to its ordinary
-   `bandAt(constraints.maxWidth)` behavior exactly as if no `DisplayFeature` had been reported at all.
-   The seam's axis follows device rotation, which this feature never locks.
-2. **Minimum shell height.** `kLayrzFoldMinSplitHeight = 480.0`. A vertical seam only splits when the
-   shell's own height clears this threshold — a distinct, main-axis concern from `minPaneExtent`'s
-   cross-axis pane-width guard. A deliberate side effect: the keyboard opening shrinks the shell below
-   480dp, so **the split disappears on its own** the moment the keyboard opens, with no keyboard-aware
-   code anywhere in the fold path.
-3. **Seam selection.** When several vertical seams qualify at once (the Galaxy Z TriFold, shipped
-   hardware, reports two), the one whose leading extent lands nearest `kLayrzFoldPreferredListFraction
-   = 1/3` of the shell's width wins; the remaining seam is absorbed into the detail pane and only one
-   divider is ever drawn. Ties break toward the leading-most seam, deterministically — the result is
-   order-independent by construction, not a first-match.
+Returning to the table (closing the open item) is the caller's responsibility — the app places whatever close/back affordance it wants inside its own detail builder (or relies on the split's list-panel header close button) and calls `LayrzScaffoldController.close()`. The shell never calls `close()` itself.
 
-| Device / orientation | Seam axis | Outcome |
-| --- | --- | --- |
-| Z Fold, portrait (unfolded) | Vertical | Splits — this is what fixes the ~904dp width sitting below the 960dp `sm`→`md` threshold |
-| Z Flip, landscape (rotated) | Vertical | Splits — panes measured genuinely asymmetric, 282.9dp / 502.9dp |
-| Z Flip, portrait (flat-open) | Horizontal | No split — falls through to `bandAt`'s narrow list+sheet |
-| Z Fold, landscape (rotated) | Horizontal | No split — falls through to `bandAt`'s wide side-by-side or narrow presentation |
+### Narrow (xs/sm, viewport < 960px)
 
-- **Panes may be asymmetric — the divider sits at the true mapped seam, not the midpoint.** Hinge
-  bounds are reported in whole-view coordinates, already in **logical pixels** (never divide by device
-  pixel ratio), and are mapped into the shell's own local box via a `RenderBox` walk before anything is
-  measured against them. Under `LayrzLayout`'s 178px rail plus its top bar, treating view-space bounds
-  as already local misplaces the divider by a measured **49.9dp** in portrait and **110.0dp** in
-  landscape on a Galaxy Z Flip 3 — and in that landscape case the correct split is genuinely **282.9dp
-  / 502.9dp**, not 50/50, because the rail has already consumed part of the physical leading pane. The
-  list pane is not forced to its usual fixed width in this mode.
-- **`cutout` features are always ignored.** A real Galaxy Z Flip 3 reports a camera cutout as its own
-  `DisplayFeature` (measured at `LTRB(192, 0, 219, 36)`); splitting the shell's content there would be
-  a bug, not a fold-aware layout, so only `fold` and `hinge` feature types are ever considered.
-- **`postureHalfOpened` is supported, treated exactly like `postureFlat`.** `resolveFoldSplit` does not
-  filter on posture at all. A Pixel 10 Pro Fold emulator boots directly into `postureHalfOpened` with a
-  viewport identical to `postureFlat` in every measured respect but the enum value; excluding it would
-  have silently sent that device back to the narrow layout.
-- **A horizontal seam never stacks the panes.** An earlier design stacked list above detail on a
-  horizontal seam and promoted the detail into a `LayrzBottomSheet` when the keyboard opened — both
-  were built, tested on real hardware, and deleted: the promotion destroyed the focus that had opened
-  the keyboard, closing it, reverting the promotion, and reopening the keyboard in an endless loop. See
-  D73 for the full account, including why the height gate above made that mechanism unnecessary.
-- **Selection survives every presentation change**, fold-driven or not — appearing, disappearing, or
-  changing axis never loses `LayrzScaffoldController.openedKey`, following the same discipline that
-  already preserves selection across an ordinary narrow↔wide breakpoint crossing.
-- This presentation is fully live: it re-resolves on every rebuild and reacts to a fold appearing or
-  disappearing, a posture change, or a rotation, the same as the shell already reacts to `bandAt`.
-
-### Narrow (sm/xs)
-
-- **List pane always visible**: The list is never hidden or replaced
-- **Detail in modal sheet**: Opening an item presents the detail in a [LayrzBottomSheet](LayrzBottomSheet) layered over the still-visible list
-- **Dismissing the sheet**: A barrier tap, drag-to-dismiss, or system back all close the controller, de-highlighting the list row — unless the shell itself initiated the dismissal for a band-transition reason (see below), in which case the selection is preserved
-- **Selection persistence**: Selection survives a breakpoint crossing (narrow → wide pops the sheet but keeps the detail; wide → narrow auto-opens the sheet for the already-selected item)
-- **Navigator requirement**: The narrow band pushes a route on the **root** Navigator (`useRootNavigator: true`), so the shell requires a `Navigator` ancestor (e.g. inside `LayrzApp`). A debug assert fires if missing; no release crash. Presenting on the root navigator (rather than the nearest one) matters under a `go_router` `ShellRoute`, which builds its own nested `Navigator` for the routes it hosts — pushing to the root instead keeps the sheet's `Overlay` entry genuinely outside the page's own `LayrzLayout` chrome and selection scope
+- **List pane always visible**: The list is never hidden or replaced by a table — `tableColumns` and `tableController` are entirely ignored on this layout.
+- **Detail in modal sheet**: Opening an item presents the detail in a [LayrzBottomSheet](LayrzBottomSheet) layered over the still-visible list.
+- **Dismissing the sheet**: A barrier tap, drag-to-dismiss, or system back all close the controller, de-highlighting the list row — unless the shell itself initiated the dismissal for a band-transition reason (see below), in which case the selection is preserved.
+- **Selection persistence**: Selection survives a breakpoint crossing (narrow → wide pops the sheet but keeps the selection, landing in the wide split rather than the table; wide → narrow auto-opens the sheet for the already-selected item).
+- **Navigator requirement**: The narrow band pushes a route on the **root** Navigator (`useRootNavigator: true`), so the shell requires a `Navigator` ancestor (e.g. inside `LayrzApp`). A debug assert fires if missing; no release crash. Presenting on the root navigator (rather than the nearest one) matters under a `go_router` `ShellRoute`, which builds its own nested `Navigator` for the routes it hosts — pushing to the root instead keeps the sheet's `Overlay` entry genuinely outside the page's own `LayrzLayout` chrome and selection scope.
 
 ---
 
 ## Usage Examples
 
-### Basic List-Detail
+### Basic List-Detail with the Wide Default Table
 
 ```dart
 @override
 Widget build(BuildContext context) {
   return LayrzScaffoldShell<User>(
+    title: const Text('Users'),
     controller: _controller,
     itemExtent: 56,
+    tableController: _tableController,
+    tableColumns: [
+      LayrzColumn<User>(
+        key: const ValueKey('name'),
+        headerText: 'Name',
+        valueBuilder: (user) => user.name,
+        width: 200,
+      ),
+      LayrzColumn<User>(
+        key: const ValueKey('email'),
+        headerText: 'Email',
+        valueBuilder: (user) => user.email,
+        width: 240,
+      ),
+    ],
     items: _users
         .map(
           (user) => LayrzScaffoldItem<User>(
@@ -315,17 +312,20 @@ adapts on its own between the wide side-by-side pane and the narrow modal sheet.
 widget from `builder` works too; the shell's detail pane does not require `LayrzDetailScaffold`
 specifically.
 
-### Tapping a Row
+### Opening an Item — From a List Row or From the Table
 
-Tapping a row calls `onItemTap` with the tapped `LayrzScaffoldItem<T>` — the shell itself does not
-open anything. The caller decides what happens, typically calling `LayrzScaffoldController.open` with
-a `builder` for that item's detail content and (optionally) its `key` to highlight the row:
+Both the narrow list's rows, the wide split's list rows, and the wide-default table's per-row open
+button route through the same `onItemTap` callback — the shell itself does not open anything:
 
 ```dart
 final controller = LayrzScaffoldController();
+final tableController = LayrzTableController<User>();
 
 LayrzScaffoldShell<User>(
+  title: const Text('Users'),
   controller: controller,
+  tableController: tableController,
+  tableColumns: userColumns,
   onItemTap: (item) => controller.open(
     key: item.key,
     builder: (_) => LayrzDetailScaffold(
@@ -346,15 +346,16 @@ ListenableBuilder(
 );
 ```
 
-Leaving `onItemTap` null makes every row inert on tap — no detail pane opens, no row highlights.
-A row with `onItemTap` set but that calls something other than `controller.open` (e.g. only a
-side-effect, no detail content) is equally valid; the shell has no opinion on what `onItemTap` does.
+Leaving `onItemTap` null makes every list row and the table's open button inert — no detail pane
+opens, no row highlights. A row with `onItemTap` set but that calls something other than
+`controller.open` (e.g. only a side-effect, no detail content) is equally valid; the shell has no
+opinion on what `onItemTap` does.
 
 ### "Create New" Detail (No List Item)
 
 Because `key` is optional on `LayrzScaffoldController.open`, a detail pane can be opened with no
 corresponding row — the canonical shape for a "create new item" flow, usually triggered from
-somewhere other than a row tap (e.g. a toolbar button):
+somewhere other than a row/table tap (e.g. a toolbar button):
 
 ```dart
 LayrzButton.save(
@@ -373,7 +374,7 @@ LayrzButton.save(
 
 ## Accessibility
 
-- **Screen readers**: Each row's semantics come from whatever `Widget` the caller supplies as `tile` — the shell adds no separate announcement layer of its own beyond the tappable row semantics.
+- **Screen readers**: Each row's semantics come from whatever `Widget` the caller supplies as `tile` — the shell adds no separate announcement layer of its own beyond the tappable row semantics. The wide-default table's semantics are `LayrzTable`'s own.
 - **Detail pane content is independently selectable**: `DetailPane` wraps its content in its own `SelectableRegion`, scoped so a selection there cannot reach the page behind it — in both the side-by-side (expanded) layout and the narrow sheet presentation alike.
 
 ---
@@ -381,48 +382,11 @@ LayrzButton.save(
 ## Constraints and Limitations
 
 - **No automatic grouping**: Consumer provides a flat list; grouping is done externally.
-- **No built-in sorting**: Consumers sort before passing `items`.
+- **No built-in list sorting**: Consumers sort `items` before passing it in (the wide-default table has its own sort, via `tableController`).
 - **No detail-pane tabs, docked inspector, or breadcrumbs**: Consumer owns the entire detail area.
 - **Navigator requirement**: Narrow band (sm/xs) requires a `Navigator` ancestor; missing one fires a debug assert and renders only the list without detail capability.
 - **No automatic state restoration**: App backgrounding does not preserve sheet scroll or selection; consumer owns restoration via its own persistence layer.
-- **Search is shell-owned and not customizable**: filtering matches `LayrzScaffoldItem.searchableStrings` with a fixed case-insensitive substring rule; there is no `filter` callback and no way for the consumer to intercept the query.
-
----
-
-## Migration: `onDetailsBuild` → `onItemTap` + `open(builder:)`
-
-The shell's detail API changed from a shell-driven callback to a caller-owned tap + open model:
-
-| Before | After |
-|---|---|
-| `onDetailsBuild: (T item) => Widget` | `onItemTap: (LayrzScaffoldItem<T> item) => void` |
-| Shell resolved `openedKey` back to an item and called `onDetailsBuild` internally | Caller calls `controller.open(builder: ..., key: item.key)` explicitly from `onItemTap` |
-| `LayrzScaffoldController.open(Key key)` | `LayrzScaffoldController.open({required WidgetBuilder builder, Key? key})` |
-| No way to open a detail pane with no matching row | `key` is optional — omit it for a "create new" detail with no list item |
-
-To migrate:
-
-```dart
-// Before
-LayrzScaffoldShell<User>(
-  controller: controller,
-  onDetailsBuild: (user) => UserDetail(user),
-  // ...
-)
-
-// After
-LayrzScaffoldShell<User>(
-  controller: controller,
-  onItemTap: (item) => controller.open(
-    key: item.key,
-    builder: (_) => UserDetail(item.item),
-  ),
-  // ...
-)
-```
-
-Wrapping the migrated builder's content in [LayrzDetailScaffold](LayrzDetailScaffold) is recommended
-but not required — see [Basic List-Detail](#basic-list-detail) above.
+- **List search is shell-owned and not customizable**: filtering matches `LayrzScaffoldItem.searchableStrings` with a fixed case-insensitive substring rule; there is no `filter` callback and no way for the consumer to intercept the query. The wide-default table's own search is `LayrzTable`'s.
 
 ---
 
@@ -433,14 +397,17 @@ but not required — see [Basic List-Detail](#basic-list-detail) above.
 - [Theming](Theming) (Token system and customization)
 - [LayrzBottomSheet](LayrzBottomSheet) (The narrow-band detail sheet's underlying surface)
 - [LayrzDetailScaffold](LayrzDetailScaffold) (The recommended three-slot layout for detail content returned from `onItemTap`'s `open(builder:)`)
+- [LayrzTable](LayrzTable) (The wide-default table the shell renders when nothing is open)
 - **Repo**: [D37 — LayrzLayout and LayrzScaffoldShell Scope](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d37)
 - **Repo**: [D8 — LayrzLayout Ships Exactly One Layout Design](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d8)
-- **Repo**: [D73 — Foldable-Hinge-Aware LayrzScaffoldShell](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d73)
 
 ---
 
-**Last updated**: 2026-09-11 — updated for the breaking detail API change: `onDetailsBuild` was
-replaced by `onItemTap` (caller-owned row tap) plus `LayrzScaffoldController.open({required builder,
-key})` (caller-driven detail content, with `key` now optional for a "create new" flow); documented the
-new `totalCount`/`filteredCount` notifiers on `LayrzScaffoldController` and added a migration note.  
+**Last updated**: 2026-09-14 — updated for DESIGN-216: the wide layout now opens on a full-width
+`LayrzTable` default (collapsing to the list-detail split only while an item is open, cross-fading
+between the two with the table kept permanently mounted behind the split); `title`, `tableColumns`,
+and `tableController` are now required constructor parameters, and `showActionLabel` was added for
+the table's built-in per-row open button. All foldable-hinge-aware splitting (the previous
+`resolveFoldSplit`/D73 behavior) has been removed — presentations are simply Wide (table or split)
+and Narrow (list + `LayrzBottomSheet`).  
 **Status**: Shipped

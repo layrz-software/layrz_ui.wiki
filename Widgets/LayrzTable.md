@@ -17,7 +17,9 @@ Primitive: Hand-rolled (`LayoutBuilder` + `ListView.builder` + `LayrzTableContro
 
 - **Generic over row type** — `LayrzTable<T>` where `T` is your domain object.
 - **Controller-driven state** — sort column/direction, search text, column order/visibility, and multi-selection all live on a `LayrzTableController<T>`. Every mutation is reported both as a `ChangeNotifier` rebuild and as a typed event on a broadcast `Stream<LayrzTableEvent<T>>`.
-- **Required column `Key`s** — every `LayrzColumn` carries a caller-unique `Key`, used by the controller to key order, visibility, and sort state.
+- **Required column `Key`s** — every `LayrzColumn` carries a caller-unique `Key`, used by the controller to key order, visibility, sort, and width-override state.
+- **Fixed-pixel column widths, no flex** — every `LayrzColumn.width` is required; there is no flex/share-remaining-space column. When visible columns' widths sum to more than the table's available width, the data area scrolls horizontally instead of shrinking columns to fit.
+- **Resizable columns** — dragging a header's right-edge resize handle sets a per-column width override on `LayrzTableController` (`setColumnWidth`/`clearColumnWidth`), clamped to `[minColumnWidth, LayrzColumn.maxWidth]`. Overrides are reported as a `LayrzTableColumnWidthsEvent` and can be seeded back via the controller's `columnWidths` constructor argument.
 - **Precomputed search cache** — a lowercased display-string cache is built once per `items`/`columns` identity change, not on every keystroke; search filters against the cache off the hot path.
 - **Off-thread sort** — sorting runs via `compute`, sending only precomputed sort keys (default comparator) or the filtered item list (when a column supplies `customSort`) across the isolate boundary.
 - **Opt-in multiselect** — pinned-left checkbox column, off by default, with a header select-all checkbox computed against the full dataset (not just the search-filtered rows).
@@ -62,8 +64,8 @@ class LayrzTable<T> extends StatefulWidget {
   /// The toolbar's column-menu trigger is always rendered regardless.
   final bool canSearch;
 
-  /// Minimum width, in logical pixels, of a flex (width: null) column.
-  /// Must be greater than 0. Defaults to 150.
+  /// Minimum width, in logical pixels, any column may be resized (or
+  /// clamped) to. Must be greater than 0. Defaults to 150.
   final double minColumnWidth;
 
   /// Fixed height, in logical pixels, of every data row. Defaults to 50.
@@ -149,9 +151,17 @@ class LayrzColumn<T> {
   /// Whether tapping this column's header toggles sorting. Defaults to true.
   final bool isSortable;
 
-  /// Fixed width in logical pixels. When null (default), the column is a
-  /// flex column sharing the remaining space, floored at minColumnWidth.
-  final double? width;
+  /// The column's default width, in logical pixels. Required — every column
+  /// has a fixed pixel width; there is no flex/share-remaining-space
+  /// column. A user can resize it via the header's drag handle, which
+  /// stores an override on `LayrzTableController`; the effective width is
+  /// the override when present, otherwise this value — clamped in both
+  /// cases to `[minColumnWidth, maxWidth]`.
+  final double width;
+
+  /// The maximum width, in logical pixels, this column may be resized to,
+  /// or null (default) for no maximum.
+  final double? maxWidth;
 
   /// Invoked when the cell is tapped. When null (default), tapping copies
   /// the cell's displayed text to the clipboard and shows a confirmation
@@ -169,10 +179,11 @@ class LayrzColumn<T> {
     required this.key,
     required this.headerText,
     required this.valueBuilder,
+    required this.width,
+    this.maxWidth,
     this.richTextBuilder,
     this.alignment = Alignment.centerLeft,
     this.isSortable = true,
-    this.width,
     this.onTap,
     this.customSort,
   });
@@ -186,6 +197,7 @@ class LayrzTableController<T> extends ChangeNotifier {
   LayrzTableController({
     List<Key> columnOrder = const [],
     Set<Key> hiddenColumns = const {},
+    Map<Key, double> columnWidths = const {},
     this.minVisibleColumns = 1,
   });
 
@@ -196,6 +208,8 @@ class LayrzTableController<T> extends ChangeNotifier {
   List<Key> get columnOrder;
   Set<Key> get hiddenColumns;
   Set<Key> get visibleColumnKeys;
+  Map<Key, double> get columnWidthOverrides;
+  double? columnWidthOverride(Key key);
   String get searchText;
   Key? get sortColumnKey;
   bool get sortAscending;
@@ -217,6 +231,10 @@ class LayrzTableController<T> extends ChangeNotifier {
   void setColumnOrder(List<Key> order);
   void setHiddenColumns(Set<Key> hidden);
 
+  // Column widths (resize)
+  void setColumnWidth(Key key, double width);
+  void clearColumnWidth(Key key);
+
   // Selection
   void selectItem(T item);
   void deselectItem(T item);
@@ -231,6 +249,15 @@ class LayrzTableController<T> extends ChangeNotifier {
   void dispose();
 }
 ```
+
+**Column widths (resize)**: `columnWidthOverrides` is the map of every column `Key` the user has
+explicitly resized to its overridden width, in logical pixels — a column absent from this map renders
+at its own `LayrzColumn.width` default. `columnWidthOverride(key)` reads a single column's override
+(or `null`). `setColumnWidth`/`clearColumnWidth` are the mutators (dragging a header's resize handle
+calls `setColumnWidth`); both emit `LayrzTableColumnWidthsEvent` and are no-ops (no notify, no event)
+when the stored value would not change. The constructor's `columnWidths` seeds this map, e.g. from a
+previously persisted `LayrzTableColumnWidthsEvent` payload — seeded values are not clamped at seed
+time, only when the table resolves effective widths.
 
 Persistence is **in-memory only**, for the controller's own lifetime — there is no `toJson`/`fromJson`. Disposal is caller-owned: if you supply an external controller, `LayrzTable` never disposes it; if you omit `controller`, the table creates and disposes its own.
 
@@ -259,10 +286,20 @@ final class LayrzTableColumnsEvent<T> extends LayrzTableEvent<T> {
   final Set<Key> hiddenColumns;
 }
 
+final class LayrzTableColumnWidthsEvent<T> extends LayrzTableEvent<T> {
+  final Map<Key, double> columnWidths;
+}
+
 final class LayrzTableRefreshEvent<T> extends LayrzTableEvent<T> {}
 ```
 
 `LayrzTableEvent<T>` is `sealed`, so a `switch` over it is exhaustive with no `default` needed. **`LayrzTableColumnsEvent` carries `hiddenColumns`, not `visibleColumnKeys`** — a key present in `columnOrder` but absent from `hiddenColumns` is visible. This payload shape deliberately mirrors the controller's own constructor, so an event can be fed straight into a new controller or into `setColumnOrder`/`setHiddenColumns` to restore a persisted layout.
+
+`LayrzTableColumnWidthsEvent` is emitted by `setColumnWidth`/`clearColumnWidth` (including the header's
+own resize-handle drag) and carries the controller's **full** override map — every column `Key` the
+user has explicitly resized, mapped to its overridden width. A column still at its `LayrzColumn.width`
+default is absent from the map; an empty map means every override has been cleared. This is exactly
+the payload to persist and later restore via the controller's `columnWidths` constructor argument.
 
 ### Row Actions and Tap Behavior
 
@@ -299,6 +336,7 @@ enum LayrzTableOnTapBehavior {
 
 - **Toolbar row** — above the loading strip and header: a search field (`LayrzSearchInput` in field mode, `canSearch: true`) filling the remaining width, plus an always-visible trailing column-menu trigger. The trigger stays reachable even when `canSearch` is `false`.
 - **Column menu** — a single icon-only button (`viewColumnOutline`) opening a dropdown checklist of every known column. Toggling a row calls `LayrzTableController.toggleColumn`; a toggle that would drop visible columns below `minVisibleColumns` renders disabled. On wide viewports, columns reorder by dragging the header cell directly; on compact viewports (no drag surface), the same menu grows "Move up"/"Move down" entries per visible column, which is also the keyboard-accessible reorder path on every viewport.
+- **Column resize** — a drag handle at each header cell's right edge lets the user resize that column, clamped to `[minColumnWidth, LayrzColumn.maxWidth]` (uncapped when `maxWidth` is null). A resize stores an override on `LayrzTableController` (`setColumnWidth`) and emits `LayrzTableColumnWidthsEvent`; it changes neither the row set nor the sort/filter pipeline, so it never triggers a re-sort or re-filter.
 - **Top progress strip** — a 2-logical-pixel `LayrzProgressBar` (linear, indeterminate) pinned above the header. Its height is always reserved, whether or not it is animating, so toggling loading never shifts the header or rows (decision D15). It animates when `isLoading` is `true` **or** the table's own off-thread sort/filter recompute is in flight. There is no separate full-table spinner — header and rows always render.
 
 ---
@@ -325,17 +363,21 @@ final columns = [
     key: const ValueKey('name'),
     headerText: 'Name',
     valueBuilder: (user) => user.name,
+    width: 200,
   ),
   LayrzColumn<User>(
     key: const ValueKey('email'),
     headerText: 'Email',
     valueBuilder: (user) => user.email,
+    width: 240,
+    maxWidth: 400,
     onTap: (user) => _openProfile(user),
   ),
   LayrzColumn<User>(
     key: const ValueKey('status'),
     headerText: 'Status',
     valueBuilder: (user) => user.isActive ? 'Active' : 'Inactive',
+    width: 120,
     customSort: (a, b, ascending) {
       final result = (a.isActive ? 0 : 1).compareTo(b.isActive ? 0 : 1);
       return ascending ? result : -result;
@@ -380,6 +422,9 @@ final subscription = controller.events.listen((event) {
     case LayrzTableColumnsEvent<User>():
       // persist event.columnOrder / event.hiddenColumns
       break;
+    case LayrzTableColumnWidthsEvent<User>():
+      // persist event.columnWidths
+      break;
     case LayrzTableRefreshEvent<User>():
       _reload();
       break;
@@ -396,7 +441,8 @@ final subscription = controller.events.listen((event) {
 - **Off-thread sort** — the default comparator path sends only precomputed sort keys and an index array across the isolate boundary (never the row objects); a `customSort` column must compare actual `T` objects, so the filtered list itself crosses the isolate boundary in that case.
 - **Empty vs. no-search-results** — `emptyText` (or the localized default) shows when `items` itself is empty; `emptySearchText` (or its own distinct localized default) shows when `items` is non-empty but the current search matches nothing.
 - **Isolate-safety of column callbacks** — `LayrzColumn.valueBuilder` and `customSort` must not capture `BuildContext`, i18n lookups, or any notifier/state object — they may be invoked from a background isolate.
-- **Column widths are deterministic** — computed once per `LayoutBuilder` pass and handed identically to the header and every row, so header/body cells always align pixel-for-pixel; the actions column width is likewise computed from a fixed formula over `actionsCount`, never from actual button content.
+- **Column widths are deterministic** — computed once per `LayoutBuilder` pass and handed identically to the header and every row, so header/body cells always align pixel-for-pixel; the actions column width is likewise computed from a fixed formula over `actionsCount`, never from actual button content. Each column's effective width is its `LayrzTableController` override when present, otherwise its own `LayrzColumn.width`, clamped to `[minColumnWidth, LayrzColumn.maxWidth]` either way.
+- **A column resize is not a filter/sort trigger** — dragging a header's resize handle changes neither the row set nor the sort order, so it skips the filter/sort pipeline entirely.
 
 ---
 
@@ -411,5 +457,8 @@ final subscription = controller.events.listen((event) {
 
 ---
 
-**Last updated**: 2026-09-09
+**Last updated**: 2026-09-14 — `LayrzColumn.width` is now required (no flex/null-width column);
+added `LayrzColumn.maxWidth`; documented header-driven column resizing and its
+`LayrzTableController.setColumnWidth`/`clearColumnWidth`/`columnWidthOverride(s)` state, the
+constructor's `columnWidths` seed, and the new `LayrzTableColumnWidthsEvent`.
 **Related documents**: [`LayrzCard`](LayrzCard), [`LayrzButton`](LayrzButton), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [`Decisions (D15)`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/roadmap.md)

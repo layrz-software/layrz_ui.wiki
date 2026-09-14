@@ -197,7 +197,7 @@ See [Input Contract](Input-Contract) for the architectural requirement that `Lay
 
 | layrz_theme | layrz_ui | M | Built On | Notes |
 |---|---|---|---|---|
-| ThemedLayout | LayrzLayout | M5 | Container + LayoutBuilder | Single design: sidebar (desktop, 178px) + drawer (mobile, 260px). Navigator items: Page (icon+label+active) and Label (section band) only. No separators, actions, or widgets. User menu via RawMenuAnchor dropdown; notifications in footer. See D37. |
+| ThemedLayout | LayrzLayout | M5 | Container + LayoutBuilder | Single design: sidebar (desktop, 220px) + drawer (mobile, 260px). Navigator items: Page (icon+label+active) and Label (section band) only. No separators, actions, or widgets. User menu via RawMenuAnchor dropdown; notifications in footer. See D37. |
 | (All layout presentations) | (single design only) | M5 | — | Dropped by D37: mini-bar, dual-bar, bottom-bar, and separate app bars. Single design handles all breakpoints. |
 | ThemedNavigatorPage | LayrzNavigatorPage | M5 | — | Sealed class: page item with label, icon, isSelected flag, optional onTap callback |
 | ThemedNavigatorLabel | LayrzNavigatorLabel | M5 | — | Sealed class: section band with label, optional colour |
@@ -465,4 +465,5 @@ For each milestone, the following criteria must be satisfied before shipping:
 
 ---
 
-**Last updated**: 2026-09-11 — added `LayrzDetailScaffold` (new for layrz_ui, no layrz_theme predecessor) to the Layout Helpers and Scaffolds table.
+**Last updated**: 2026-09-14 — corrected `LayrzLayout`'s sidebar width to 220px (was documented as 178px).
+2026-09-11 — added `LayrzDetailScaffold` (new for layrz_ui, no layrz_theme predecessor) to the Layout Helpers and Scaffolds table.

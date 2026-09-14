@@ -41,8 +41,9 @@ class LayrzCard extends StatefulWidget {
 
   /// The background fill color of the card.
   ///
-  /// When null, defaults to the `sf1` token color (page canvas background).
-  /// When provided, overrides the token color entirely.
+  /// When null, resolves dark-aware: `sf3` in dark mode (`context.isDark`),
+  /// `sf1` (page canvas background) otherwise. When provided, overrides the
+  /// token color entirely, in either mode.
   final Color? backgroundColor;
 
   /// Called when the user taps the card.
@@ -54,7 +55,8 @@ class LayrzCard extends StatefulWidget {
   /// Creates a new [LayrzCard].
   ///
   /// The [elevation] must be between 1 and 5 inclusive. [child] is required.
-  /// When [backgroundColor] is null, the card defaults to the surface token color.
+  /// When [backgroundColor] is null, the card resolves dark-aware (`sf3` in
+  /// dark mode, `sf1` otherwise) instead of always using the light-canvas token.
   /// When [onTap] is null, the card is not interactive.
   const LayrzCard({
     super.key,
@@ -125,8 +127,9 @@ Elevation is asserted at construction time to be an integer between 1 and 5 incl
 
 | Condition | Color |
 |---|---|
-| `backgroundColor == null` | `tokens.colors.sf1` (page canvas background) |
-| `backgroundColor != null` | The provided color (overrides the token entirely) |
+| `backgroundColor == null`, light mode | `tokens.colors.sf1` (page canvas background) |
+| `backgroundColor == null`, dark mode (`context.isDark`) | `tokens.colors.sf3` |
+| `backgroundColor != null` | The provided color (overrides the token entirely, in either mode) |
 
 ### Padding
 
@@ -264,5 +267,6 @@ LayrzCard(
 
 ---
 
-**Last updated**: 2026-08-16  
+**Last updated**: 2026-09-14 — `backgroundColor: null` now resolves dark-aware (`sf3` in dark mode,
+`sf1` otherwise) instead of always resolving to `sf1`.  
 **Related documents**: [`Milestone 2`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/milestone-2.md), [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [`Decisions (D15)`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md), [`Roadmap`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/roadmap.md)
