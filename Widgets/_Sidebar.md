@@ -74,6 +74,7 @@
 - [LayrzTextAreaInput](LayrzTextAreaInput)
 - [LayrzComboBoxInput](LayrzComboBoxInput)
 - [LayrzNumberInput](LayrzNumberInput)
+- [LayrzOtpInput](LayrzOtpInput)
 - [LayrzUsernameInput](LayrzUsernameInput)
 - [LayrzPasswordInput](LayrzPasswordInput)
 - [LayrzCheckboxInput](LayrzCheckboxInput)
