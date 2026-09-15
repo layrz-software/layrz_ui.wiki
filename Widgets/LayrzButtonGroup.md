@@ -23,6 +23,7 @@ Primitive: Wrap + LayrzDropdownMenu (responsive collapse)
 - **Responsive collapse**: Automatically switches between row and dropdown modes at viewport breakpoints.
 - **Nullable mode switch**: A single boolean parameter (`useDropdown`) gates the behavior; nullability is the switch rather than an enum, preventing invalid combinations.
 - **Entry-to-button conversion**: `LayrzDropdownEntry` instances are converted to labelled `LayrzButton` instances in row mode. Labels are skipped (not rendered in row mode, only in dropdown mode).
+- **Per-entry FAB and style, row mode only**: `LayrzDropdownEntry.isFab` and `LayrzDropdownEntry.style` are read only when converting entries to buttons in row mode; both are ignored in dropdown-menu rendering, where every entry is always a normal full-label menu row. `isFab` lets many actions collapse to icon-only buttons that fit on one line instead of wrapping; `style` picks the base visual style (`filled`/`outlined`/`text`) that `isFab` then promotes to its FAB variant. Both are independent per entry, so one group can freely mix full-label and icon-only buttons.
 - **Semantic color mapping**: Entry color dots (from semantic factories or explicit `color`) map to button `color` in row mode; buttons always use `type: custom`.
 - **Auto-close on selection**: Dropdown entries close the menu automatically after tapping.
 - **Stable trigger naming**: The trigger requires an explicit accessible name (the `triggerHintText` parameter), not derived from its contents. Platform overflow menus identify the control, not enumerate its actions.
@@ -184,6 +185,66 @@ LayrzButtonGroup.builder(
 
 Uses a custom button as the trigger, allowing full control over its styling.
 
+### Many Actions as Icon-Only FAB Buttons (Row Mode)
+
+A row with many actions overflows onto multiple lines when every entry renders as a full-label button, because row mode lays buttons out in a `Wrap`. Setting `isFab: true` on each entry collapses them to icon-only buttons that fit on a single line:
+
+```dart
+LayrzButtonGroup(
+  triggerHintText: 'Row actions',
+  useDropdown: false,
+  items: [
+    LayrzDropdownEntry.show(labelText: 'View', icon: MdiIcons.eyeOutline, isFab: true, onTap: () { }),
+    LayrzDropdownEntry.edit(labelText: 'Edit', icon: MdiIcons.pencilOutline, isFab: true, onTap: () { }),
+    LayrzDropdownEntry(
+      labelText: 'Duplicate',
+      icon: MdiIcons.contentCopy,
+      isFab: true,
+      onTap: () { },
+    ),
+    LayrzDropdownEntry(
+      labelText: 'Archive',
+      icon: MdiIcons.archiveOutline,
+      isFab: true,
+      onTap: () { },
+    ),
+    LayrzDropdownEntry.delete(labelText: 'Delete', icon: MdiIcons.trashCanOutline, isFab: true, onTap: () { }),
+  ],
+)
+```
+
+Each entry still requires a non-null `icon` (enforced by a debug assertion), and each label is preserved as a hover/long-press tooltip, so the accessible name is not lost.
+
+### Mixed Full-Label and FAB Buttons (Row Mode)
+
+`isFab` and `style` are independent per entry, so a single group can mix full-label buttons with icon-only ones — for example, keeping the primary action labelled while collapsing secondary actions to FABs:
+
+```dart
+LayrzButtonGroup(
+  triggerHintText: 'Order actions',
+  useDropdown: false,
+  items: [
+    LayrzDropdownEntry.save(labelText: 'Save', onTap: () { }), // full-label, filled (default)
+    LayrzDropdownEntry(
+      labelText: 'Print',
+      icon: MdiIcons.printerOutline,
+      style: LayrzDropdownEntryStyle.outlined,
+      isFab: true,
+      onTap: () { },
+    ),
+    LayrzDropdownEntry.delete(
+      labelText: 'Delete',
+      icon: MdiIcons.trashCanOutline,
+      style: LayrzDropdownEntryStyle.text,
+      isFab: true,
+      onTap: () { },
+    ),
+  ],
+)
+```
+
+Renders `Save` as a normal labelled filled button, `Print` as an outlined FAB, and `Delete` as a text-style FAB — each entry's `style` and `isFab` resolved independently.
+
 ---
 
 ## Row Mode Entry-to-Button Conversion
@@ -198,12 +259,34 @@ In row mode, each `LayrzDropdownEntry` is converted to a `LayrzButton` with thes
 | `enabled` | `isDisabled` (inverted) |
 | `color` or semantic type | `color` (with `type: custom`), resolved via `entry.resolveAccent(tokens)` |
 | `shortcut` | *(dropped — LayrzButton has no shortcut field)* |
-
-The button style is always `LayrzButtonStyle.filled` (a labelled, non-Fab button).
+| `style` | Base `LayrzButtonStyle` (see below) |
+| `isFab` | Promotes the base style to its FAB variant via `LayrzButtonStyle.asFab` |
 
 **Semantic colour mapping**: When an entry is created via a semantic factory (`.save()`, `.cancel()`, `.info()`, `.show()`, `.edit()`, `.delete()`), the semantic type's colour token (success, danger, info, warning) is automatically resolved and passed to the button. If an explicit `color` is supplied to a semantic factory, it takes precedence over the semantic type. This ensures that the button's accent colour matches the entry's visual intent, whether the entry comes from a semantic factory or carries a custom colour.
 
 **Label skipping**: `LayrzDropdownLabel` items are completely omitted in row mode. They serve only to organize entries in the dropdown menu.
+
+### `style` — base button style (row mode only)
+
+`LayrzDropdownEntry.style` is a nullable [`LayrzDropdownEntryStyle`](LayrzDropdownMenu.md#layrzddropdownentrystyle) (`filled` / `outlined` / `text`) that selects the entry's base button style when it is converted to a `LayrzButton` in row mode:
+
+| `LayrzDropdownEntry.style` | Base `LayrzButtonStyle` |
+|---|---|
+| `LayrzDropdownEntryStyle.filled` (or `null`) | `LayrzButtonStyle.filled` |
+| `LayrzDropdownEntryStyle.outlined` | `LayrzButtonStyle.outlined` |
+| `LayrzDropdownEntryStyle.text` | `LayrzButtonStyle.text` |
+
+**Row mode only.** `style` is ignored entirely in dropdown-menu rendering — a `LayrzDropdownEntry` always renders as a normal menu row there, regardless of its `style`.
+
+### `isFab` — icon-only FAB buttons (row mode only)
+
+`LayrzDropdownEntry.isFab` (default `false`) promotes the resolved base style above to its FAB (icon-only) variant, e.g. `outlined` + `isFab: true` renders as an outlined FAB button instead of a labelled outlined button.
+
+- **Requires a non-null `icon`.** A debug assertion enforces `!isFab || icon != null`, since an icon-only FAB entry with no icon would render invisibly.
+- **The label is preserved as a tooltip.** `LayrzButton` auto-derives a hover/long-press tooltip from `labelText` for FAB styles, so the accessible name survives even though the label text is no longer painted.
+- **Row mode only.** Like `style`, `isFab` is ignored entirely in dropdown-menu rendering — the entry always shows its full label there.
+- **Solves row overflow**: `LayrzButtonGroup` lays out row-mode buttons in a `Wrap`, so a group with many full-label actions can spill onto a second line. Setting `isFab: true` on some or all entries collapses them to compact icon-only buttons, making it far more likely the whole group fits on one line.
+- `isFab` and `style` are independent per entry — a single `LayrzButtonGroup` can freely mix full-label buttons and icon-only FAB buttons.
 
 ---
 

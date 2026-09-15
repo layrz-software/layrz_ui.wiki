@@ -234,6 +234,27 @@ final class LayrzDropdownEntry extends LayrzDropdownItem {
   /// ```
   final Set<LogicalKeyboardKey>? shortcut;
 
+  /// Whether this entry renders as an icon-only FAB button in row mode.
+  ///
+  /// **Row-mode only.** This field only affects [LayrzButtonGroup] row (display-button)
+  /// mode, where it selects the FAB variant of the resolved [LayrzDropdownEntryStyle] so
+  /// the action renders as a compact icon-only button instead of a full labelled one. It
+  /// is ignored entirely when this entry renders inside a `LayrzDropdownMenu` — there it
+  /// always renders as a normal menu row with its full label. Defaults to `false`.
+  ///
+  /// Requires [icon] to be non-null: an icon-only FAB entry with no icon would render
+  /// invisibly, so this is enforced by an assertion in debug mode.
+  final bool isFab;
+
+  /// The base button style this entry maps onto in row mode.
+  ///
+  /// **Row-mode only.** This field only affects [LayrzButtonGroup] row (display-button)
+  /// mode, where it selects the button's base visual style before [isFab] is applied. It
+  /// is ignored entirely when this entry renders inside a `LayrzDropdownMenu` — there it
+  /// always renders as a normal menu row. When null, row mode defaults to
+  /// [LayrzDropdownEntryStyle.filled].
+  final LayrzDropdownEntryStyle? style;
+
   /// Creates a new [LayrzDropdownEntry].
   const LayrzDropdownEntry({
     required this.labelText,
@@ -242,13 +263,36 @@ final class LayrzDropdownEntry extends LayrzDropdownItem {
     this.enabled = true,
     this.color,
     this.shortcut,
+    this.isFab = false,
+    this.style,
     super.key,
-  });
+  }); // asserts !isFab || icon != null
 
   @override
   bool get isFocusable => enabled;
 }
 ```
+
+### LayrzDropdownEntryStyle
+
+The base visual style an entry maps onto when rendered as a button by `LayrzButtonGroup` in row mode. **This enum has no effect on dropdown-menu rendering** — an entry always renders as a normal menu row there, regardless of `LayrzDropdownEntry.style`.
+
+```dart
+enum LayrzDropdownEntryStyle {
+  /// Solid, high-emphasis fill — the default row-mode button appearance.
+  filled,
+
+  /// Bordered, medium-emphasis appearance with a transparent fill.
+  outlined,
+
+  /// Text-only, low-emphasis appearance with no fill or border.
+  text,
+}
+```
+
+**Default**: `filled` (used whenever `LayrzDropdownEntry.style` is `null`).
+
+This enum is intentionally menus-local — it does not reference any button-module type, avoiding a module import cycle. The mapping to a concrete `LayrzButtonStyle` lives inside `LayrzButtonGroup`'s entry-to-button conversion (see [LayrzButtonGroup — Row Mode Entry-to-Button Conversion](LayrzButtonGroup.md#row-mode-entry-to-button-conversion)).
 
 ### Interaction States
 
@@ -530,6 +574,7 @@ controller.open();
 
 - **Trigger design**: The trigger is a builder that wires itself. This prevents the menu from wrapping the trigger and losing gesture recognition. The pattern `onTap: controller.isOpen ? controller.close : controller.open` provides toggle behavior.
 - **Color dots and accents**: The optional `color` parameter on `LayrzDropdownEntry` paints a small dot at the entry's left edge using the exact color provided. This is useful for echoing action colors in overflow menus (e.g., `LayrzButtonGroup` overflow). The dot is independent from the `icon` — an entry may have a dot, an icon, both, or neither.
+- **`isFab` and `style` are row-mode only**: Both fields are read exclusively by `LayrzButtonGroup` when it renders its items as a row of buttons. Inside a `LayrzDropdownMenu` (or `LayrzButtonGroup`'s own dropdown/collapsed mode), every entry always renders as a normal full-label menu row — `isFab` and `style` are silently ignored there. See [LayrzButtonGroup](LayrzButtonGroup.md) for what they do in row mode.
 - **Label tinting**: The optional `color` parameter on `LayrzDropdownLabel` tints the label band's background. When null, the band uses the neutral `surface3` fill, preserving backward compatibility with menus created before this parameter existed.
 - **Shortcut display**: Shortcuts are never bound by layrz_ui; the application owns all keyboard binding. Shortcut rendering uses platform-native glyphs and is hidden entirely on mobile platforms (iOS/Android), saving space.
 - **No exit animation**: `RawMenuAnchor` tears down the overlay synchronously when the menu closes. An enter-only animation (fade + translate) is lighter and avoids flicker.
