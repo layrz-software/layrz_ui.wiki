@@ -76,6 +76,23 @@ class LayrzTabView extends StatefulWidget {
   /// strip, or any other value to override the token default.
   final double? contentGap;
 
+  /// Whether the selected tab's content is wrapped in an `Expanded` that
+  /// fills the remaining vertical space below the tab strip.
+  ///
+  /// Defaults to `true`. This requires `LayrzTabView` itself to sit in a
+  /// bounded-height parent (an `Expanded`, a fixed-height `SizedBox`, a
+  /// dialog/bottom-sheet body, or any other container with a bounded
+  /// height) — otherwise `Expanded` throws because it has no finite height
+  /// to fill.
+  ///
+  /// Pass `false` to lay the content out at its own intrinsic height
+  /// instead — the previous, pre-`expandContent` behavior. Use this when
+  /// `LayrzTabView` sits in an unbounded-height context, such as inside a
+  /// `SingleChildScrollView`, a `ListView` item, or a content-sized
+  /// `Column`/`Padding`, where wrapping in `Expanded` would otherwise throw
+  /// "RenderFlex ... incoming height constraints are unbounded".
+  final bool expandContent; // default: true
+
   LayrzTabView({
     super.key,
     required this.tabs,
@@ -84,6 +101,7 @@ class LayrzTabView extends StatefulWidget {
     this.isScrollable = true,
     this.padding,
     this.contentGap,
+    this.expandContent = true,
   });
 }
 ```
@@ -100,6 +118,9 @@ class LayrzTabView extends StatefulWidget {
 | `isScrollable` | `bool` | `true` | `true`: pills size to content in a start-aligned, horizontally scrollable row. `false`: pills share the strip's width evenly via `Expanded`, and the strip never scrolls. |
 | `padding` | `EdgeInsets?` | `null` | Padding applied around the tab strip. |
 | `contentGap` | `double?` | `null` (resolves to `tokens.spacing.sp3`) | Vertical gap between the tab strip and the selected tab's content. Pass `0` to butt the content directly against the strip. |
+| `expandContent` | `bool` | `true` | `true`: the selected tab's `child` fills the remaining vertical space via `Expanded` — requires a bounded-height parent. `false`: content lays out at its own intrinsic height — use inside an unbounded-height context such as a `SingleChildScrollView`. See [Content Sizing: `expandContent`](#content-sizing-expandcontent) below. |
+
+> **BREAKING DEFAULT CHANGE**: `expandContent` defaults to `true`, which changes existing behavior — before this parameter existed, tab content was always laid out at its intrinsic (content-sized) height, matching today's `expandContent: false`. Any existing `LayrzTabView` living in an **unbounded**-height context (a `SingleChildScrollView`, a `ListView` item, a content-sized `Column`/`Padding`) must now pass `expandContent: false` explicitly, or it will fail with `RenderFlex ... incoming height constraints are unbounded`. See [Content Sizing: `expandContent`](#content-sizing-expandcontent) below.
 
 ---
 
@@ -132,6 +153,54 @@ LayrzTabView(
   ],
 )
 ```
+
+---
+
+## Content Sizing: `expandContent`
+
+`expandContent` controls how the selected tab's `child` is sized relative to the space below the tab strip.
+
+### `true` (default) — fill the remaining space
+
+The selected tab's `child` is wrapped in an `Expanded`, filling whatever vertical space is left below the tab strip. This is the normal tab behavior and **requires `LayrzTabView` to have a bounded height** from its parent — inside an `Expanded`, a fixed-height `SizedBox`, or any other bounded-height container such as a dialog or bottom-sheet body.
+
+```dart
+Expanded(
+  child: LayrzTabView(
+    tabs: [
+      LayrzTab(labelText: 'Overview', child: OverviewPane()),
+      LayrzTab(labelText: 'Details', child: DetailsPane()),
+      LayrzTab(labelText: 'History', child: HistoryPane()),
+    ],
+  ),
+)
+```
+
+### `false` — size to content
+
+The selected tab's content lays out at its own intrinsic height instead — the pre-`expandContent` behavior. Use this when `LayrzTabView` sits in an **unbounded**-height context, such as a `SingleChildScrollView`, a `ListView` item, or a content-sized `Column`/`Padding` — wrapping in `Expanded` there would otherwise throw `RenderFlex ... incoming height constraints are unbounded`.
+
+```dart
+SingleChildScrollView(
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text('Some content above the tabs.'),
+      LayrzTabView(
+        expandContent: false,
+        tabs: [
+          LayrzTab(labelText: 'Overview', child: OverviewPane()),
+          LayrzTab(labelText: 'Details', child: DetailsPane()),
+          LayrzTab(labelText: 'History', child: HistoryPane()),
+        ],
+      ),
+      Text('Some content below the tabs.'),
+    ],
+  ),
+)
+```
+
+> **BREAKING DEFAULT CHANGE**: `expandContent` defaults to `true`. Before this parameter existed, tab content was always content-sized — today's `expandContent: false`. Any call site that places `LayrzTabView` inside an unbounded-height context must now pass `expandContent: false` explicitly, or it will fail with `RenderFlex ... incoming height constraints are unbounded`.
 
 ---
 
@@ -250,5 +319,5 @@ LayrzTabView(
 
 ---
 
-**Last updated**: 2026-09-07  
+**Last updated**: 2026-09-16  
 **Related documents**: [`Design Tokens`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/design-tokens.md), [`Architecture`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/architecture.md), [`Decisions (D7, D15)`](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md)
