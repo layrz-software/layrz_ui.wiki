@@ -21,6 +21,7 @@ without the caller polling or rebuilding it:
 LayrzConnectionIndicator(
   receivedAt: device.lastTelemetryAt,
   mode: LayrzConnectionIndicatorMode.dot,
+  clock: appClock, // a caller-owned ValueListenable<DateTime>
 )
 ```
 
@@ -28,7 +29,19 @@ LayrzConnectionIndicator(
 LayrzConnectionIndicator(
   receivedAt: device.lastTelemetryAt,
   mode: LayrzConnectionIndicatorMode.full,
+  clock: appClock,
   child: Text(device.name),
+)
+```
+
+```dart
+// .dot also accepts an optional child: the dot then overlays the child's
+// bottom-right corner via LayrzBadge instead of rendering bare.
+LayrzConnectionIndicator(
+  receivedAt: device.lastTelemetryAt,
+  mode: LayrzConnectionIndicatorMode.dot,
+  clock: appClock,
+  child: LayrzAvatar.icon(icon: MdiIcons.account),
 )
 ```
 
@@ -53,14 +66,22 @@ those to vary, and hardcoding them keeps the 5-state model simple to reason abou
 
 ### `.dot`
 
-Renders a small colored dot — `LayrzBadgeVisual` with an explicit `color` override, **not**
-`LayrzBadge`, since there is no child to overlay onto — wrapped in a `LayrzTooltip` whose content
-is the state label plus a humanized "time ago" string, e.g. `"Connected (2 minutes ago)"`. A
-`Semantics` wrapper carries the same announcement directly on the dot, since `LayrzBadgeVisual` has
-no built-in semantics of its own.
+Renders a small colored dot, wrapped in a `LayrzTooltip` whose content is the state label plus a
+humanized "time ago" string, e.g. `"Connected (2 minutes ago)"`.
 
-`.dot` must **not** receive a `child` — passing one throws an `AssertionError` at construction. Use
-`.full` to wrap content.
+`child` is **optional** in `.dot` mode:
+
+- **No `child`** — the classic bare dot: `LayrzBadgeVisual` with an explicit `color` override, with
+  a `Semantics` wrapper carrying the announcement directly on the dot (since `LayrzBadgeVisual` has
+  no built-in semantics of its own).
+- **With a `child`** — the dot is overlaid on the child's bottom-right corner via `LayrzBadge`
+  instead (`type: .custom`, `color:` the resolved state color). `LayrzBadge` already merges its own
+  `Semantics` node from the `label` it's given, so the connection announcement is passed straight
+  through as that `label` and no separate `Semantics` wrapper is added — avoiding a duplicated
+  announcement.
+
+Use `.full` instead when the content itself should sit inside the state-colored chrome rather than
+have a dot overlaid on a corner.
 
 ### `.full`
 
@@ -93,27 +114,26 @@ class are expected to bind their own type to `LayrzConnectionTimes` (e.g. an ext
 reading a `Connection` and producing a `LayrzConnectionTimes`) — that binding is outside this
 package's concern, by design, so `layrz_ui` stays independent of `layrz_models`.
 
-## Clock source
+## Clock source — caller-owned and reactive
 
-Elapsed time is measured against `DateTime.now()` in the local zone by default — **not** a
-timezone-database dependency (`package:timezone`, as the old `TelemetryIndicator` used). Only
-elapsed wall-clock duration matters for the 5-state boundaries, not calendar-local wall time, so a
-plain `DateTime` comparison is sufficient and keeps this widget dependency-light.
+`LayrzConnectionIndicator` is a `StatelessWidget` and owns no timer of its own. `clock` is a
+**required** `ValueListenable<DateTime>` — elapsed time is measured against whatever value it
+currently holds, and only the widget's state-dependent subtree (wrapped internally in a
+`ValueListenableBuilder<DateTime>`) rebuilds when that value changes.
 
-An optional `clock` parameter (`DateTime Function()?`) overrides the default for testability —
-tests and the showroom both inject a fixed closure so state resolution is deterministic rather than
-depending on real wall-clock time.
+A caller that wants the indicator to stay live over time ticks its own `ValueNotifier<DateTime>`
+(e.g. from a lightweight `Timer.periodic` it owns and disposes) — the widget itself never starts a
+timer. A caller that only needs a point-in-time snapshot can pass a plain, never-updated
+`ValueNotifier<DateTime>(DateTime.now())` and nothing will move.
 
-## Live updates and timer discipline
+There is no `DateTime.now` fallback — `clock` must always be supplied.
 
-A `Timer.periodic` ticks every minute (`kLayrzConnectionIndicatorTickInterval`) and calls `setState`
-so the indicator re-resolves its state without the caller polling. The timer is created in
-`initState` and unconditionally cancelled in `dispose` — no code path leaves it running past the
-widget's lifetime, matching the timer discipline in `LayrzButtonController`.
-
-A 1-minute tick is sufficient: the tightest boundary in the 5-state model (the default online/idle
-threshold) is itself 15 minutes, so sub-minute precision is unnecessary for a glance-level status
-indicator, even for a caller supplying a smaller custom `online` threshold.
+This mirrors `calendar_zone.dart`'s "keep the public API `DateTime`-typed and timezone-ignorant"
+approach: `clock` is typed `ValueListenable<DateTime>`, never `ValueListenable<TZDateTime>`, and
+this widget never imports `package:timezone`. A caller who wants zone-aware resolution can still
+drive it with a `ValueNotifier<TZDateTime>` — `TZDateTime extends DateTime`, so it's accepted
+unchanged, and the zone rides inside the value itself while the widget stays entirely ignorant of
+it.
 
 ## API
 
@@ -124,8 +144,8 @@ indicator, even for a caller supplying a smaller custom `online` threshold.
 | `receivedAt` | `DateTime?` | Required. Last time telemetry/data was received. `null` resolves to the no-data state. |
 | `connection` | `LayrzConnectionTimes?` | Optional online/idle thresholds. `null` uses `LayrzConnectionTimes.defaults()`. |
 | `mode` | `LayrzConnectionIndicatorMode` | Required. `.dot` or `.full` — see above. |
-| `child` | `Widget?` | Content for `.full` mode. Must be `null` for `.dot`, non-null for `.full` (asserted). |
-| `clock` | `DateTime Function()?` | Optional clock override. `null` uses `DateTime.now`. |
+| `child` | `Widget?` | Optional for `.dot` (bare dot when `null`, badge-overlay-on-child otherwise). Required, non-null for `.full` (asserted). |
+| `clock` | `ValueListenable<DateTime>` | Required. Caller-owned "now" source — see "Clock source" above. No `DateTime.now` fallback. |
 
 ### `LayrzConnectionIndicatorMode` (enum)
 

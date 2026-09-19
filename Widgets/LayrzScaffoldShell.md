@@ -107,6 +107,40 @@ class LayrzScaffoldShell<T> extends StatefulWidget {
   /// ("Open item") default.
   final String? showActionLabel;
 
+  /// Builds the caller's action buttons for the standardized multiselect
+  /// action bar, called with the currently selected rows as a `List<T>`.
+  ///
+  /// **Providing this callback is what enables multiselect entirely.** Its
+  /// mere presence (non-null) is passed straight through to the internal
+  /// `LayrzTable`'s own `hasMultiselect` flag, drawing the checkbox column.
+  /// The shell adds no selection callback of its own — read the current
+  /// selection via `tableController.selection` (the same caller-owned
+  /// controller already passed into the shell).
+  ///
+  /// Once that selection is non-empty, the shell additionally floats a
+  /// bottom-center [LayrzScaffoldMultiselectBar] in the app's root overlay:
+  /// a resolved "N selected" count label, a shell-owned clear button (wired
+  /// to `tableController.clearSelection()`), then these buttons.
+  ///
+  /// **Table view only**: this has no effect on the narrow/compact
+  /// single-pane layout, which renders the list panel, not `LayrzTable`.
+  /// Defaults to `null`, which shows neither the checkbox column nor the bar.
+  final List<LayrzButton> Function(List<T> selected)? multiselectActionsBuilder;
+
+  /// Builds the "N selected" count label shown in the multiselect action bar.
+  ///
+  /// Copy is the caller's responsibility. Defaults to `null`, which falls
+  /// back to a plain `'$count selected'` string (there is currently no
+  /// `LayrzUiL10n` key for this copy).
+  final String Function(int count)? multiselectCountLabel;
+
+  /// The label for the shell-provided clear-selection button in the
+  /// multiselect action bar.
+  ///
+  /// Defaults to `null`, which falls back to a plain `'Clear'` string
+  /// (there is currently no `LayrzUiL10n` key for this copy either).
+  final String? multiselectClearLabel;
+
   /// Creates a new [LayrzScaffoldShell].
   const LayrzScaffoldShell({
     super.key,
@@ -121,6 +155,9 @@ class LayrzScaffoldShell<T> extends StatefulWidget {
     required this.tableColumns,
     required this.tableController,
     this.showActionLabel,
+    this.multiselectActionsBuilder,
+    this.multiselectCountLabel,
+    this.multiselectClearLabel,
   });
 
   @override
@@ -226,7 +263,36 @@ class LayrzScaffoldController extends ChangeNotifier {
 
 **Ownership:** the consuming app creates and disposes the controller; the shell listens and rebuilds. The shell does **not** dispose the controller it receives.
 
-**Item counts:** `totalCount` and `filteredCount` mirror `LayrzTableController`'s `totalCount`/`visibleCount` pair, driven by the shell's list panel as it filters. There is no "selected count" here — `LayrzScaffoldShell` has no multiselect, only a single opened item.
+**Item counts:** `totalCount` and `filteredCount` mirror `LayrzTableController`'s `totalCount`/`visibleCount` pair, driven by the shell's list panel as it filters. `LayrzScaffoldController` itself still tracks only the single opened item — the desktop table's **row selection** (enabled by `multiselectActionsBuilder`) is a separate concept, tracked entirely on `tableController.selection`, not here.
+
+---
+
+## Multiselect Action Bar
+
+Providing `multiselectActionsBuilder` is what enables multiselect entirely — it draws the desktop table's checkbox column AND, once selection is non-empty, the standardized action bar — giving every consumer the same affordance without reimplementing it per screen:
+
+```dart
+LayrzScaffoldShell<User>(
+  // ...
+  multiselectActionsBuilder: (selected) => [
+    LayrzButton.delete(
+      labelText: 'Delete ${selected.length}',
+      onTap: () => deleteUsers(selected),
+    ),
+  ],
+  multiselectCountLabel: (count) => '$count selected',
+  multiselectClearLabel: 'Clear selection',
+)
+```
+
+- **Trigger**: `multiselectActionsBuilder` being non-null is what draws the checkbox column at all; the bar itself is visible exactly while `tableController.selection` is also non-empty. It appears the moment selection becomes non-empty and is removed the moment it becomes empty again — driven by the shell listening to `tableController` (a `ChangeNotifier`).
+- **Position**: a floating, bottom-center surface inserted into the app's **root** overlay (`Overlay.of(context, rootOverlay: true)`), matching the same insert/remove idiom `LayrzFindInPageHost` uses for its own find bar — so it floats above any page chrome rather than being clipped by it.
+- **Anatomy**: two rows stacked in a `LayrzScaffoldMultiselectBar` styled with the same elevated-surface tokens (`tokens.shadow.elevation3`, `tokens.radius.br2`, `tokens.colors.sf1`) used elsewhere for floating chrome (e.g. the snackbar card):
+  - **Row 1**: the count label on the leading edge and the shell-owned Clear button on the trailing edge.
+  - **Row 2**: the caller's `LayrzButton` actions, full-width beneath row 1 (wraps onto additional lines if there are many actions on a narrow width). Omitted entirely when `actions` is empty.
+- **Clearing**: the bar's own Clear button calls `tableController.clearSelection()` directly — the caller never wires this. Since that empties the selection, the same listener that showed the bar removes it again.
+- **Copy**: `multiselectCountLabel`/`multiselectClearLabel` are caller-supplied. Left null, the shell falls back to plain, un-localized strings (`'$count selected'` / `'Clear'`) — there is currently no `LayrzUiL10n` key for either, so none was invented for this feature.
+- **Table view only**: the compact/narrow single-pane layout never renders a checkbox column, so it never has a selection to trigger this bar.
 
 ---
 
@@ -236,7 +302,7 @@ class LayrzScaffoldController extends ChangeNotifier {
 
 Two presentations, chosen by `LayrzScaffoldController.isOpen`:
 
-- **Nothing open — full-width table (default, DESIGN-216)**: the shell fills its whole width with a `LayrzTable<T>` built from `items` (unwrapped to their underlying `T` data via `LayrzScaffoldItem.item`) and `tableColumns`. Each table row carries one built-in "open" button (label/tooltip from `showActionLabel`, default localized "Open item") that invokes `onItemTap` for that item — the table itself has no whole-row tap. Search on this table is the table's own (`canSearch: searchable`, driven by `tableController`), independent of the list panel's search.
+- **Nothing open — full-width table (default, DESIGN-216)**: the shell fills its whole width with a `LayrzTable<T>` built from `items` (unwrapped to their underlying `T` data via `LayrzScaffoldItem.item`) and `tableColumns`. Each table row carries one built-in "open" button (label/tooltip from `showActionLabel`, default localized "Open item") that invokes `onItemTap` for that item — the table itself has no whole-row tap. Search on this table is the table's own (`canSearch: searchable`, driven by `tableController`), independent of the list panel's search. Providing a non-null `multiselectActionsBuilder` adds this table's checkbox column/select-all — read the selection off `tableController.selection`; this has **no effect** on the narrow layout below, which never shows the table. Once selection is non-empty, the same builder additionally shows the standardized floating multiselect action bar described in [Multiselect Action Bar](#multiselect-action-bar) below.
 - **An item open — classic side-by-side split**: the list panel (fixed 300px) on the left, the detail pane (wrapped in a `LayrzCard`) on the right. The list panel's header renders `title` with a leading close button that calls `LayrzScaffoldController.close` to return to the table.
 
 **The table stays mounted behind the split** — opening/closing an item never disposes or recreates it (recreating it on every toggle cost a measured ~150ms stall on web from the table's own first-mount cost). The split only cross-fades in over the table via `AnimatedOpacity`/`AnimatedSwitcher`, obeying the design system's standard transition (duration/easing from the motion tokens). While the split is shown, the covered table is wrapped in `IgnorePointer`/`ExcludeSemantics` so it takes no input and contributes no duplicate semantics.
@@ -398,12 +464,26 @@ LayrzButton.save(
 - [LayrzBottomSheet](LayrzBottomSheet) (The narrow-band detail sheet's underlying surface)
 - [LayrzDetailScaffold](LayrzDetailScaffold) (The recommended three-slot layout for detail content returned from `onItemTap`'s `open(builder:)`)
 - [LayrzTable](LayrzTable) (The wide-default table the shell renders when nothing is open)
+- [LayrzButton](LayrzButton) (Used both for the multiselect bar's caller-supplied actions and its shell-owned Clear button)
+- [LayrzFindInPageHost](LayrzFindInPageHost) (The root-overlay insert/remove idiom the multiselect action bar's lifecycle mirrors)
 - **Repo**: [D37 — LayrzLayout and LayrzScaffoldShell Scope](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d37)
 - **Repo**: [D8 — LayrzLayout Ships Exactly One Layout Design](https://github.com/goldenm-software/layrz_ui/blob/main/engineering/decisions.md#d8)
 
 ---
 
-**Last updated**: 2026-09-14 — updated for DESIGN-216: the wide layout now opens on a full-width
+**Last updated**: 2026-09-19 — collapsed `hasMultiselect` into `multiselectActionsBuilder` before
+either shipped in a release: the separate `hasMultiselect` constructor parameter was removed, and
+providing `multiselectActionsBuilder` is now the single switch that enables both the desktop table's
+checkbox column and the standardized action bar. No deprecation or migration is needed since
+`hasMultiselect` was never released.
+
+Previously, 2026-09-19 — added the standardized multiselect action bar:
+`multiselectActionsBuilder`, `multiselectCountLabel`, and `multiselectClearLabel` constructor
+parameters, plus the new `LayrzScaffoldMultiselectBar` widget. See the
+[Multiselect Action Bar](#multiselect-action-bar) section above. Table-view-only, complementing the
+existing `hasMultiselect` flag rather than replacing it.
+
+Previously, 2026-09-14 — updated for DESIGN-216: the wide layout now opens on a full-width
 `LayrzTable` default (collapsing to the list-detail split only while an item is open, cross-fading
 between the two with the table kept permanently mounted behind the split); `title`, `tableColumns`,
 and `tableController` are now required constructor parameters, and `showActionLabel` was added for
