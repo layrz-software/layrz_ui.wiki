@@ -128,17 +128,15 @@ LayrzSkeleton(
 | `width` | `double` | Required. The width of the box, in logical pixels — skeletons have no way to know the width of the real input they stand in for. |
 | `borderRadius` | `double?` | Optional override. Defaults to `kLayrzSkeletonInputRadius` (`10.0`), matching `LayrzInput`'s container radius (`tokens.radius.br2`). |
 
-`height` is fixed at `kLayrzSkeletonInputHeight` (`43.0`u), derived from the non-dense, regular
-(viewport ≥ 960px) input chrome: `contentHeight` (20) + two vertical paddings of `pd2` (10 each) +
-two borders of `border.base` (1.5 each) = 43.0u — an honest geometric value with no fractional-pixel
-adjustment. A faint hairline seam that used to appear alongside every skeleton shape (box, circle,
-and line alike) is fixed at its source instead: the shape's own fill now paints without
-antialiasing, so its edge agrees exactly with the hard-edged mask the shimmer's `ShaderMask`
-composites it through.
+`height` matches the non-dense `LayrzInput` chrome, which is as tall as a button: `kLayrzSkeletonInputHeight`
+(`45.0`, equal to `kLayrzInputHeight`) on regular viewports and `kLayrzInputCompactHeight` (`50.0`) when
+`context.isCompact` (viewport < 960px). The viewport is resolved at build time. A faint hairline seam that
+used to appear alongside every skeleton shape (box, circle, and line alike) is fixed at its source: the shape's
+own fill paints without antialiasing, so its edge agrees exactly with the hard-edged mask the shimmer's
+`ShaderMask` composites it through.
 
-**Known limitation:** this preset does not cover the dense `LayrzInput` variant (~35u tall) or the
-compact-viewport variant (~51u tall). A skeleton standing in for either of those should use the
-default `LayrzSkeletonBox` constructor with an explicit `height` instead.
+**Known limitation:** this preset does not cover the dense `LayrzInput` variant (~35u tall). A skeleton standing
+in for it should use the default `LayrzSkeletonBox` constructor with an explicit `height` instead.
 
 ### `LayrzSkeletonCircle`
 
