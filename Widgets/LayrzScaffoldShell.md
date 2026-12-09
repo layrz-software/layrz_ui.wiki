@@ -107,6 +107,15 @@ class LayrzScaffoldShell<T> extends StatefulWidget {
   /// ("Open item") default.
   final String? showActionLabel;
 
+  /// Builds extra per-row actions for the wide-default table, for the row of
+  /// `item`. They are pinned to the right of the table, after the built-in
+  /// "open" button, which always stays first.
+  ///
+  /// Each row may return a different number of actions; the pinned column fits
+  /// the row with the most. Defaults to null (the open button is the only
+  /// pinned action).
+  final List<LayrzTableAction> Function(T item)? tableActionsBuilder;
+
   /// Builds the caller's action buttons for the standardized multiselect
   /// action bar, called with the currently selected rows as a `List<T>`.
   ///
@@ -155,6 +164,7 @@ class LayrzScaffoldShell<T> extends StatefulWidget {
     required this.tableColumns,
     required this.tableController,
     this.showActionLabel,
+    this.tableActionsBuilder,
     this.multiselectActionsBuilder,
     this.multiselectCountLabel,
     this.multiselectClearLabel,
@@ -302,7 +312,7 @@ LayrzScaffoldShell<User>(
 
 Two presentations, chosen by `LayrzScaffoldController.isOpen`:
 
-- **Nothing open — full-width table (default, DESIGN-216)**: the shell fills its whole width with a `LayrzTable<T>` built from `items` (unwrapped to their underlying `T` data via `LayrzScaffoldItem.item`) and `tableColumns`. Each table row carries one built-in "open" button (label/tooltip from `showActionLabel`, default localized "Open item") that invokes `onItemTap` for that item — the table itself has no whole-row tap. Search on this table is the table's own (`canSearch: searchable`, driven by `tableController`), independent of the list panel's search. Providing a non-null `multiselectActionsBuilder` adds this table's checkbox column/select-all — read the selection off `tableController.selection`; this has **no effect** on the narrow layout below, which never shows the table. Once selection is non-empty, the same builder additionally shows the standardized floating multiselect action bar described in [Multiselect Action Bar](#multiselect-action-bar) below.
+- **Nothing open — full-width table (default, DESIGN-216)**: the shell fills its whole width with a `LayrzTable<T>` built from `items` (unwrapped to their underlying `T` data via `LayrzScaffoldItem.item`) and `tableColumns`. Each table row carries one built-in "open" button (label/tooltip from `showActionLabel`, default localized "Open item") that invokes `onItemTap` for that item — the table itself has no whole-row tap. The open button is the first pinned action; any actions returned by `tableActionsBuilder` follow it. Search on this table is the table's own (`canSearch: searchable`, driven by `tableController`), independent of the list panel's search. Providing a non-null `multiselectActionsBuilder` adds this table's checkbox column/select-all — read the selection off `tableController.selection`; this has **no effect** on the narrow layout below, which never shows the table. Once selection is non-empty, the same builder additionally shows the standardized floating multiselect action bar described in [Multiselect Action Bar](#multiselect-action-bar) below.
 - **An item open — classic side-by-side split**: the list panel (fixed 300px) on the left, the detail pane (wrapped in a `LayrzCard`) on the right. The list panel's header renders `title` with a leading close button that calls `LayrzScaffoldController.close` to return to the table.
 
 **The table stays mounted behind the split** — opening/closing an item never disposes or recreates it (recreating it on every toggle cost a measured ~150ms stall on web from the table's own first-mount cost). The split only cross-fades in over the table via `AnimatedOpacity`/`AnimatedSwitcher`, obeying the design system's standard transition (duration/easing from the motion tokens). While the split is shown, the covered table is wrapped in `IgnorePointer`/`ExcludeSemantics` so it takes no input and contributes no duplicate semantics.
